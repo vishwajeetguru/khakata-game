@@ -97,7 +97,7 @@
 .kh35Bag .kh35Meta dd{color:#f9e6ad;font-weight:850}
 .kh35Bag .kh35Actions,.kh35Bag .kh35Slots{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .kh35Bag .kh35Actions button,.kh35Bag .kh35Slots button{min-height:37px;padding:5px 7px;font-weight:760;font-size:11px;flex:1 1 auto}
-.kh35Bag .kh35Actions button:first-child:not(:disabled){border-color:#d3a95f;background:linear-gradient(145deg,#6c5733,#423923);color:#fff1cb}
+.kh35Bag .kh35Actions > button.kh35Gold:not(:disabled){border-color:#d3a95f;background:linear-gradient(145deg,#6c5733,#423923);color:#fff1cb}
 .kh35Bag .kh35Slots button{min-width:34px;max-width:52px}
 .kh35Bag :is(.kh35Tabs,.kh35Actions,.kh35Slots) b{font-weight:850}
 @media(max-width:760px){
