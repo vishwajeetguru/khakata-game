@@ -508,8 +508,12 @@ function v15PoseVehicle(o){
  let n=f.solids.length,dl=l/n;
  for(let i=0;i<n;i++){let q=(i+.5-n/2)*dl,b=f.solids[i];b[0]=f.u+sin*q;b[1]=f.v+cos*q;b[2]=Math.abs(cos)*w*.49+Math.abs(sin)*dl*.50;b[3]=Math.abs(sin)*w*.49+Math.abs(cos)*dl*.50;}
 }
+function kh37CityDriver(o){if(!o.rig){o.rig=makeAvatar(street,true);styleVillager(o.rig,o.index+6);o.rig.r.scale.multiplyScalar(o.data.large?.88:.77);}return o.rig;}
 function v15Drive(o,passenger){
- if(controlled||mounted)return;let {f,model,data}=o,vel=0;f.manual=!passenger;
+ if(controlled||mounted)return;let {f,model,data}=o,vel=0;
+ if(passenger&&f.kh37DriverOut){message('No driver available for this vehicle');return;}
+ if(!passenger&&!kh37Relinquish(f,()=>kh37CityDriver(o),data.size[0]*.5))return;
+ f.manual=!passenger;
  // Joining a parked AI vehicle resumes the closest valid point on its route.
  if(passenger&&o.parked){let n=f.route.reduce((best,p,i)=>Math.hypot(p[0]-f.u,p[1]-f.v)<Math.hypot(f.route[best][0]-f.u,f.route[best][1]-f.v)?i:best,0);if(Math.hypot(f.route[n][0]-f.u,f.route[n][1]-f.v)<4){f.i=n;o.parked=false}}
  pilot({name:data.name,vehicle:{f,model,height:data.size[1],passenger,v13Kind:'car',v15Seat:[passenger?-data.seat[0]:data.seat[0],data.seat[1],data.seat[2]]},help:passenger?'Passenger • E Get out':'W/S Drive • A/D Steer • Space Brake • Shift Boost • E Get out',update(dt){
@@ -528,8 +532,8 @@ function v15Drive(o,passenger){
 function v15TickVehicle(o,dt,visible){
  let f=o.f,model=o.model;model.visible=visible;let dist=flight?camera.position.distanceTo(model.position):Math.hypot(x-f.u,z-f.v),close=visible&&dist<45;
  if(visible&&dist<110)for(let q of o.wheels){q.wheel.rotation.x+=(f.v15Reverse?-1:1)*f.speed*dt/q.rad;if(q.front)q.pivot.rotation.y+=( (f.manual?(+!!keys.KeyA-+!!keys.KeyD)*.45:(f.steer||0))-q.pivot.rotation.y)*Math.min(1,dt*8);}
- if(close&&!o.rig){o.rig=makeAvatar(street,true);styleVillager(o.rig,o.index+6);o.rig.r.scale.multiplyScalar(o.data.large?.88:.77)}
- if(o.rig){o.rig.r.visible=close&&!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(o.rig.r.visible)v7Sit(o.rig,model,o.data.seat,dt)}
+ if(close&&!o.rig&&!f.kh37DriverOut)kh37CityDriver(o);
+ if(o.rig&&!f.kh37DriverOut){o.rig.r.visible=close&&!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(o.rig.r.visible)v7Sit(o.rig,model,o.data.seat,dt)}
  if(!o.data.large&&o.index%3===0){if(close&&!o.passenger){o.passenger=makeAvatar(street,true);styleVillager(o.passenger,o.index+24);o.passenger.r.scale.multiplyScalar(.77)}if(o.passenger){o.passenger.r.visible=close&&!(controlled?.vehicle?.f===f&&controlled.vehicle.passenger);if(o.passenger.r.visible)v7Sit(o.passenger,model,[-o.data.seat[0],o.data.seat[1],o.data.seat[2]],dt)}}
  if(!o.parked)o.distance+=f.speed*dt;
 }

@@ -128,17 +128,19 @@ function v7Connect(f){let route=trafficRoutes.bus.path,choices=route.map((p,i)=>
  for(let o of choices.filter((o,j)=>j%4===0).slice(0,12)){let path=navPath([f.u,f.v],o.p);if(path&&path.length>0){target={...o,path};break}}
  if(!target)return false;f.connector=target.path;f.connectIndex=0;f.runner=routeFollower(trafficRoutes.bus,4.4,4,target.i);f.runner.wait=0;f.active=true;return true
 }
-function v7AutoTick(f,dt){if(f.manual||!f.active)return;if(window.v11BlockCheck?.(f)){f.speed=0;return;}if(f.connector){let p=f.connector[f.connectIndex];if(!p){f.connector=null;return}let dx=p[0]-f.u,dz=p[1]-f.v,d=Math.hypot(dx,dz);if(d<.16){f.connectIndex++;return}let a=Math.atan2(dx,dz);f.heading+=Math.atan2(Math.sin(a-f.heading),Math.cos(a-f.heading))*Math.min(1,dt*5);let step=Math.min(d,dt*2.5),u=f.u+dx/d*step,v=f.v+dz/d*step;if(v7OwnClear(f,u,v,.44)){f.u=u;f.v=v;f.speed=2.5}else{f.speed=0;f.connector=null;f.active=false;message('Auto stopped: exit or drive around obstruction')}return}
+function v7AutoTick(f,dt){if(f.manual||!f.active||f.kh37DriverOut){if(f.kh37DriverOut&&!f.manual)f.speed=0;return;}if(window.v11BlockCheck?.(f)){f.speed=0;return;}if(f.connector){let p=f.connector[f.connectIndex];if(!p){f.connector=null;return}let dx=p[0]-f.u,dz=p[1]-f.v,d=Math.hypot(dx,dz);if(d<.16){f.connectIndex++;return}let a=Math.atan2(dx,dz);f.heading+=Math.atan2(Math.sin(a-f.heading),Math.cos(a-f.heading))*Math.min(1,dt*5);let step=Math.min(d,dt*2.5),u=f.u+dx/d*step,v=f.v+dz/d*step;if(v7OwnClear(f,u,v,.44)){f.u=u;f.v=v;f.speed=2.5}else{f.speed=0;f.connector=null;f.active=false;message('Auto stopped: exit or drive around obstruction')}return}
  let r=f.runner;if(r){let before=[r.u,r.v,r.i,r.heading];r.step(dt,[busLife,v7Truck,autoLife].some(o=>o!==f&&Math.hypot(o.u-f.u,o.v-f.v)<4&&Math.abs((o.u-f.u)*Math.cos(f.heading)-(o.v-f.v)*Math.sin(f.heading))<1.4&&((o.u-f.u)*Math.sin(f.heading)+(o.v-f.v)*Math.cos(f.heading))>0));if(v7OwnClear(f,r.u,r.v,.48)){Object.assign(f,{u:r.u,v:r.v,heading:r.heading,speed:r.speed})}else{[r.u,r.v,r.i,r.heading]=before;f.speed=0}}
 }
 autoLife.model=autoLifeModel;autoLife.solids=[[autoLife.u,autoLife.v,.68,1.03]];blocks.push(...autoLife.solids);
 for(let o of parkedAutoFleet){o.f.model=o.model;o.f.active=false;o.rig=makeAvatar(street,true);o.rig.r.scale.multiplyScalar(.91);}
-function v7Traffic(dt){v7BusTick(dt);v7TruckTick(dt);v7AutoPose(autoLife,autoLifeModel);for(let o of parkedAutoFleet){v7AutoTick(o.f,dt);v7AutoPose(o.f,o.model);o.rig.r.visible=!(controlled?.vehicle?.f===o.f&&!controlled.vehicle.passenger)&&Math.hypot(o.f.u-x,o.f.v-z)<45;if(o.rig.r.visible)v7Sit(o.rig,o.model,[0,.88,.22],dt)}v7Park()}
+function v7Traffic(dt){v7BusTick(dt);v7TruckTick(dt);v7AutoPose(autoLife,autoLifeModel);for(let o of parkedAutoFleet){v7AutoTick(o.f,dt);v7AutoPose(o.f,o.model);if(o.f.kh37DriverOut)continue;o.rig.r.visible=!(controlled?.vehicle?.f===o.f&&!controlled.vehicle.passenger)&&Math.hypot(o.f.u-x,o.f.v-z)<45;if(o.rig.r.visible)v7Sit(o.rig,o.model,[0,.88,.22],dt)}v7Park()}
 const v7OrigDrive=driveLife;
 driveLife=function(f,mode,model,solids=[],height=2,max=7,passenger=false){
  if(controlled||mounted)return;let auto=mode.includes('Auto'),bus=mode.includes('ST');if(!auto&&!bus)return v7OrigDrive(f,mode,model,solids,height,max,passenger);
  model=model||f.model;f.solids=f.solids||solids;if(bus&&f.speed>.25){message('Wait until the bus stops');return}
- let parked=parkedAutoFleet.some(o=>o.f===f);
+ const standing=parkedAutoFleet.find(o=>o.f===f),parked=!!standing;
+ if(passenger&&f.kh37DriverOut){message('No driver available for this vehicle');return;}
+ if(!passenger&&!kh37Relinquish(f,()=>standing?.rig||trafficDrivers.find(o=>o.f===f)?.rig,bus?1.31:.88))return;
  if(passenger&&parked&&!f.active){if(!v7Connect(f)){message('No clear road · use E to drive');return}}
  let vel=0;f.manual=!passenger;if(!passenger)f.speed=0;
  pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Get out':'W/S Drive • A/D Steer • Space Brake • Shift Boost • E Get out',update(dt){

@@ -1,4 +1,4 @@
-# Khakata GTA • V36 Tapri & Transit
+# Khakata GTA • V37 Ride & Aim
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,13 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V37 update
+- Passengers pick a reachable map destination and ride along the driver's existing route to a checked drop-off.
+- The original NPC steps out for an occupied driver seat and does not reappear in the vehicle during the same session.
+- Transparent auto windshield with a clearer first-person passenger view.
+- First-person ready/aim, smooth third-person shoulder aim, and a cosmetic pistol beam.
+- [V37 step-by-step playtest](V37-PLAYTEST.md).
 
 ## V36 update
 - Starter pistol and rifle are collected once at the two existing Paan Tapri shops, not from boxes beside the gate. Ammo refills remain available at both. Shop pins show an equipment icon, and a first-time visitor without a bag gets a School hint.

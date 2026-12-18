@@ -70,11 +70,11 @@ function kh27PickerClose(){kh27Seat=null;kh27Picker.hidden=true;kh27Picker.repla
 function kh27ChooseSeat(i,p=kh27Seat){
  if(!p)return;
  if(Math.abs(p.f.speed||0)>.25){message('Wait for the vehicle to stop');return;}
- const task=p.options[i];if(!task)return;if(kh27Seat)kh27PickerClose();task[1]();
+ const task=p.options[i];if(!task)return;if(task[0]==='Passenger'&&p.f.kh37DriverOut){message('No driver available for this vehicle');return;}if(kh27Seat)kh27PickerClose();task[1]();
 }
 function kh27PickerOpen(p){
  kh27Seat=p;keys={};kh27Picker.hidden=false;const title=document.createElement('div');title.textContent=p.name+' · Choose a seat';kh27Picker.append(title);
- p.options.forEach(([label],i)=>{const el=document.createElement('button');el.type='button';el.textContent=(i+1)+' · '+label;el.onclick=()=>kh27ChooseSeat(i);kh27Picker.append(el);});
+ p.options.forEach(([label],i)=>{const el=document.createElement('button');el.type='button';el.textContent=(i+1)+' · '+label;el.disabled=label==='Passenger'&&p.f.kh37DriverOut;el.onclick=()=>kh27ChooseSeat(i);kh27Picker.append(el);});
  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.onclick=kh27PickerClose;kh27Picker.append(cancel);
 }
 const kh27PreviousBlock=window.v11BlockCheck;
@@ -88,8 +88,8 @@ function kh36BikeFirst(p,b){
 window.kh27VehicleHint=()=>{
  if(controlled?.vehicle||mounted)return 'E · Get out';if(kh27Seat)return null;
  const p=kh27NearbySeat();if(!p)return null;
- const b=nearby();if(kh36BikeFirst(p,b))return 'E · Ride '+b.name+(p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
- return p.name+'  |  E · Drive'+(p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
+ const b=nearby();if(kh36BikeFirst(p,b))return 'E · Ride '+b.name+(!p.f.kh37DriverOut&&p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
+ return p.name+'  |  E · Drive'+(!p.f.kh37DriverOut&&p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
 };
 window.kh36DriverBoost=()=>!!((mounted&&!mounted.cycle)||controlled?.vehicle&&!controlled.vehicle.passenger);
 window.kh27VehicleKey=code=>{

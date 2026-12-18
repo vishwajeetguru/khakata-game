@@ -29,5 +29,7 @@
   "src/sections/13q-village-supply.js",
   "src/sections/13r-local-cues.js",
   "src/sections/13s-auto-ambience.js",
+  "src/sections/13t-aim-camera.js",
+  "src/sections/13u-passenger-route.js",
   "src/sections/14-main-loop.js"
 ]

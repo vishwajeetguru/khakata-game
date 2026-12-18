@@ -12,7 +12,7 @@
  const modal=()=>inside||flight||mapOpen||settings.open||window.kh29LoadoutOpen?.();
  function nearbyAutos(){
   const me=controlled?.vehicle?.f,near=[];
-  if(!modal())for(const a of autos){const f=a.f;if(!a.model.visible||!(f===autoLife||f.active||f===me))continue;const dist=Math.hypot(f.u-x,f.v-z);if(dist<33||f===me)near.push({a,d:f===me?-1:dist});}
+  if(!modal())for(const a of autos){const f=a.f;if(!a.model.visible||!(f===me||!f.kh37DriverOut&&(f===autoLife||f.active)))continue;const dist=Math.hypot(f.u-x,f.v-z);if(dist<33||f===me)near.push({a,d:f===me?-1:dist});}
   near.sort((a,b)=>a.d-b.d);nearest=near[0]||null;return near.slice(0,2);
  }
  function add(a){const {f,model}=a;model.updateWorldMatrix(true,false);tail.set(.31,.255,-1.29);model.localToWorld(tail);

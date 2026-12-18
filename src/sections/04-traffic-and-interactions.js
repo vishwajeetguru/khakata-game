@@ -12,6 +12,7 @@ function routeFollower(data,speed,dwell,initial=0){
  f.heading=bearing(initial);
  f.nextStop=()=>{let a=data.stops.find(([k])=>k>f.i)||data.stops[0];return a?.[1]||''};
  f.step=(dt,paused=false,fast=false)=>{
+  if(f.kh37DriverOut){f.speed=0;return;}
   if(f.wait>0){f.wait=Math.max(0,f.wait-dt);f.speed=0;return}
   if(paused||(!fast&&window.v11BlockCheck?.(f))){f.speed=0;return}
   const before=!fast&&f.preventStep?{u:f.u,v:f.v,heading:f.heading,i:f.i,laps:f.laps,visited:f.visited,wait:f.wait,stop:f.stop}:null;

@@ -39,7 +39,29 @@ function avatarPose(a,u,v,h,dt,moving){
 const avatar=makeAvatar(street);let indoorAvatar=null;
 const parkedAutoFleet=autoModels.map((model,i)=>{let f={u:model.position.x,v:model.position.z,heading:model.rotation.y,speed:0};let solids=blocks.filter(b=>Math.hypot(b[0]-f.u,b[1]-f.v)<.08&&b[2]>.5&&b[3]>.5);if(!solids.length){solids=[[f.u,f.v,.85,1.3]];blocks.push(...solids);}f.solids=solids;action(()=>f.u,()=>f.v,4,'Drive parked auto · I',()=>driveLife(f,'Auto Driver',model,solids,1.65,6),'KeyI');action(()=>f.u,()=>f.v,4,'Auto passenger · U',()=>driveLife(f,'Auto Passenger',model,solids,1.65,5,true),'KeyU');return {f,model};});
 const trafficDrivers=[{f:autoLife,model:autoLifeModel,bus:false},{f:busLife,model:busLife.model,bus:true}].map((o,i)=>{let rig=makeAvatar(street,true);return {...o,rig};});
-function updateTrafficDrivers(dt){for(let {f,model,bus,rig} of trafficDrivers){let r=rig.r;r.visible=!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(!r.visible)continue;r.position.copy(model.position);r.rotation.y=f.heading;setAvatarAction(rig,'Sit idle (chair)',dt);r.updateMatrixWorld(true);let hip=rig.nodes.find(n=>n.name==='Hips').getWorldPosition(new T.Vector3());let seat=model.localToWorld(new T.Vector3(bus?.62:0,bus?1.24:.88,bus?3.34:.22));r.position.add(seat.sub(hip));}}
+const kh37DriverDepartures=new Map();
+window.kh37DriverGroundNear=(px,pz,r)=>[...kh37DriverDepartures.values()].some(d=>Math.abs(ridgeHeight(px,pz)-ridgeHeight(d.px,d.pz))<.85&&Math.hypot(d.px-px,d.pz-pz)<r);
+function kh37Relinquish(f,driver,half){
+ if(!driver||f.kh37DriverOut)return true;
+ if(Math.abs(f.speed||0)>.25){message('Wait for the vehicle to stop');return false;}
+ const spot=kh26SafeVehicleExit(f.u,f.v,f.heading,half,f,(px,pz)=>Math.hypot(px-x,pz-z)<.8);
+ if(!spot){message('No clear space for the driver to get out');return false;}
+ const [px,pz]=spot,rig=driver(),heading=Math.atan2(px-f.u,pz-f.v);
+ if(!rig)return false;
+ f.kh37DriverOut=true;f.speed=0;
+ kh37DriverDepartures.set(f,{rig,px,pz,heading,at:life});
+ rig.r.position.set(px,ridgeHeight(px,pz),pz);rig.r.rotation.y=heading;rig.r.visible=true;
+ setAvatarAction(rig,rig.actions['Stand up (chair)']?'Stand up (chair)':'Idle',0);
+ return true;
+}
+function kh37TickDepartures(dt){
+ for(const {rig,px,pz,at} of kh37DriverDepartures.values()){
+  rig.r.visible=Math.hypot(x-px,z-pz)<65;
+  if(rig.r.visible)setAvatarAction(rig,life-at<.56&&rig.actions['Stand up (chair)']?'Stand up (chair)':'Idle',dt);
+ }
+}
+window.kh37DriverState=()=>Array.from(kh37DriverDepartures,([f,{px,pz,rig}])=>({vehicle:[f.u,f.v],position:[px,pz],rig:rig.r.uuid,seated:!f.kh37DriverOut}));
+function updateTrafficDrivers(dt){kh37TickDepartures(dt);for(let {f,model,bus,rig} of trafficDrivers){if(f.kh37DriverOut)continue;let r=rig.r;r.visible=!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(!r.visible)continue;r.position.copy(model.position);r.rotation.y=f.heading;setAvatarAction(rig,'Sit idle (chair)',dt);r.updateMatrixWorld(true);let hip=rig.nodes.find(n=>n.name==='Hips').getWorldPosition(new T.Vector3());let seat=model.localToWorld(new T.Vector3(bus?.62:0,bus?1.24:.88,bus?3.34:.22));r.position.add(seat.sub(hip));}}
 
 const khNPCs=new Map();
 const npcPalette=[0xf0e4cd,0x79a8d0,0x456c43,0xd4a54c,0x6f537c,0xc3c7c9,0x8c583d,0x31465b];
@@ -145,14 +167,15 @@ function kh27FootArm(u,y,v,dx,dy,dz,near,bus){
  return safe;
 }
 function kh27GroundChase(cam,u,v,h,dt){
- const pivot=h+1.02,d=4.2,near=[];
+ const ads=window.kh37ShoulderMix?.()||0,pivot=h+1.02+.17*ads,d=4.2-2.20*ads,raise=1.33-.96*ads,near=[];
  for(const source of [blocks,kh27Overhead])for(const b of source){if(b.kh23BusProxy||window.v13SkipBlock?.(b,u,v)||Math.abs(b[0]-u)>b[2]+d+.4||Math.abs(b[1]-v)>b[3]+d+.4)continue;near.push(b);}
  const bus=villageTraffic.bus,old=kh27FootCamera.get(cam);
  let chosen=null;
- const shoulder=kh28ShoulderPreference==='left'?-.72:kh28ShoulderPreference==='right'?.72:0,c=Math.cos(yaw),s=Math.sin(yaw);
+ const normalSide=kh28ShoulderPreference==='left'?-.72:kh28ShoulderPreference==='right'?.72:0;
+ const shoulder=normalSide*(1-ads)+(kh28ShoulderPreference==='left'?-1:1)*.82*ads,c=Math.cos(yaw),s=Math.sin(yaw);
  for(const offset of shoulder?[shoulder,0]:[0]){
   for(let i=0;i<kh27FootOptions.length;i++){
-   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d+c*offset,dz=Math.cos(yaw+turn)*d-s*offset,dy=1.33+lift;
+   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d+c*offset,dz=Math.cos(yaw+turn)*d-s*offset,dy=raise+lift;
    const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
    const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)-(offset===shoulder?0:.24)+(i===old?.option? .09:0);
    if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i,aim:offset*.35*clear};
@@ -168,7 +191,7 @@ function kh27GroundChase(cam,u,v,h,dt){
  }
  const aim=old&&Math.hypot(old.u-u,old.v-v)<2.4?(old.aim||0)+(chosen.aim-(old.aim||0))*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*12)):chosen.aim;
  kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,aim,option:chosen.option});
- cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(pitch);cam.updateMatrixWorld(true);
+ cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
  return Math.hypot(dx,dy,dz)>1.04;
 }
 function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
@@ -266,7 +289,8 @@ function playerCamera(dt){
    reach([bone(side+'Arm'),bone(side+'ForeArm'),bone(side+'Hand')],grip,4);
   }
  }
- if(thirdPerson)vehicleCamera(h,bus?9:tractor?6:5.5,bus?4.8:3.2,dt);else kh26FirstPerson();lastPX=x;lastPZ=z;return;}
+ if(thirdPerson)vehicleCamera(h,bus?9:tractor?6:5.5,bus?4.8:3.2,dt);
+ else{kh26FirstPerson();const vm=controlled.vehicle.model;if(passenger&&vm?.userData?.vehicleAsset==='auto-rickshaw'){camera.position.set(-.32,1.49,-.49);vm.localToWorld(camera.position);camera.updateMatrixWorld(true);}}lastPX=x;lastPZ=z;return;}
  kh26Boarding=null;walkingCamera(dt);
 }
 window.criticalTest={camera:chooseCamera,step(dt=1/60){walk(dt);playerCamera(dt);updateFullNPCs(dt);},mount(i){if(mounted)interactBike();if(mounted||controlled)return false;let b=rides[i];x=b.x;z=b.z;interactBike();return !!mounted;},exit(){if(mounted)interactBike();else if(controlled)land();},get rides(){return rides.map(b=>b.name)}};

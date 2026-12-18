@@ -10,22 +10,31 @@
  const orb=(p,m,x,y,z,a,b,c)=>{const o=shape(p,round,m,x,y,z);o.scale.set(a,b,c);return o;};
  const crystal=(p,m,x,y,z,a,b,c)=>{const o=shape(p,sphere,m,x,y,z);o.scale.set(a,b,c);return o;};
  function ring(p,m,y,z,r,t){return shape(p,new T.TorusGeometry(r,t,5,12),m,0,y,z);}
+ const steel=material(0x394348,.39),rail=material(0x6d7779,.37),rubber=material(0x192229,.88),guard=material(0x232f38,.53),inset=material(0x141d25,.75);
  const hues=[0xffb946,0x79dcf4,0xc18a50,0xbdd6f5,0x9ba5da,0xff7470,0xff9450];
  window.kh29GearArt=(i,g,color)=>{
   if(i<0||i>=hues.length)return false;
   const tint=material(hues[i]||color);
-  // The two sci-fi blasters have a luminous crystal, solid faces and blocky profiles, not a replicable mechanism.
-  if(i<2){
-   crystal(g,tint,0,.062,i===0?.062:.147,.067,.066,i===0?.20:.35);
-   box(g,basalt,0,-.047,-.028,.073,.137,.092);
-   box(g,cream,0,.115,.034,.102,.014,.092);
-   orb(g,softGlow,0,.056,i===0?.232:.43,.03,.029,.032);
-   for(const q of [-1,1])box(g,copper,.053*q,.037,.095,.014,.035,i===0?.12:.22);
-   if(i===1){
-    crystal(g,basalt,0,.044,-.28,.069,.081,.18);
-    box(g,teal,0,.075,-.08,.075,.056,.142);
-    ring(g,basalt,.055,.26,.059,.009);
-   }
+  // Fictional solid props, using cool gray highlights instead of luminous toy colors.
+  if(i===0){
+   box(g,steel,0,.060,.070,.092,.061,.318);
+   box(g,rail,0,.091,.077,.087,.010,.298);
+   box(g,guard,0,.022,.048,.082,.032,.294);
+   box(g,rubber,0,-.055,-.042,.067,.151,.096,.27);
+   box(g,inset,0,-.126,-.018,.075,.014,.107);
+   for(const side of [-1,1])for(let j=0;j<4;j++)box(g,inset,.047*side,.065,-.061+j*.015,.004,.036,.006,.13);
+   for(const side of [-1,1])box(g,rail,.031*side,.102,-.079,.017,.015,.023);
+   box(g,rail,0,.102,.191,.016,.018,.027);
+   box(g,inset,0,.059,.231,.042,.035,.010);
+   g.userData.kh37Tip=[0,.059,.237];
+  }else if(i===1){
+   box(g,steel,0,.061,.155,.087,.067,.493);
+   box(g,rail,0,.096,.158,.065,.011,.438);
+   box(g,guard,0,.027,.146,.088,.039,.410);
+   box(g,rubber,0,-.051,-.033,.071,.146,.098,.18);
+   box(g,basalt,0,.035,-.198,.096,.119,.248);
+   box(g,inset,0,-.018,.205,.076,.067,.173);
+   box(g,rail,0,.103,.362,.015,.019,.039);
   }else if(i===2){
    crystal(g,wood,0,.01,.17,.062,.064,.43);
    crystal(g,tint,0,.01,.42,.071,.073,.17);

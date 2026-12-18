@@ -12,9 +12,30 @@ await Promise.all(Object.entries(vehiclePack).map(async([id,a])=>{
  const material=new T.MeshStandardMaterial({map,roughnessMap:orm,roughness:1,metalnessMap:orm,metalness:.55,normalMap:normal,normalScale:new T.Vector2(.64,.64),envMapIntensity:.5});
  vehicleTemplates.set(id,{g,material,size:a.size});delete vehiclePack[id];
 }));
+let kh37AutoGlass;
+function kh37SplitAuto(g){
+ const p=g.getAttribute('position'),ix=g.index.array,parent=Int32Array.from({length:p.count},(_,i)=>i),find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+ if(p.count!==18220||ix.length!==58284)return null;
+ for(let i=0;i<ix.length;i+=3){const r=find(ix[i]);parent[find(ix[i+1])]=r;parent[find(ix[i+2])]=r;}
+ const outer=find(8761),inside=find(9463),body=[],glass=[];let removed=0;
+ for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],r=find(a);
+  if(r===outer){glass.push(a,b,c);continue;}
+  if(r===inside){const ax=p.getX(a),bx=p.getX(b),cx=p.getX(c),ay=p.getY(a),by=p.getY(b),cy=p.getY(c),az=p.getZ(a),bz=p.getZ(b),cz=p.getZ(c);
+   if(Math.abs(ax+bx+cx)<.355*3&&Math.min(ay,by,cy)>.867&&(ay+by+cy)<1.275*3&&Math.min(az,bz,cz)>.443&&Math.max(az,bz,cz)<.501){removed++;continue;}}
+  body.push(a,b,c);
+ }
+ if(glass.length!==699||removed!==237)return null;
+ const geo=indices=>{const q=new T.BufferGeometry();for(const [name,attr] of Object.entries(g.attributes))q.setAttribute(name,attr);q.setIndex(indices);q.computeBoundingSphere();q.computeBoundingBox();return q;};
+ return {body:geo(body),glass:geo(glass),material:new T.MeshStandardMaterial({color:0xc6e7e4,metalness:.10,roughness:.20,transparent:true,opacity:.14,side:T.DoubleSide,depthWrite:false,envMapIntensity:.27})};
+}
 function makeVehicleModel(id,root,length,wide=1,tall=1){
  const t=vehicleTemplates.get(id),p=new T.Mesh(t.g,t.material),s=length/t.size[2];p.scale.set(s*wide,s*tall,s);
- p.castShadow=p.receiveShadow=true;root.add(p);root.userData.vehicleAsset=id;return p;
+ p.castShadow=p.receiveShadow=true;root.add(p);
+ if(id==='auto-rickshaw'){
+  if(kh37AutoGlass===undefined)kh37AutoGlass=kh37SplitAuto(t.g);
+  if(kh37AutoGlass){p.geometry=kh37AutoGlass.body;const pane=new T.Mesh(kh37AutoGlass.glass,kh37AutoGlass.material);pane.name='kh37-clear-auto-windshield';pane.renderOrder=2;p.add(pane);}
+ }
+ root.userData.vehicleAsset=id;return p;
 }
 // Grounded contact shadows under textured vehicles, also move with the motorcycles.
 const vehicleShadow=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;let c=cv.getContext('2d'),g=c.createRadialGradient(64,64,8,64,64,62);g.addColorStop(0,'#19150eb3');g.addColorStop(.55,'#19150e69');g.addColorStop(1,'#19150e00');c.fillStyle=g;c.fillRect(0,0,128,128);return new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})})();
@@ -513,10 +534,11 @@ function slopeOK(u,v,r){
 function clearAt(u,v,r,ignore){
  return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!window.kh27VehicleBlocks?.(u,v,r,ignore)&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
-function kh26SafeVehicleExit(u,v,heading,half,ride=null){
+function kh26SafeVehicleExit(u,v,heading,half,ride=null,avoid=null){
  const candidates=[];
  for(const gap of [.55,.95,1.5,2.15])for(const sign of [1,-1])for(const forward of [0,-.62,.62,-1.25,1.25]){
   const side=sign*(half+gap),px=u+Math.cos(heading)*side+Math.sin(heading)*forward,pz=v-Math.sin(heading)*side+Math.cos(heading)*forward;
+  if(avoid?.(px,pz)||window.kh37DriverGroundNear?.(px,pz,.70))continue;
   if(Math.abs(ridgeHeight(px,pz)-ridgeHeight(u,v))>.72||!clearAt(px,pz,.33,ride))continue;
   if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61)||mintPeople.some(n=>n.route&&!n.khRainHidden&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
   candidates.push({px,pz,score:gap+Math.abs(forward)*.4+(roadNear(px,pz,.15)?.9:0)});

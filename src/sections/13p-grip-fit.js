@@ -9,16 +9,19 @@
  let mix=0,oldId=-1,lastPulse=-10,pulseId=-1,gripDist=0,supportDist=0;
  const left=['LeftArm','LeftForeArm','LeftHand'].map(n=>bones.get(n)),rightArm=['RightArm','RightForeArm','RightHand'].map(n=>bones.get(n));
  const sockets=[{strong:[0,-.047,-.028],support:[.039,-.055,.01]},{strong:[0,-.043,-.028],support:[.024,.001,.206]}];
- const sleepH=new T.MeshStandardMaterial({color:0x936044,roughness:.74}),sleeve=new T.MeshStandardMaterial({color:0x67303b,roughness:.87});
+ const sleepH=new T.MeshStandardMaterial({color:0xa96e51,roughness:.72}),sleeve=new T.MeshStandardMaterial({color:0x672c3a,roughness:.83});
  const hands=new T.Group();kh28Held.add(hands);hands.visible=false;
  function pill(x,y,z,a,b,c,m){
   const o=new T.Mesh(new T.SphereGeometry(1,10,7),m);o.position.set(x,y,z);o.scale.set(a,b,c);hands.add(o);return o;
  }
  pill(-.029,-.083,-.052,.038,.094,.043,sleepH).rotation.x=-.6;
  pill(-.035,-.159,-.075,.050,.109,.065,sleeve).rotation.x=-.65;
- for(let i=0;i<3;i++)pill(.016,-.04-i*.022,-.007,.027,.014,.034,sleepH).rotation.y=-.31;
- const supportArt= pill(.047,-.034,.172,.048,.045,.071,sleepH);
- const armArt=pill(.115,-.105,.052,.047,.09,.085,sleeve);armArt.rotation.x=-.47;
+ for(let i=0;i<4;i++)pill(.019,-.03-i*.022,-.004,.025,.012,.035,sleepH).rotation.y=-.29;
+ pill(-.026,-.027,.020,.015,.022,.044,sleepH).rotation.y=-.30;
+ const supportArt=pill(.045,-.045,.033,.039,.064,.045,sleepH);supportArt.rotation.z=.30;
+ const armArt=pill(.085,-.150,-.045,.037,.118,.045,sleeve);armArt.rotation.set(-.58,0,-.32);
+ const supportFingers=[];
+ for(let i=0;i<4;i++){const o=pill(.031,-.018-i*.017,.074,.028,.010,.013,sleepH);o.rotation.y=.25;supportFingers.push(o);}
  function liftJoint(b,end,t){
   b.getWorldPosition(p0);end.getWorldPosition(p1);p1.sub(p0);p2.copy(t).sub(p0);
   if(p1.lengthSq()<1e-9||p2.lengthSq()<1e-9||!b.parent)return;
@@ -62,14 +65,19 @@
   const age=life-lastPulse,recoil=id===pulseId&&age>=0&&age<.20?Math.sin(PI*age/.20):0;
   kh28Held.visible=true;kh28Shapes.forEach((m,i)=>{m.visible=i===id;});
   const useRig=thirdPerson&&avatar.r.visible&&rightArm.every(Boolean)&&left.every(Boolean);
-  hands.visible=!useRig;supportArt.visible=!useRig&&(id===1||mix>.24);armArt.visible=supportArt.visible;
+  hands.visible=!useRig;supportArt.visible=!useRig&&(id===1||mix>.035);armArt.visible=supportArt.visible;for(const o of supportFingers)o.visible=supportArt.visible;
   camera.getWorldDirection(guide).normalize();
   if(!useRig){
    fingers('Right',false);fingers('Left',false);
    right.set(1,0,0).applyQuaternion(camera.quaternion);up.set(0,1,0).applyQuaternion(camera.quaternion);
-   kh28Held.position.copy(camera.position).addScaledVector(guide,.56-recoil*.025).addScaledVector(right,.23-.126*mix)
-    .addScaledVector(up,-.29+.078*mix+Math.sin(life*5)*.003);
-   kh28Held.quaternion.copy(camera.quaternion).multiply(kh28HalfTurn);kh28Held.rotateX(recoil*.11);
+   const step=Math.min(.024,Math.abs(kh26Locomotion?.speed||0)*.005);
+   kh28Held.position.copy(camera.position).addScaledVector(guide,.49+.12*mix-recoil*.023)
+    .addScaledVector(right,.245*(1-mix)+Math.sin(life*7)*step*(1-mix))
+    .addScaledVector(up,-.28+.167*mix+Math.sin(life*4.3)*(.004+(1-mix)*step*.7));
+   kh28Held.quaternion.copy(camera.quaternion).multiply(kh28HalfTurn);
+   kh28Held.rotateY(-.10*(1-mix));
+   kh28Held.rotateZ(.045*(1-mix));kh28Held.rotateX(recoil*.10+.12*(1-mix));
+
    return true;
   }
   up.set(0,1,0);
@@ -82,7 +90,7 @@
   anchor.y-=.33-.24*mix-.15*clamp(pitch,-.62,.66)*mix;
   targetQ.setFromAxisAngle(up,avatar.r.rotation.y);
   targetQ.multiply(worldP.setFromAxisAngle(new T.Vector3(1,0,0),.99));
-  point.copy(camera.position).addScaledVector(guide,12);
+  const visual=window.kh37AimVisualTarget?.();point.copy(visual||camera.position);if(!visual)point.addScaledVector(guide,12);
   wish.copy(point).sub(anchor).normalize();wish.y=clamp(wish.y,-.73,.69);wish.normalize();
   b1.crossVectors(up,wish).normalize();if(b1.lengthSq()<1e-6)b1.copy(right);
   contact.crossVectors(wish,b1).normalize();
