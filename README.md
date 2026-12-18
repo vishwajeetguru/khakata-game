@@ -1,4 +1,4 @@
-# Khakata GTA • V45 Controls Cheats
+# Khakata GTA • V46 Prop Art
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,11 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V46 update
+
+- Original in-game prop art and first-person grip poses; existing controls and combat rules are unchanged.
+- [V46 visual playtest](V46-PLAYTEST.md).
 
 ## V45 update
 
