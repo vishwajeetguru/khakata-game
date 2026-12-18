@@ -519,7 +519,7 @@ function v15Drive(o,passenger){
  pilot({name:data.name,vehicle:{f,model,height:data.size[1],passenger,v13Kind:'car',v15Seat:[passenger?-data.seat[0]:data.seat[0],data.seat[1],data.seat[2]]},help:passenger?'Passenger • E Get out':'W/S Drive • A/D Steer • Space Brake • Shift Boost • E Get out',update(dt){
    if(!passenger){let t=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(t);vel+=(t*(data.large?8.6:14)*(1+.24*boost)-vel)*Math.min(1,dt*(3+boost));if(keys.Space)vel*=Math.max(0,1-dt*10);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(data.long?.68:1.25)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1),u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;
     let half=data.size[2]*.42,rr=data.size[0]*.44,fit=true;
-    let count=Math.ceil(data.size[2]/1.3);fit=true;for(let i=0;i<count;i++){let q=-half+2*half*i/Math.max(1,count-1);if(!v7OwnClear(f,u+Math.sin(a)*q,v+Math.cos(a)*q,rr)){fit=false;break}}
+    const count=Math.ceil(data.size[2]/1.3);fit=kh38CanDrive(f,u,v,a)&&kh38StaticRoadProbe(()=>{for(let i=0;i<count;i++){const q=-half+2*half*i/Math.max(1,count-1);if(!v7OwnClear(f,u+Math.sin(a)*q,v+Math.cos(a)*q,rr))return false;}return true;});
     if(fit&&v8Victims().some(p=>{let q=p.root.position,dx=q.x-u,dz=q.z-v;return Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<data.size[2]/2+.35&&Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<data.size[0]/2+.35}))fit=false;if(fit){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);f.v15Reverse=vel<0;v15PoseVehicle(o);
    }
    x=f.u;z=f.v;yaw=f.heading+PI;where(x,z,yaw);
@@ -534,7 +534,7 @@ function v15TickVehicle(o,dt,visible){
  if(visible&&dist<110)for(let q of o.wheels){q.wheel.rotation.x+=(f.v15Reverse?-1:1)*f.speed*dt/q.rad;if(q.front)q.pivot.rotation.y+=( (f.manual?(+!!keys.KeyA-+!!keys.KeyD)*.45:(f.steer||0))-q.pivot.rotation.y)*Math.min(1,dt*8);}
  if(close&&!o.rig&&!f.kh37DriverOut)kh37CityDriver(o);
  if(o.rig&&!f.kh37DriverOut){o.rig.r.visible=close&&!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(o.rig.r.visible)v7Sit(o.rig,model,o.data.seat,dt)}
- if(!o.data.large&&o.index%3===0){if(close&&!o.passenger){o.passenger=makeAvatar(street,true);styleVillager(o.passenger,o.index+24);o.passenger.r.scale.multiplyScalar(.77)}if(o.passenger){o.passenger.r.visible=close&&!(controlled?.vehicle?.f===f&&controlled.vehicle.passenger);if(o.passenger.r.visible)v7Sit(o.passenger,model,[-o.data.seat[0],o.data.seat[1],o.data.seat[2]],dt)}}
+ if(!o.data.large&&o.index%3===0){if(close&&!o.passenger){o.passenger=makeAvatar(street,true);styleVillager(o.passenger,o.index+24);o.passenger.r.scale.multiplyScalar(.77)}if(o.passenger&&!o.passenger.kh38Gone){o.passenger.r.visible=close&&!(controlled?.vehicle?.f===f&&controlled.vehicle.passenger);if(o.passenger.r.visible)v7Sit(o.passenger,model,[-o.data.seat[0],o.data.seat[1],o.data.seat[2]],dt)}}
  if(!o.parked)o.distance+=f.speed*dt;
 }
 function v15RailHold(f){

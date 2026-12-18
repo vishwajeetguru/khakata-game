@@ -65,7 +65,7 @@ window.kh25GraphicsRestored=()=>{
   document.querySelector('#kh25Recovering span')?.replaceChildren('Graphics could not resume. Open Low Graphics to keep playing.');
  }
 };
-function draw(now){if(window.kh29LoadoutOpen?.()){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();last=now;return;}if(settings.open){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){window.kh28CombatFrame?.(0);window.kh27SeatClose?.();window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
+function draw(now){window.kh38ExitPaint?.();if(window.kh29LoadoutOpen?.()){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();last=now;return;}if(settings.open){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){window.kh28CombatFrame?.(0);window.kh27SeatClose?.();window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
  // Let the HUD paint on the preserved ground frame before any cold aerial shader work.
  if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;return;}
  let dt=Math.max(0,Math.min((now-last)*.001,.125));last=now;

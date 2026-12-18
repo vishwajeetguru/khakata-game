@@ -532,7 +532,7 @@ function slopeOK(u,v,r){
  return dx*dx+dz*dz<(r>.29?.37:.72)
 }
 function clearAt(u,v,r,ignore){
- return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!window.kh27VehicleBlocks?.(u,v,r,ignore)&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
+ return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(window.kh38RoadProbe?.()||ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&(window.kh38RoadProbe?.()||!window.kh27VehicleBlocks?.(u,v,r,ignore))&&!blocks.some(b=>{if(b.kh23BusProxy||b.kh38VehicleProxy&&window.kh38RoadProbe?.())return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
 function kh26SafeVehicleExit(u,v,heading,half,ride=null,avoid=null){
  const candidates=[];
@@ -553,7 +553,7 @@ function interactBike(){
  $('tips').textContent='W Accelerate　 S Brake / reverse　 A D Steer　 Space Stop　 E Get off　 B Horn'+(b.cycle?'':'　 Shift Boost')+'　 G Whistle　 Shift+M Map'
  }else{
  let b=mounted;
- if(Math.abs(velocity)>1.2){message('Stop before getting off');return;}
+ if(Math.abs(velocity)>.45){message('Stop before getting off');return;}
  const landing=kh26SafeVehicleExit(x,z,yaw+PI,.43,b);
  if(!landing){message('Move to an open spot first');return;}
  kh26StartAlight(b,null);
@@ -562,6 +562,7 @@ function interactBike(){
  }
  dirty=true;tipUntil=0;keys={}}
 function hint(){
+ if((mounted||controlled?.vehicle)&&performance.now()>=tipUntil){rideHint.hidden=true;return;}
  let b=nearby(),who=nearestPerson(),msg=performance.now()<tipUntil?tip:byPump()?'F　•　हापसी / Pump water':mounted?mounted.name+'　 •　'+Math.round(Math.abs(velocity)*3.6)+' km/h'+(velocity<0?'　 R':''):b?'E　•　Ride '+b.name:who?'T　•　Talk to '+who.name:''
  let act=nearestAct()
  if(act&&performance.now()>=tipUntil)msg=act.key.replace('Key','')+'　•　'+valOf(act.label)
@@ -576,9 +577,9 @@ function drive(dt){
  let f=k=>Number(!!keys[k]),steer=(f('KeyA')||f('ArrowLeft'))-(f('KeyD')||f('ArrowRight')),throttle=f('KeyW')-f('KeyS')
  if(keys.Space||!throttle)velocity=Math.sign(velocity)*Math.max(0,Math.abs(velocity)-dt*(keys.Space?16:3.7))
  else {const boost=kh36Boost(throttle,!mounted.cycle);velocity=clamp(velocity+dt*throttle*(velocity*throttle<0?11:(mounted.scoot?4.8:5.7)*(1+.36*boost)),-3,(mounted.scoot?13:18)*(1+.24*boost));}
- const fits=(u,v,a)=>[-.67,0,.67].every(i=>{
+ const fits=(u,v,a)=>kh38CanRide(u,v,a)&&kh38StaticRoadProbe(()=>[-.67,0,.67].every(i=>{
  let U=u+i*Math.sin(a),V=v+i*Math.cos(a)
- return clearAt(U,V,.33,mounted)&&(Math.abs(velocity)>=1.25||(!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.57)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.64)))})
+ return clearAt(U,V,.33,mounted)&&(Math.abs(velocity)>=1.25||(!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.57)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.64)))}))
  let angle=yaw+dt*steer*(velocity<-.1?-1:1)*(1.45-.028*Math.abs(velocity))
  if(fits(x,z,angle))yaw=angle
  let n=Math.ceil(Math.abs(velocity)*dt/.13)

@@ -31,5 +31,8 @@
   "src/sections/13s-auto-ambience.js",
   "src/sections/13t-aim-camera.js",
   "src/sections/13u-passenger-route.js",
+  "src/sections/13v-vehicle-exit-ui.js",
+  "src/sections/13w-vehicle-collision.js",
+  "src/sections/13x-seated-reactions.js",
   "src/sections/14-main-loop.js"
 ]

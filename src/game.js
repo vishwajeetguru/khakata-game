@@ -3394,7 +3394,7 @@ function slopeOK(u,v,r){
  return dx*dx+dz*dz<(r>.29?.37:.72)
 }
 function clearAt(u,v,r,ignore){
- return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!window.kh27VehicleBlocks?.(u,v,r,ignore)&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
+ return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(window.kh38RoadProbe?.()||ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&(window.kh38RoadProbe?.()||!window.kh27VehicleBlocks?.(u,v,r,ignore))&&!blocks.some(b=>{if(b.kh23BusProxy||b.kh38VehicleProxy&&window.kh38RoadProbe?.())return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
 function kh26SafeVehicleExit(u,v,heading,half,ride=null,avoid=null){
  const candidates=[];
@@ -3415,7 +3415,7 @@ function interactBike(){
  $('tips').textContent='W Accelerate　 S Brake / reverse　 A D Steer　 Space Stop　 E Get off　 B Horn'+(b.cycle?'':'　 Shift Boost')+'　 G Whistle　 Shift+M Map'
  }else{
  let b=mounted;
- if(Math.abs(velocity)>1.2){message('Stop before getting off');return;}
+ if(Math.abs(velocity)>.45){message('Stop before getting off');return;}
  const landing=kh26SafeVehicleExit(x,z,yaw+PI,.43,b);
  if(!landing){message('Move to an open spot first');return;}
  kh26StartAlight(b,null);
@@ -3424,6 +3424,7 @@ function interactBike(){
  }
  dirty=true;tipUntil=0;keys={}}
 function hint(){
+ if((mounted||controlled?.vehicle)&&performance.now()>=tipUntil){rideHint.hidden=true;return;}
  let b=nearby(),who=nearestPerson(),msg=performance.now()<tipUntil?tip:byPump()?'F　•　हापसी / Pump water':mounted?mounted.name+'　 •　'+Math.round(Math.abs(velocity)*3.6)+' km/h'+(velocity<0?'　 R':''):b?'E　•　Ride '+b.name:who?'T　•　Talk to '+who.name:''
  let act=nearestAct()
  if(act&&performance.now()>=tipUntil)msg=act.key.replace('Key','')+'　•　'+valOf(act.label)
@@ -3438,9 +3439,9 @@ function drive(dt){
  let f=k=>Number(!!keys[k]),steer=(f('KeyA')||f('ArrowLeft'))-(f('KeyD')||f('ArrowRight')),throttle=f('KeyW')-f('KeyS')
  if(keys.Space||!throttle)velocity=Math.sign(velocity)*Math.max(0,Math.abs(velocity)-dt*(keys.Space?16:3.7))
  else {const boost=kh36Boost(throttle,!mounted.cycle);velocity=clamp(velocity+dt*throttle*(velocity*throttle<0?11:(mounted.scoot?4.8:5.7)*(1+.36*boost)),-3,(mounted.scoot?13:18)*(1+.24*boost));}
- const fits=(u,v,a)=>[-.67,0,.67].every(i=>{
+ const fits=(u,v,a)=>kh38CanRide(u,v,a)&&kh38StaticRoadProbe(()=>[-.67,0,.67].every(i=>{
  let U=u+i*Math.sin(a),V=v+i*Math.cos(a)
- return clearAt(U,V,.33,mounted)&&(Math.abs(velocity)>=1.25||(!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.57)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.64)))})
+ return clearAt(U,V,.33,mounted)&&(Math.abs(velocity)>=1.25||(!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.57)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.64)))}))
  let angle=yaw+dt*steer*(velocity<-.1?-1:1)*(1.45-.028*Math.abs(velocity))
  if(fits(x,z,angle))yaw=angle
  let n=Math.ceil(Math.abs(velocity)*dt/.13)
@@ -3605,7 +3606,7 @@ function land(){
  let old=controlled,arrival=null,vehicle=old.vehicle;
  if(vehicle&&!flight&&!/boat/i.test(old.name)&&Number.isFinite(vehicle.f?.u)&&Number.isFinite(vehicle.f?.v)&&Number.isFinite(vehicle.f?.heading)){
   const f=vehicle.f;
-  if(Math.abs(f.speed||0)>1.2){message('Wait for the vehicle to stop');return false;}
+  if(Math.abs(f.speed||0)>.45){message('Stop the vehicle before getting out');return false;}
   const half=f.v15Width?f.v15Width*.5:/Bus|ST |Tractor/i.test(old.name)?1.24:.88;
   arrival=kh26SafeVehicleExit(f.u,f.v,f.heading,half);
   if(!arrival){message('No clear space to get out here');return false;}
@@ -5331,7 +5332,7 @@ function safeNear(u,v,r=1){for(let d=0;d<22;d+=1.5)for(let i=0;i<16;i++){let a=i
 function driveLife(f,mode,model,solids=[],height=2,max=7,passenger=false){
  if(controlled||mounted)return;let vel=0,initial=[f.u,f.v,f.heading,f.i,f.wait];f.manual=!passenger;
  pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Get out':'W/S Drive • A/D Steer • Space Brake • Shift Boost • E Get out',update(dt){
- if(!passenger){let throttle=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(throttle);vel+=(throttle*max*(1+.24*boost)-vel)*Math.min(1,dt*(2.4+.84*boost));if(keys.Space)vel*=Math.max(0,1-dt*8);f.heading+=(+!!keys.KeyD-+!!keys.KeyA)*dt*1.05*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(f.heading)*vel*dt,v=f.v+Math.cos(f.heading)*vel*dt;let saved=solids.map(b=>b[0]);solids.forEach(b=>b[0]=99999);let ok=clearAt(u,v,.65,f);solids.forEach((b,i)=>b[0]=saved[i]);if(ok){f.u=u;f.v=v}else vel=0;f.speed=Math.abs(vel)}
+ if(!passenger){let throttle=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(throttle);vel+=(throttle*max*(1+.24*boost)-vel)*Math.min(1,dt*(2.4+.84*boost));if(keys.Space)vel*=Math.max(0,1-dt*8);const heading=f.heading+(+!!keys.KeyD-+!!keys.KeyA)*dt*1.05*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(heading)*vel*dt,v=f.v+Math.cos(heading)*vel*dt;let saved=solids.map(b=>b[0]);solids.forEach(b=>b[0]=99999);let ok=kh38CanDrive(f,u,v,heading)&&kh38StaticRoadProbe(()=>clearAt(u,v,.65,f));solids.forEach((b,i)=>b[0]=saved[i]);if(ok){f.u=u;f.v=v;f.heading=heading}else vel=0;f.speed=Math.abs(vel)}
  if(model){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading}
  x=f.u;z=f.v;yaw=f.heading+PI;camera.position.set(x+Math.sin(f.heading)*.9,ridgeHeight(x,z)+height,z+Math.cos(f.heading)*.9);camera.rotation.set(-.035,yaw,0,'YXZ');where(x,z,yaw)
  },exit(){f.manual=false;let a=f.heading;[x,z]=safeNear(f.u+Math.cos(a)*3.4,f.v-Math.sin(a)*3.4,.4);if(!passenger&&f.route){let best=0,d=Infinity;f.route.forEach((p,i)=>{let q=Math.hypot(p[0]-f.u,p[1]-f.v);if(q<d){d=q;best=i}});f.i=best;f.wait=0}yaw=a+PI;pitch=0}})
@@ -5647,6 +5648,7 @@ function kh37Relinquish(f,driver,half){
 }
 function kh37TickDepartures(dt){
  for(const {rig,px,pz,at} of kh37DriverDepartures.values()){
+  if(rig.kh38Flee)continue;
   rig.r.visible=Math.hypot(x-px,z-pz)<65;
   if(rig.r.visible)setAvatarAction(rig,life-at<.56&&rig.actions['Stand up (chair)']?'Stand up (chair)':'Idle',dt);
  }
@@ -5978,11 +5980,12 @@ let v7StopToken='',v7Dwell=0,v7Door=0,v7Boarded=0,v7Alighted=0;
 function v7BusTick(dt){
  let f=busLife,m=f.model,atStop=!f.manual&&f.wait>0&&f.speed<.1,token=f.laps+':'+f.i+':'+f.visited;
  if(atStop&&token!==v7StopToken){let first=!v7StopToken;v7StopToken=token;v7Dwell=0;f.wait=Math.max(f.wait,10.8);let exit=0,board=0;
- busPeople.forEach((p,i)=>{if(first&&i>=2&&i<4||p.state!== 'seat'){if(board<2){p.state='board';p.queueSlot=board;p.stage=board++*1.65;p.counted=false;p.curb=null;p.queueSide=null}}else if(exit<2){p.state='alight';p.stage=exit++*.72;p.counted=false}else p.state='seat';});
+ busPeople.forEach((p,i)=>{if(p.kh38Gone)return;if(first&&i>=2&&i<4||p.state!== 'seat'){if(board<2){p.state='board';p.queueSlot=board;p.stage=board++*1.65;p.counted=false;p.curb=null;p.queueSide=null}}else if(exit<2){p.state='alight';p.stage=exit++*.72;p.counted=false}else p.state='seat';});
  busPeople.filter(p=>p.state==='board').sort((a,b)=>a.seat[2]-b.seat[2]).forEach((p,i)=>{p.queueSlot=i;p.stage=i*1.65;});}
  if(atStop)v7Dwell+=dt;v7Door+=(+(atStop&&v7Dwell<9.6)-v7Door)*Math.min(1,dt*5);if(v7Bus.door){v7Bus.door.position.z=-.78*v7Door;v7Bus.door.position.x=-.05*v7Door;}
  let near=Math.hypot(x-f.u,z-f.v)<55||flight;
  for(let p of busPeople){
+ if(p.kh38Gone)continue;
  if(p.state==='curb'){let c=p.curb;c.age+=dt;let d=Math.min(.9*dt,Math.max(0,4-c.age*.68)),u=c.x+Math.sin(c.a)*d,v=c.z+Math.cos(c.a)*d;if(clearAt(u,v,.18,null)){c.x=u;c.z=v}p.rig.r.position.set(c.x,ridgeHeight(c.x,c.z),c.z);p.rig.r.rotation.y=c.a;p.rig.r.visible=c.age<9&&(flight||Math.hypot(x-c.x,z-c.z)<55);if(p.rig.r.visible)setAvatarAction(p.rig,d>.01?'Walk':'Idle',dt);continue}
  p.rig.r.visible=near;if(!atStop||p.state==='seat'){if(near)v7Sit(p.rig,m,p.seat,dt);continue}
  let t=v7Dwell-p.stage,board=p.state==='board';
@@ -6020,8 +6023,8 @@ function v7Connect(f){let route=trafficRoutes.bus.path,choices=route.map((p,i)=>
  for(let o of choices.filter((o,j)=>j%4===0).slice(0,12)){let path=navPath([f.u,f.v],o.p);if(path&&path.length>0){target={...o,path};break}}
  if(!target)return false;f.connector=target.path;f.connectIndex=0;f.runner=routeFollower(trafficRoutes.bus,4.4,4,target.i);f.runner.wait=0;f.active=true;return true
 }
-function v7AutoTick(f,dt){if(f.manual||!f.active||f.kh37DriverOut){if(f.kh37DriverOut&&!f.manual)f.speed=0;return;}if(window.v11BlockCheck?.(f)){f.speed=0;return;}if(f.connector){let p=f.connector[f.connectIndex];if(!p){f.connector=null;return}let dx=p[0]-f.u,dz=p[1]-f.v,d=Math.hypot(dx,dz);if(d<.16){f.connectIndex++;return}let a=Math.atan2(dx,dz);f.heading+=Math.atan2(Math.sin(a-f.heading),Math.cos(a-f.heading))*Math.min(1,dt*5);let step=Math.min(d,dt*2.5),u=f.u+dx/d*step,v=f.v+dz/d*step;if(v7OwnClear(f,u,v,.44)){f.u=u;f.v=v;f.speed=2.5}else{f.speed=0;f.connector=null;f.active=false;message('Auto stopped: exit or drive around obstruction')}return}
- let r=f.runner;if(r){let before=[r.u,r.v,r.i,r.heading];r.step(dt,[busLife,v7Truck,autoLife].some(o=>o!==f&&Math.hypot(o.u-f.u,o.v-f.v)<4&&Math.abs((o.u-f.u)*Math.cos(f.heading)-(o.v-f.v)*Math.sin(f.heading))<1.4&&((o.u-f.u)*Math.sin(f.heading)+(o.v-f.v)*Math.cos(f.heading))>0));if(v7OwnClear(f,r.u,r.v,.48)){Object.assign(f,{u:r.u,v:r.v,heading:r.heading,speed:r.speed})}else{[r.u,r.v,r.i,r.heading]=before;f.speed=0}}
+function v7AutoTick(f,dt){if(f.manual||!f.active||f.kh37DriverOut){if(f.kh37DriverOut&&!f.manual)f.speed=0;return;}if(window.v11BlockCheck?.(f)){f.speed=0;return;}if(f.connector){let p=f.connector[f.connectIndex];if(!p){f.connector=null;return}let dx=p[0]-f.u,dz=p[1]-f.v,d=Math.hypot(dx,dz);if(d<.16){f.connectIndex++;return}let a=Math.atan2(dx,dz);f.heading+=Math.atan2(Math.sin(a-f.heading),Math.cos(a-f.heading))*Math.min(1,dt*5);let step=Math.min(d,dt*2.5),u=f.u+dx/d*step,v=f.v+dz/d*step;if(kh38StaticRoadProbe(()=>v7OwnClear(f,u,v,.44))){f.u=u;f.v=v;f.speed=2.5}else{f.speed=0;f.connector=null;f.active=false;message('Auto stopped: exit or drive around obstruction')}return}
+ let r=f.runner;if(r){let before=[r.u,r.v,r.i,r.heading];r.step(dt,[busLife,v7Truck,autoLife].some(o=>o!==f&&Math.hypot(o.u-f.u,o.v-f.v)<4&&Math.abs((o.u-f.u)*Math.cos(f.heading)-(o.v-f.v)*Math.sin(f.heading))<1.4&&((o.u-f.u)*Math.sin(f.heading)+(o.v-f.v)*Math.cos(f.heading))>0));if(kh38StaticRoadProbe(()=>v7OwnClear(f,r.u,r.v,.48))){Object.assign(f,{u:r.u,v:r.v,heading:r.heading,speed:r.speed})}else{[r.u,r.v,r.i,r.heading]=before;f.speed=0}}
 }
 autoLife.model=autoLifeModel;autoLife.solids=[[autoLife.u,autoLife.v,.68,1.03]];blocks.push(...autoLife.solids);
 for(let o of parkedAutoFleet){o.f.model=o.model;o.f.active=false;o.rig=makeAvatar(street,true);o.rig.r.scale.multiplyScalar(.91);}
@@ -6036,7 +6039,7 @@ driveLife=function(f,mode,model,solids=[],height=2,max=7,passenger=false){
  if(passenger&&parked&&!f.active){if(!v7Connect(f)){message('No clear road · use E to drive');return}}
  let vel=0;f.manual=!passenger;if(!passenger)f.speed=0;
  pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Get out':'W/S Drive • A/D Steer • Space Brake • Shift Boost • E Get out',update(dt){
- if(!passenger){if(f.v8Brake){vel*=.55;f.v8Brake=false}let throttle=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(throttle);vel+=(throttle*max*(1+.24*boost)-vel)*Math.min(1,dt*(3+boost));if(keys.Space)vel*=Math.max(0,1-dt*12);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(bus?.65:1.15)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;let fits=(bus?[-2.4,0,2.4]:[-.64,0,.64]).every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,bus?.83:.39));if(fits){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);if(bus){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading;f.solids.forEach((b,i)=>{let k=(i-1)*2.15;b[0]=f.u+Math.sin(a)*k;b[1]=f.v+Math.cos(a)*k})}else v7AutoPose(f,model)}
+ if(!passenger){if(f.v8Brake){vel*=.55;f.v8Brake=false}let throttle=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(throttle);vel+=(throttle*max*(1+.24*boost)-vel)*Math.min(1,dt*(3+boost));if(keys.Space)vel*=Math.max(0,1-dt*12);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(bus?.65:1.15)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;let fits=kh38CanDrive(f,u,v,a)&&kh38StaticRoadProbe(()=>(bus?[-2.4,0,2.4]:[-.64,0,.64]).every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,bus?.83:.39)));if(fits){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);if(bus){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading;f.solids.forEach((b,i)=>{let k=(i-1)*2.15;b[0]=f.u+Math.sin(a)*k;b[1]=f.v+Math.cos(a)*k})}else v7AutoPose(f,model)}
  x=f.u;z=f.v;yaw=f.heading+PI;where(x,z,yaw);
  },exit(){f.manual=false;f.speed=0;let a=f.heading,landing;for(let d of [2.0,-2.0,2.9,-2.9,4,-4]){let u=f.u+Math.cos(a)*d,v=f.v-Math.sin(a)*d;if(clearAt(u,v,.3,null)){landing=[u,v];break}}[x,z]=landing||safeNear(f.u+Math.cos(a)*3.4,f.v-Math.sin(a)*3.4,.35);if(!passenger){if(parked){f.active=false;f.connector=null;f.runner=null}else if(f.route){let best=0,d=Infinity;f.route.forEach((p,i)=>{let q=Math.hypot(p[0]-f.u,p[1]-f.v);if(q<d){d=q;best=i}});f.i=Math.max(0,best-1);f.wait=1.5}}yaw=a+PI;pitch=0}})
 }
@@ -11820,7 +11823,7 @@ function v15Drive(o,passenger){
  pilot({name:data.name,vehicle:{f,model,height:data.size[1],passenger,v13Kind:'car',v15Seat:[passenger?-data.seat[0]:data.seat[0],data.seat[1],data.seat[2]]},help:passenger?'Passenger • E Get out':'W/S Drive • A/D Steer • Space Brake • Shift Boost • E Get out',update(dt){
    if(!passenger){let t=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(t);vel+=(t*(data.large?8.6:14)*(1+.24*boost)-vel)*Math.min(1,dt*(3+boost));if(keys.Space)vel*=Math.max(0,1-dt*10);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(data.long?.68:1.25)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1),u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;
     let half=data.size[2]*.42,rr=data.size[0]*.44,fit=true;
-    let count=Math.ceil(data.size[2]/1.3);fit=true;for(let i=0;i<count;i++){let q=-half+2*half*i/Math.max(1,count-1);if(!v7OwnClear(f,u+Math.sin(a)*q,v+Math.cos(a)*q,rr)){fit=false;break}}
+    const count=Math.ceil(data.size[2]/1.3);fit=kh38CanDrive(f,u,v,a)&&kh38StaticRoadProbe(()=>{for(let i=0;i<count;i++){const q=-half+2*half*i/Math.max(1,count-1);if(!v7OwnClear(f,u+Math.sin(a)*q,v+Math.cos(a)*q,rr))return false;}return true;});
     if(fit&&v8Victims().some(p=>{let q=p.root.position,dx=q.x-u,dz=q.z-v;return Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<data.size[2]/2+.35&&Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<data.size[0]/2+.35}))fit=false;if(fit){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);f.v15Reverse=vel<0;v15PoseVehicle(o);
    }
    x=f.u;z=f.v;yaw=f.heading+PI;where(x,z,yaw);
@@ -11835,7 +11838,7 @@ function v15TickVehicle(o,dt,visible){
  if(visible&&dist<110)for(let q of o.wheels){q.wheel.rotation.x+=(f.v15Reverse?-1:1)*f.speed*dt/q.rad;if(q.front)q.pivot.rotation.y+=( (f.manual?(+!!keys.KeyA-+!!keys.KeyD)*.45:(f.steer||0))-q.pivot.rotation.y)*Math.min(1,dt*8);}
  if(close&&!o.rig&&!f.kh37DriverOut)kh37CityDriver(o);
  if(o.rig&&!f.kh37DriverOut){o.rig.r.visible=close&&!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(o.rig.r.visible)v7Sit(o.rig,model,o.data.seat,dt)}
- if(!o.data.large&&o.index%3===0){if(close&&!o.passenger){o.passenger=makeAvatar(street,true);styleVillager(o.passenger,o.index+24);o.passenger.r.scale.multiplyScalar(.77)}if(o.passenger){o.passenger.r.visible=close&&!(controlled?.vehicle?.f===f&&controlled.vehicle.passenger);if(o.passenger.r.visible)v7Sit(o.passenger,model,[-o.data.seat[0],o.data.seat[1],o.data.seat[2]],dt)}}
+ if(!o.data.large&&o.index%3===0){if(close&&!o.passenger){o.passenger=makeAvatar(street,true);styleVillager(o.passenger,o.index+24);o.passenger.r.scale.multiplyScalar(.77)}if(o.passenger&&!o.passenger.kh38Gone){o.passenger.r.visible=close&&!(controlled?.vehicle?.f===f&&controlled.vehicle.passenger);if(o.passenger.r.visible)v7Sit(o.passenger,model,[-o.data.seat[0],o.data.seat[1],o.data.seat[2]],dt)}}
  if(!o.parked)o.distance+=f.speed*dt;
 }
 function v15RailHold(f){
@@ -13218,7 +13221,7 @@ v7AutoTick=function(f,dt){
  const state=runner&&{u:runner.u,v:runner.v,heading:runner.heading,speed:runner.speed,wait:runner.wait,i:runner.i,stop:runner.stop,laps:runner.laps,visited:runner.visited};
  const connector=f.connector,connectIndex=f.connectIndex,active=f.active;
  kh27OriginalAutoTick(f,dt);
- if(b&&kh27HitsPlayer(b,old)){Object.assign(f,old,{speed:0,connector,connectIndex,active});if(runner&&state)Object.assign(runner,state);}
+ if(b&&(kh27HitsPlayer(b,old)||window.kh38TrafficSweep?.(f,old))){Object.assign(f,old,{speed:0,connector,connectIndex,active});if(runner&&state)Object.assign(runner,state);}
 };
 window.kh27TrainClear=(t,next)=>{
  if(flight||inside||mounted||controlled||v13FlyHeight(z)>3.7&&Math.abs(x)<5.25||Math.abs(z-350)>1.7)return true;
@@ -13264,7 +13267,7 @@ function kh36BikeFirst(p,b){
  return Math.hypot(x-b.x,z-b.z)<Math.max(.95,seatDistance+.35);
 }
 window.kh27VehicleHint=()=>{
- if(controlled?.vehicle||mounted)return 'E · Get out';if(kh27Seat)return null;
+ if(controlled?.vehicle||mounted)return null;if(kh27Seat)return null;
  const p=kh27NearbySeat();if(!p)return null;
  const b=nearby();if(kh36BikeFirst(p,b))return 'E · Ride '+b.name+(!p.f.kh37DriverOut&&p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
  return p.name+'  |  E · Drive'+(!p.f.kh37DriverOut&&p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
@@ -13383,6 +13386,7 @@ function kh28Targets(){
  }
  for(const p of v9Animals){const root=p.actor.root;if(!kh28Down.has(p)&&root.visible)list.push({p,root,h:p.key==='basenji'?.33:.22,r:p.key==='basenji'?.48:.32,human:false});}
  for(const p of v9Pack){const root=p.root;if(!p.v9Managed&&!kh28Down.has(p)&&root.visible)list.push({p,root,h:p.cattle?.7:.38,r:p.cattle?.8:.48,human:false,legacy:true});}
+ window.kh38Targets?.(list);
  return list;
 }
 function kh28Tone(id){
@@ -13393,18 +13397,19 @@ function kh28Tone(id){
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.06,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+len);
  o.connect(g).connect(bus);o.onended=()=>{o.disconnect();g.disconnect();};o.start(at);o.stop(at+len+.01);
 }
-function kh28Solid(u,v,y){
+function kh28Solid(u,v,y,ignore=null){
  const h=y-groundFor(u,v);if(h<.06)return true;
- if(h<3.2&&(villageTraffic.bus?.blocksPoint(u,v,.04)||window.kh27VehicleBlocks?.(u,v,.04,null)))return true;
- return h<4&&blocks.some(b=>{const [a,z,w,d]=b;return !b.kh23BusProxy&&Math.abs(u-a)<w&&Math.abs(v-z)<d&&!window.v13SkipBlock?.(b,u,v);});
+ if(h<3.2&&(villageTraffic.bus!==ignore&&villageTraffic.bus?.blocksPoint(u,v,.04)||window.kh27VehicleBlocks?.(u,v,.04,ignore)))return true;
+ return h<4&&blocks.some(b=>{const [a,z,w,d]=b;return !b.kh23BusProxy&&!ignore?.solids?.includes(b)&&Math.abs(u-a)<w&&Math.abs(v-z)<d&&!window.v13SkipBlock?.(b,u,v);});
 }
-function kh28Cover(from,to){
+function kh28Cover(from,to,ignore=null){
  const d=from.distanceTo(to),n=Math.ceil(d/.32);
- for(let j=1;j<n;j++){const f=j/n;if(kh28Solid(from.x+(to.x-from.x)*f,from.z+(to.z-from.z)*f,from.y+(to.y-from.y)*f))return false;}
+ for(let j=1;j<n;j++){const f=j/n;if(kh28Solid(from.x+(to.x-from.x)*f,from.z+(to.z-from.z)*f,from.y+(to.y-from.y)*f,ignore))return false;}
  return true;
 }
 let kh28HitUntil=-1;
 function kh28Damage(q,damage,pt){
+ if(q.kh38Seat){window.kh38Startle?.(q,pt);return;}
  const was=kh28Health.get(q.p)??(q.human?100:65),hp=was-damage;
  kh28Health.set(q.p,hp);window.kh32HitVoice?.(q,damage);kh28HitUntil=life+.23;if(!window.kh29Impact?.(pt,hp<=0))kh28Puff(pt,0xffcf8e,hp>0?.27:.45,.38,.57);
  if(hp>0){if(q.human)q.p.kh28YieldUntil=life+.45;else {q.p.wait=.4;q.p.rest=false;}return;}
@@ -13427,7 +13432,7 @@ function kh28Use(){
   for(let j=.65;j<=w.r;j+=.44){const u=x+ray.direction.x*j/flat,v=z+ray.direction.z*j/flat,y=groundFor(u,v)+.4;
    if(kh28Solid(u,v,y))break;lx=u;lz=v;}
   end.set(lx,groundFor(lx,lz)+.4,lz);kh28Puff(end,w.c,w.b,id===4?2.7:id===5?.52:1.5,id===4?.55:.72);
-  if(w.d)for(const {q,p} of all)if(Math.hypot(p.x-end.x,p.z-end.z)<w.b&&kh28Cover(end,p))kh28Damage(q,w.d,p);
+  if(w.d)for(const {q,p} of all)if(Math.hypot(p.x-end.x,p.z-end.z)<w.b&&!q.kh38Seat&&kh28Cover(end,p))kh28Damage(q,w.d,p);
  }else{
   const hit=window.kh31ReticleTarget?.(ray,start,all,w);
   if(hit)kh28Damage(hit.q,w.d,hit.p);
@@ -13437,6 +13442,7 @@ function kh28Use(){
 }
 function kh28RemoveFrom(list,item){const i=list.indexOf(item);if(i>=0)list.splice(i,1);}
 function kh28Retire(q){
+ if(window.kh38Retire?.(q))return;
  const p=q.p;
  if(q.human){kh28RemoveFrom(folk,p);kh28RemoveFrom(mintPeople,p);const a=khNPCs.get(p);a?.root.removeFromParent();khNPCs.delete(p);p.root.removeFromParent();p.root.position.set(1e5,-100,1e5);}
  else{
@@ -14575,8 +14581,10 @@ window.addEventListener('keydown',e=>{
    if(Math.hypot(p.x-x,p.z-z)>item.r)continue;
    const base=p.y-q.h,melee=kh28Selected===2||kh28Selected===3,r=q.human?(melee?.61:.39):q.r+(melee?.36:0);
    low.set(p.x,base+(q.human?.30:.14),p.z);high.set(p.x,base+(q.human?1.47:q.h+.13),p.z);
+   if(q.kh38Seat)window.kh38SeatedAxis?.(q,low,high);
    const sep=ray.distanceSqToSegment(low,high,onRay,onAxis),along=b0.copy(onRay).sub(ray.origin).dot(ray.direction);
-   if(sep>r*r||along<.08||along>=best||!kh28Cover(ray.origin,onAxis)||!kh28Cover(origin,onAxis))continue;
+   if(sep>r*r||along<.08||along>=best)continue;
+   if(!(q.kh38Seat?window.kh38SeatCover?.(q,ray.origin,onAxis)&&window.kh38SeatCover?.(q,origin,onAxis):kh28Cover(ray.origin,onAxis)&&kh28Cover(origin,onAxis)))continue;
    found={q,p:onAxis.clone()};best=along;
   }
   return found;
@@ -15051,6 +15059,181 @@ atlas.onpointerup=function(e){
 };
 tick(kh37RideTick);
 window.kh37PassengerState=()=>({passenger:!!kh37Passenger(),trip:kh37Trip?{name:kh37Trip.o.name,index:kh37Trip.c.i,stop:[kh37Trip.c.u,kh37Trip.c.v],destination:[kh37Trip.o.a,kh37Trip.o.b]}:null});
+// The exit action follows the actual game vehicle, not nearby world prompts.
+(()=>{
+ function exitState(){
+  if(!window.ready||(!mounted&&!controlled?.vehicle)||flight||inside)return null;
+  const v=controlled?.vehicle;
+  const speed=Math.abs(mounted?velocity:v?.f?.speed||0);
+  return {stopped:speed<=.45,speed};
+ }
+ window.kh38ExitState=exitState;
+ const wrap=document.createElement('div'),btn=document.createElement('button'),key=document.createElement('kbd'),label=document.createElement('span'),note=document.createElement('span');
+ wrap.id='kh38VehicleExit';wrap.hidden=true;btn.type='button';btn.setAttribute('aria-keyshortcuts','E');btn.setAttribute('aria-label','Get out (E)');
+ key.textContent='E';label.textContent='Get out';note.textContent='Stop to get out';note.setAttribute('aria-live','polite');
+ btn.append(key,label);wrap.append(btn,note);document.body.append(wrap);
+ btn.addEventListener('pointerdown',e=>e.stopPropagation());
+ btn.onclick=()=>{const s=exitState();if(s?.stopped)window.kh27VehicleKey?.('KeyE');paint();};
+ function paint(){
+  const s=exitState(),show=!!s&&!settings.open&&!mapOpen&&!v18PhotoOn&&!window.kh29LoadoutOpen?.()&&!document.body.classList.contains('clean');
+  if(wrap.hidden===show)wrap.hidden=!show;
+  if(!show)return;
+  if(btn.hidden===s.stopped)btn.hidden=!s.stopped;
+  if(note.hidden!==s.stopped)note.hidden=s.stopped;
+ }
+ window.kh38ExitPaint=paint;
+ const style=document.createElement('style');
+ style.textContent='#kh38VehicleExit{position:fixed;z-index:12;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:750 13px/1 system-ui}#kh38VehicleExit[hidden],#kh38VehicleExit [hidden],body.khTouchActive #kh38VehicleExit{display:none!important}#kh38VehicleExit button,#kh38VehicleExit>span{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;background:#142723f3;border:1px solid #bf9a637d;border-radius:8px;color:#f5e8cc}#kh38VehicleExit button{font:inherit;cursor:pointer;border-color:#ddb477}#kh38VehicleExit button:hover,#kh38VehicleExit button:focus-visible{outline:2px solid #fff2c6;outline-offset:2px}#kh38VehicleExit kbd{display:grid;place-items:center;min-width:25px;height:24px;border-radius:4px;background:#efd18e;color:#182322;font:800 14px system-ui}';
+ document.head.append(style);
+})();
+// Continuous oriented footprints for game traffic. Keep the existing roads and AI routes.
+function kh38Box(body,p){
+ const sin=Math.sin(p.heading),cos=Math.cos(p.heading),front=body.front,back=body.back,d=(front-back)*.5;
+ return {u:p.u+sin*d,v:p.v+cos*d,fx:sin,fz:cos,rx:cos,rz:-sin,h:(front+back)*.5,w:body.width};
+}
+function kh38Gap(a,b){
+ const du=b.u-a.u,dv=b.v-a.v;
+ const axis=(x,z)=>Math.abs(du*x+dv*z)-a.h*Math.abs(a.fx*x+a.fz*z)-a.w*Math.abs(a.rx*x+a.rz*z)-b.h*Math.abs(b.fx*x+b.fz*z)-b.w*Math.abs(b.rx*x+b.rz*z);
+ return Math.max(axis(a.fx,a.fz),axis(a.rx,a.rz),axis(b.fx,b.fz),axis(b.rx,b.rz));
+}
+function kh38Extent(b){return Math.hypot(b.width,Math.max(b.front,b.back));}
+function kh38BlocksSweep(a,p,q,b,r=b.f){
+ const du=q.u-p.u,dv=q.v-p.v,d=Math.hypot(du,dv),ra=kh38Extent(a),rb=kh38Extent(b);
+ if(Math.hypot(p.u-r.u,p.v-r.v)>ra+rb+d+.20)return false;
+ const dh=Math.atan2(Math.sin(q.heading-p.heading),Math.cos(q.heading-p.heading)),ob=kh38Box(b,r),deck=ridgeHeight(r.u,r.v);
+ const gap=(f)=>{const sample={u:p.u+du*f,v:p.v+dv*f,heading:p.heading+dh*f};return Math.abs(ridgeHeight(sample.u,sample.v)-deck)>1.65?Infinity:kh38Gap(kh38Box(a,sample),ob);};
+ const start=gap(0),end=gap(1),overlap=start<-.015,limit=overlap?start-.006:-.015;
+ if(d>14)return end<limit||overlap&&end<=start+.0002;
+ const ticks=Math.max(1,Math.ceil((d+Math.abs(dh)*ra)/.105));
+ for(let i=1;i<=ticks;i++)if(gap(i/ticks)<limit)return true;
+ return overlap&&end<=start+.0002;
+}
+const kh38Bodies=new Map(kh27Bodies);
+kh38Bodies.set(busLife,{f:busLife,kind:'bus',front:busLife.bounds.front,back:-busLife.bounds.back,width:Math.max(busLife.bounds.right,-busLife.bounds.left),visible:()=>busLife.model.visible});
+kh38Bodies.set(fieldTractor,{f:fieldTractor,kind:'tractor',front:2.75,back:1.28,width:1.01,visible:()=>fieldModel.root.visible});
+kh38Bodies.set(mountainTractor,{f:mountainTractor,kind:'tractor',front:2.75,back:5.45,width:1.19,visible:()=>transportModel.root.visible});
+let kh38Probe=false;
+window.kh38RoadProbe=()=>kh38Probe;
+function kh38StaticRoadProbe(task){const prior=kh38Probe;kh38Probe=true;try{return task();}finally{kh38Probe=prior;}}
+for(const b of kh38Bodies.values())for(const s of b.f.solids||[])s.kh38VehicleProxy=true;
+for(const s of [...fieldModel.solids,...transportModel.solids])s.kh38VehicleProxy=true;
+let kh38Order=0;for(const b of kh38Bodies.values())b.kh38Rank=b.kind==='bus'?0:++kh38Order;
+const kh38TwoWheel={front:1.02,back:1.02,width:.36,kh38Rank:-1};
+function kh38NearTraffic(a,old,next,auto=false){
+ if(!Number.isFinite(old.u+old.v+old.heading+next.u+next.v+next.heading))return false;
+ if(Math.hypot(next.u-old.u,next.v-old.v)<1e-6&&Math.abs(Math.atan2(Math.sin(next.heading-old.heading),Math.cos(next.heading-old.heading)))<1e-6)return false;
+ for(const b of kh38Bodies.values()){
+  if(b.f===a.f||!b.visible()||!Number.isFinite(b.f.u+b.f.v+b.f.heading))continue;
+  if(kh38BlocksSweep(a,old,next,b)||auto&&kh38Yield(a,old,next,b))return true;
+ }
+ if(mounted&&a!==kh38TwoWheel&&kh38BlocksSweep(a,old,next,kh38TwoWheel,{u:x,v:z,heading:yaw}))return true;
+ return false;
+}
+function kh38Yield(a,p,q,b){
+ const f=a.f,r=b.f;if(a.kh38Rank<=b.kh38Rank||f.manual||r.manual||r.kh37DriverOut||r.wait>0||!(r.speed>.45)||!(f.speed>.3))return false;
+ const ax=Math.sin(q.heading),az=Math.cos(q.heading),bx=Math.sin(r.heading),bz=Math.cos(r.heading);
+ if(Math.abs(ax*bz-az*bx)<.48||Math.hypot(q.u-r.u,q.v-r.v)>kh38Extent(a)+kh38Extent(b)+8||Math.abs(ridgeHeight(q.u,q.v)-ridgeHeight(r.u,r.v))>1.35)return false;
+ const now=kh38Gap(kh38Box(a,q),kh38Box(b,r));if(now<.30)return false;
+ for(const t of [.30,.55,.80,1.05,1.3]){
+  const left=kh38Box(a,{u:q.u+ax*f.speed*t,v:q.v+az*f.speed*t,heading:q.heading});
+  const right=kh38Box(b,{u:r.u+bx*r.speed*t,v:r.v+bz*r.speed*t,heading:r.heading});
+  if(kh38Gap(left,right)<.12)return true;
+ }
+ return false;
+}
+window.kh38TrafficSweep=(f,old)=>{const b=kh38Bodies.get(f);return !!b&&kh38NearTraffic(b,old,f,true);};
+function kh38CanDrive(f,u,v,heading){const b=kh38Bodies.get(f);return !b||!kh38NearTraffic(b,f,{u,v,heading});}
+function kh38CanRide(u,v,heading){return !kh38NearTraffic(kh38TwoWheel,{u:x,v:z,heading:yaw},{u,v,heading});}
+for(const [f,b] of kh38Bodies){
+ const prev=f.preventStep;
+ f.preventStep=old=>!!prev?.(old)||kh38NearTraffic(b,old,f,true);
+}
+// Vehicle occupants react to a clear, in-game first impact before normal health applies.
+(()=>{
+ const actors=new WeakMap(),escaped=new Set(),rr=new T.Raycaster(),dir=new T.Vector3(),opaqueProbe=new T.MeshBasicMaterial({side:T.DoubleSide});
+ function actor(rig){let p=actors.get(rig);if(!p){p={root:rig.r,rig,name:'Vehicle occupant',kh38Actor:true};actors.set(rig,p);}return p;}
+ function visible(o,root){for(let a=o;a;a=a.parent){if(!a.visible)return false;if(a===root)return true;}return false;}
+ function add(list,f,rig,model,half,pass=null){
+  if(!rig?.r.visible||!model?.visible||!f||Math.hypot(f.u-x,f.v-z)>34||(!pass&&f.kh37DriverOut)||pass?.kh38Gone)return;
+  const p=actor(rig);if(p.v8Fallen||p.kh38Fled||kh28Down.has(p))return;
+  list.push({p,root:rig.r,h:.86,r:.32,human:true,kh38Seat:{f,rig,model,half,pass}});
+ }
+ window.kh38Targets=list=>{
+  if(kh28Selected===0||kh28Selected===1){
+   for(const o of trafficDrivers)add(list,o.f,o.rig,o.model,o.bus?1.31:.88);
+   for(const o of parkedAutoFleet)add(list,o.f,o.rig,o.model,.88);
+   for(const o of v13City.traffic){
+    const half=Math.max(.74,o.data.size[0]*.5);
+    if(o.rig)add(list,o.f,o.rig,o.model,half);
+    if(o.passenger)add(list,o.f,o.passenger,o.model,half,o.passenger);
+   }
+   for(const p of busPeople)if(p.state==='seat')add(list,busLife,p.rig,busLife.model,1.31,p);
+  }
+  for(const p of escaped)if(p.root.visible&&!p.v8Fallen&&!kh28Down.has(p))list.push({p,root:p.root,h:1,r:.52,human:true});
+ };
+ window.kh38SeatedAxis=(q,low,high)=>{
+  const b=q.kh38Seat.rig.nodes,lowBone=b.find(n=>n.name==='Spine2'),head=b.find(n=>n.name==='Head');
+  if(lowBone&&head){lowBone.getWorldPosition(low);head.getWorldPosition(high);high.y+=.09;}
+ };
+ function blocks(o,m){return !!m&&m.visible!==false&&!(m.transparent&&m.opacity<.63)&&o.name!=='kh37-clear-auto-windshield';}
+ window.kh38SeatCover=(q,from,to)=>{
+  const {f,model}=q.kh38Seat;if(!kh28Cover(from,to,f))return false;
+  dir.subVectors(to,from);const length=dir.length();if(length<.12)return false;rr.set(from,dir.multiplyScalar(1/length));rr.near=.015;rr.far=length-.08;
+  model.updateWorldMatrix(true,true);
+  let blocked=false;
+  model.traverse(o=>{
+   if(blocked||!o.isMesh||!visible(o,model))return;
+   const old=o.material;
+   if(Array.isArray(old)){
+    // Test each opaque group from either side without changing the persistent render material.
+    const test=old.map(m=>blocks(o,m)?opaqueProbe:m);
+    try{o.material=test;blocked=rr.intersectObject(o,false).some(hit=>blocks(o,old[hit.face?.materialIndex||0]));}finally{o.material=old;}
+   }else if(blocks(o,old)){
+    try{o.material=opaqueProbe;blocked=rr.intersectObject(o,false).length>0;}finally{o.material=old;}
+   }
+  });
+  return !blocked;
+ };
+ window.kh38Startle=(q,where)=>{
+  const {p}=q,{f,rig,half,pass}=q.kh38Seat;if(p.kh38Fled||p.v8Fallen)return false;
+  const oldSpeed=f.speed||0;let px,pz;
+  if(pass){
+   const pos=kh26SafeVehicleExit(f.u,f.v,f.heading,half,f,(u,v)=>Math.hypot(u-x,v-z)<.80||[...escaped].some(p=>Math.hypot(u-p.root.position.x,v-p.root.position.z)<.65));
+   if(!pos)return false;[px,pz]=pos;pass.kh38Gone=true;f.kh38StopUntil=life+.85;f.speed=0;
+  }else{
+   f.speed=0;if(!kh37Relinquish(f,()=>rig,half)){f.speed=oldSpeed;return false;}
+   const d=kh37DriverDepartures.get(f);if(!d)return false;({px,pz}=d);
+  }
+  const away=Math.atan2(px-x,pz-z),root=rig.r;p.kh38Fled=true;p.kh38FleeUntil=life+5.5;p.kh38Start=life;p.kh38Vehicle=f;p.kh38Driver=!pass;rig.kh38Flee=true;
+  root.position.set(px,groundFor(px,pz),pz);root.rotation.set(0,away,0);root.visible=true;
+  setAvatarAction(rig,rig.actions['Stand up (chair)']?'Stand up (chair)':'Idle',0);
+  escaped.add(p);kh28HitUntil=life+.15;if(where)kh28Puff(where,0xffcf8e,.18,.22,.62);message('The occupant got out and ran');return true;
+ };
+ const prev=window.v11BlockCheck;window.v11BlockCheck=f=>!!(f.kh38StopUntil>life)||!!prev?.(f);
+ tick(function kh38FleeTick(dt){
+  for(const p of escaped){
+   if(p.v8Fallen||p.kh28Defeated)continue;
+   const r=p.root,q=r.position,near=Math.hypot(q.x-x,q.z-z)<60;r.visible=near;if(!near)continue;
+   let move=false;
+   if(life>p.kh38Start+.30&&life<p.kh38FleeUntil){
+    const a=Math.atan2(q.x-x,q.z-z),step=2.85*Math.min(dt,.065);
+    for(const off of [0,-.48,.48,-.96,.96,-1.43,1.43]){
+     const heading=a+off,u=q.x+Math.sin(heading)*step,v=q.z+Math.cos(heading)*step;
+     if(!clearAt(u,v,.26,null)||Math.abs(groundFor(u,v)-q.y)>.35||Math.hypot(u-x,v-z)<.65||[...escaped].some(o=>o!==p&&Math.hypot(u-o.root.position.x,v-o.root.position.z)<.45))continue;
+     q.set(u,groundFor(u,v),v);r.rotation.y+=Math.atan2(Math.sin(heading-r.rotation.y),Math.cos(heading-r.rotation.y))*Math.min(1,dt*8);move=true;break;
+    }
+   }
+   const state=kh37DriverDepartures.get(p.kh38Vehicle);if(p.kh38Driver&&state){state.px=q.x;state.pz=q.z;state.heading=r.rotation.y;}
+   setAvatarAction(p.rig,move?'Run':life<p.kh38Start+.30&&p.rig.actions['Stand up (chair)']?'Stand up (chair)':'Idle',dt);
+  }
+ });
+ window.kh38Retire=q=>{
+  const p=q.p;if(!p.kh38Actor)return false;escaped.delete(p);
+  if(p.kh38Driver)kh37DriverDepartures.delete(p.kh38Vehicle);
+  p.root.removeFromParent();p.root.position.set(1e5,-100,1e5);return true;
+ };
+ window.kh38State=()=>({seated:kh28Targets().filter(t=>t.kh38Seat).length,fled:[...escaped].map(p=>({id:p.root.uuid,driver:p.kh38Driver,health:kh28Health.get(p)??100,down:!!p.v8Fallen,position:p.root.position.toArray()}))});
+})();
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
 const kh21Aerial=target();
@@ -15118,7 +15301,7 @@ window.kh25GraphicsRestored=()=>{
   document.querySelector('#kh25Recovering span')?.replaceChildren('Graphics could not resume. Open Low Graphics to keep playing.');
  }
 };
-function draw(now){if(window.kh29LoadoutOpen?.()){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();last=now;return;}if(settings.open){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){window.kh28CombatFrame?.(0);window.kh27SeatClose?.();window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
+function draw(now){window.kh38ExitPaint?.();if(window.kh29LoadoutOpen?.()){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();last=now;return;}if(settings.open){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){window.kh28CombatFrame?.(0);window.kh27SeatClose?.();window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
  // Let the HUD paint on the preserved ground frame before any cold aerial shader work.
  if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;return;}
  let dt=Math.max(0,Math.min((now-last)*.001,.125));last=now;

@@ -36,3 +36,6 @@ html body.mapOn #khSound,html body.clean #khSound{display:none}
 #khTouch .kh28TouchExtras[hidden],#khTouch .kh28TouchAction[hidden],body.kh28WheelUp #khTouch{display:none!important}
 #khTouch .kh28TouchAction[aria-pressed=true]{background:#3c625e;outline:2px solid #f0d297}
 @media(max-height:375px) and (orientation:landscape){#khTouch .kh28TouchExtras{grid-template-columns:repeat(4,42px);gap:3px}#khTouch .kh28TouchAction{width:42px;height:42px}}
+/* Seated players use the single context-aware exit action. */
+#khTouch .kh22Actions button[hidden]{display:none!important}
+#khTouch .kh22Actions button:disabled{cursor:default;opacity:.66}

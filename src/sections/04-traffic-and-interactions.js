@@ -80,7 +80,7 @@ function land(){
  let old=controlled,arrival=null,vehicle=old.vehicle;
  if(vehicle&&!flight&&!/boat/i.test(old.name)&&Number.isFinite(vehicle.f?.u)&&Number.isFinite(vehicle.f?.v)&&Number.isFinite(vehicle.f?.heading)){
   const f=vehicle.f;
-  if(Math.abs(f.speed||0)>1.2){message('Wait for the vehicle to stop');return false;}
+  if(Math.abs(f.speed||0)>.45){message('Stop the vehicle before getting out');return false;}
   const half=f.v15Width?f.v15Width*.5:/Bus|ST |Tractor/i.test(old.name)?1.24:.88;
   arrival=kh26SafeVehicleExit(f.u,f.v,f.heading,half);
   if(!arrival){message('No clear space to get out here');return false;}

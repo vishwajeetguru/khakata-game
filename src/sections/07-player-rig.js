@@ -56,6 +56,7 @@ function kh37Relinquish(f,driver,half){
 }
 function kh37TickDepartures(dt){
  for(const {rig,px,pz,at} of kh37DriverDepartures.values()){
+  if(rig.kh38Flee)continue;
   rig.r.visible=Math.hypot(x-px,z-pz)<65;
   if(rig.r.visible)setAvatarAction(rig,life-at<.56&&rig.actions['Stand up (chair)']?'Stand up (chair)':'Idle',dt);
  }

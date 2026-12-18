@@ -1,4 +1,4 @@
-# Khakata GTA • V37 Ride & Aim
+# Khakata GTA • V38 Road Safety
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V38 update
+- Swept vehicle footprints prevent side and crossing overlaps while allowing vehicles to back out of existing contact.
+- A stopped vehicle shows a dedicated **E · Get out** action. Touch has a matching exit button.
+- Eligible seated NPCs leave and flee on the first clear in-game hit. Normal health applies once they're outside.
+- [V38 step-by-step playtest](V38-PLAYTEST.md).
 
 ## V37 update
 - Passengers pick a reachable map destination and ride along the driver's existing route to a checked drop-off.

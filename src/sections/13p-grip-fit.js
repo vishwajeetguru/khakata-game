@@ -122,8 +122,10 @@
    if(Math.hypot(p.x-x,p.z-z)>item.r)continue;
    const base=p.y-q.h,melee=kh28Selected===2||kh28Selected===3,r=q.human?(melee?.61:.39):q.r+(melee?.36:0);
    low.set(p.x,base+(q.human?.30:.14),p.z);high.set(p.x,base+(q.human?1.47:q.h+.13),p.z);
+   if(q.kh38Seat)window.kh38SeatedAxis?.(q,low,high);
    const sep=ray.distanceSqToSegment(low,high,onRay,onAxis),along=b0.copy(onRay).sub(ray.origin).dot(ray.direction);
-   if(sep>r*r||along<.08||along>=best||!kh28Cover(ray.origin,onAxis)||!kh28Cover(origin,onAxis))continue;
+   if(sep>r*r||along<.08||along>=best)continue;
+   if(!(q.kh38Seat?window.kh38SeatCover?.(q,ray.origin,onAxis)&&window.kh38SeatCover?.(q,origin,onAxis):kh28Cover(ray.origin,onAxis)&&kh28Cover(origin,onAxis)))continue;
    found={q,p:onAxis.clone()};best=along;
   }
   return found;

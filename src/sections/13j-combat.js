@@ -57,6 +57,7 @@ function kh28Targets(){
  }
  for(const p of v9Animals){const root=p.actor.root;if(!kh28Down.has(p)&&root.visible)list.push({p,root,h:p.key==='basenji'?.33:.22,r:p.key==='basenji'?.48:.32,human:false});}
  for(const p of v9Pack){const root=p.root;if(!p.v9Managed&&!kh28Down.has(p)&&root.visible)list.push({p,root,h:p.cattle?.7:.38,r:p.cattle?.8:.48,human:false,legacy:true});}
+ window.kh38Targets?.(list);
  return list;
 }
 function kh28Tone(id){
@@ -67,18 +68,19 @@ function kh28Tone(id){
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.06,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+len);
  o.connect(g).connect(bus);o.onended=()=>{o.disconnect();g.disconnect();};o.start(at);o.stop(at+len+.01);
 }
-function kh28Solid(u,v,y){
+function kh28Solid(u,v,y,ignore=null){
  const h=y-groundFor(u,v);if(h<.06)return true;
- if(h<3.2&&(villageTraffic.bus?.blocksPoint(u,v,.04)||window.kh27VehicleBlocks?.(u,v,.04,null)))return true;
- return h<4&&blocks.some(b=>{const [a,z,w,d]=b;return !b.kh23BusProxy&&Math.abs(u-a)<w&&Math.abs(v-z)<d&&!window.v13SkipBlock?.(b,u,v);});
+ if(h<3.2&&(villageTraffic.bus!==ignore&&villageTraffic.bus?.blocksPoint(u,v,.04)||window.kh27VehicleBlocks?.(u,v,.04,ignore)))return true;
+ return h<4&&blocks.some(b=>{const [a,z,w,d]=b;return !b.kh23BusProxy&&!ignore?.solids?.includes(b)&&Math.abs(u-a)<w&&Math.abs(v-z)<d&&!window.v13SkipBlock?.(b,u,v);});
 }
-function kh28Cover(from,to){
+function kh28Cover(from,to,ignore=null){
  const d=from.distanceTo(to),n=Math.ceil(d/.32);
- for(let j=1;j<n;j++){const f=j/n;if(kh28Solid(from.x+(to.x-from.x)*f,from.z+(to.z-from.z)*f,from.y+(to.y-from.y)*f))return false;}
+ for(let j=1;j<n;j++){const f=j/n;if(kh28Solid(from.x+(to.x-from.x)*f,from.z+(to.z-from.z)*f,from.y+(to.y-from.y)*f,ignore))return false;}
  return true;
 }
 let kh28HitUntil=-1;
 function kh28Damage(q,damage,pt){
+ if(q.kh38Seat){window.kh38Startle?.(q,pt);return;}
  const was=kh28Health.get(q.p)??(q.human?100:65),hp=was-damage;
  kh28Health.set(q.p,hp);window.kh32HitVoice?.(q,damage);kh28HitUntil=life+.23;if(!window.kh29Impact?.(pt,hp<=0))kh28Puff(pt,0xffcf8e,hp>0?.27:.45,.38,.57);
  if(hp>0){if(q.human)q.p.kh28YieldUntil=life+.45;else {q.p.wait=.4;q.p.rest=false;}return;}
@@ -101,7 +103,7 @@ function kh28Use(){
   for(let j=.65;j<=w.r;j+=.44){const u=x+ray.direction.x*j/flat,v=z+ray.direction.z*j/flat,y=groundFor(u,v)+.4;
    if(kh28Solid(u,v,y))break;lx=u;lz=v;}
   end.set(lx,groundFor(lx,lz)+.4,lz);kh28Puff(end,w.c,w.b,id===4?2.7:id===5?.52:1.5,id===4?.55:.72);
-  if(w.d)for(const {q,p} of all)if(Math.hypot(p.x-end.x,p.z-end.z)<w.b&&kh28Cover(end,p))kh28Damage(q,w.d,p);
+  if(w.d)for(const {q,p} of all)if(Math.hypot(p.x-end.x,p.z-end.z)<w.b&&!q.kh38Seat&&kh28Cover(end,p))kh28Damage(q,w.d,p);
  }else{
   const hit=window.kh31ReticleTarget?.(ray,start,all,w);
   if(hit)kh28Damage(hit.q,w.d,hit.p);
@@ -111,6 +113,7 @@ function kh28Use(){
 }
 function kh28RemoveFrom(list,item){const i=list.indexOf(item);if(i>=0)list.splice(i,1);}
 function kh28Retire(q){
+ if(window.kh38Retire?.(q))return;
  const p=q.p;
  if(q.human){kh28RemoveFrom(folk,p);kh28RemoveFrom(mintPeople,p);const a=khNPCs.get(p);a?.root.removeFromParent();khNPCs.delete(p);p.root.removeFromParent();p.root.position.set(1e5,-100,1e5);}
  else{

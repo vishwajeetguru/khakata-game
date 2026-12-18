@@ -40,7 +40,7 @@ v7AutoTick=function(f,dt){
  const state=runner&&{u:runner.u,v:runner.v,heading:runner.heading,speed:runner.speed,wait:runner.wait,i:runner.i,stop:runner.stop,laps:runner.laps,visited:runner.visited};
  const connector=f.connector,connectIndex=f.connectIndex,active=f.active;
  kh27OriginalAutoTick(f,dt);
- if(b&&kh27HitsPlayer(b,old)){Object.assign(f,old,{speed:0,connector,connectIndex,active});if(runner&&state)Object.assign(runner,state);}
+ if(b&&(kh27HitsPlayer(b,old)||window.kh38TrafficSweep?.(f,old))){Object.assign(f,old,{speed:0,connector,connectIndex,active});if(runner&&state)Object.assign(runner,state);}
 };
 window.kh27TrainClear=(t,next)=>{
  if(flight||inside||mounted||controlled||v13FlyHeight(z)>3.7&&Math.abs(x)<5.25||Math.abs(z-350)>1.7)return true;
@@ -86,7 +86,7 @@ function kh36BikeFirst(p,b){
  return Math.hypot(x-b.x,z-b.z)<Math.max(.95,seatDistance+.35);
 }
 window.kh27VehicleHint=()=>{
- if(controlled?.vehicle||mounted)return 'E · Get out';if(kh27Seat)return null;
+ if(controlled?.vehicle||mounted)return null;if(kh27Seat)return null;
  const p=kh27NearbySeat();if(!p)return null;
  const b=nearby();if(kh36BikeFirst(p,b))return 'E · Ride '+b.name+(!p.f.kh37DriverOut&&p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
  return p.name+'  |  E · Drive'+(!p.f.kh37DriverOut&&p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');

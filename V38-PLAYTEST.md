@@ -1,0 +1,5 @@
+# Khakata V38 · Road Safety
+
+1. Near Village Gate or the junctions along the village bus route, watch a bus and auto approach from the side. Vehicle bodies should stop short of one another. While driving, try approaching the side of a stationary bus at an angle; the auto should not pass into its body. Reverse away and check that movement resumes.
+2. Board a stopped auto or bus with **U**, or choose **Passenger** on touch. While moving, the game shows **Stop to get out**. Once stopped, use **E · Get out**, click the prompt, or tap **Get out** on a phone. If the roadside is blocked, the game asks you to move to a clear spot.
+3. On foot, use an existing game pistol or rifle and aim at a visible, eligible seated NPC through an open or transparent part of a vehicle. The first clear hit makes the same NPC get out and run without losing health. Once outside, later hits use the normal game rules. Opaque body panels and walls still block hits, and an unsafe exit won't move or damage the NPC. A driver who fled does not reappear in their seat.
