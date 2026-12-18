@@ -18,6 +18,14 @@ function avatarPose(a,u,v,h,dt,moving){
   else if(Math.abs(lp.side)>.36&&Math.abs(lp.front)<.56){clip=lp.side<0?'Strafe left':'Strafe right';rate=Math.max(.55,Math.min(1.22,lp.speed/1.9));}
   else{clip='Walk';if(Math.hypot(dx,dz)>.001&&Math.hypot(dx,dz)<1)heading=Math.atan2(dx,dz);rate=Math.max(.42,Math.min(1.28,lp.speed/2.08));}
  }
+ if(kh40FollowOn()&&kh40Input.heading!==null){
+  heading=kh40Input.heading;
+  if(!lp.air&&!lp.landing&&lp.moving&&lp.stopWeight<=.05){
+   const quick=lp.gait==='sprint'||lp.gait==='jog';clip=quick?'Run':'Walk';
+   rate=quick?Math.max(.66,Math.min(1.25,lp.speed/5.1)):Math.max(.42,Math.min(1.28,lp.speed/2.08));
+  }
+  kh28TravelHeading=heading;
+ }
  if(lp.moving&&lp.front>.22&&!lp.air&&Math.hypot(dx,dz)>.002&&Math.hypot(dx,dz)<1)kh28TravelHeading=Math.atan2(dx,dz);
  if(window.kh26LifePose)({clip,heading}=window.kh26LifePose(clip,heading));
  if(a===avatar&&window.kh31AimWalk?.()){heading=yaw+PI;if(!lp.air&&lp.moving&&(clip==='Run'||clip==='Walk')){clip='Walk';rate=Math.min(rate,.85);}}
@@ -134,7 +142,7 @@ window.kh28Shoulder=side=>{
 };
 window.kh28CameraRecenter=()=>{
  if(!kh28CameraGround())return false;
- const h=kh28TravelHeading??avatar.heading;yaw=Number.isFinite(h)?h-Math.PI:yaw;pitch=-.065;kh27FootCamera.delete(camera);return true;
+ const h=kh28TravelHeading??avatar.heading;yaw=Number.isFinite(h)?h-Math.PI:yaw;pitch=-.065;window.kh40ResetFollow?.();kh27FootCamera.delete(camera);return true;
 };
 window.kh28CameraOptions=()=>({shoulder:kh28ShoulderPreference,look:v7Sensitivity});
 window.addEventListener('keydown',e=>{
@@ -195,7 +203,7 @@ function kh27GroundChase(cam,u,v,h,dt){
  cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
  return Math.hypot(dx,dy,dz)>1.04;
 }
-function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
+function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);kh40FollowFrame(dt,x-lastPX,z-lastPZ);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
  if(thirdPerson){avatar.r.updateMatrixWorld(true);avatar.r.visible=kh27GroundChase(camera,x,z,avatar.r.position.y,dt);}
  else{avatar.r.rotation.y=yaw+PI;kh26FirstPerson(0,true);}
  }lastPX=x;lastPZ=z;

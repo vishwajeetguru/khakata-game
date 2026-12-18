@@ -265,7 +265,7 @@ function kh29GroundAdvance(ax,az,bx,bz,free,air,clearance){
 }
 const kh26Locomotion=window.kh26Locomotion={speed:0,moving:false,sprinting:false,gait:'idle',front:0,side:0,height:0,air:false,age:0,landing:false,landingKind:'soft',stopWeight:0};
 function kh26ResetWalk(){
- kh26JumpTap=false;
+ kh26JumpTap=false;window.kh40ResetFollow?.();
  Object.assign(kh26Stride,{vx:0,vz:0,hold:0,height:0,air:false,up:0,age:0,land:0,vault:null,space:!!keys.Space,airSprint:false,landKind:'soft',brake:0});
  Object.assign(kh26Locomotion,{speed:0,moving:false,sprinting:false,gait:'idle',front:0,side:0,height:0,air:false,age:0,landing:false,landingKind:'soft',stopWeight:0});
 }
@@ -280,14 +280,14 @@ function walk(dt){
  const raw=Math.hypot(front,side),amount=Math.min(1,raw);
  if(raw>1){front/=raw;side/=raw;}
  yaw+=(f('ArrowLeft')-f('ArrowRight'))*dt*1.4;pitch=clamp(pitch+(f('ArrowUp')-f('ArrowDown'))*dt,-1.37,1.45)
- const aiming=window.kh31AimWalk?.()===true;
+ const aiming=window.kh31AimWalk?.()===true,follow=kh40FollowOn(),moveYaw=kh40MoveBasis(amount),forward=follow?amount:front;
  const run=!aiming&&amount>.1&&(f('ShiftLeft')||f('ShiftRight'));
  kh26Stride.hold=run?Math.min(.75,kh26Stride.hold+dt):0;
- const sprint=run&&front>.35&&amount>.68&&kh26Stride.hold>.35&&window.kh26CanSprint?.()!==false;
+ const sprint=run&&forward>.35&&amount>.68&&kh26Stride.hold>.35&&window.kh26CanSprint?.()!==false;
  if(!kh26Stride.air&&!amount&&kh26Locomotion.sprinting)kh26Stride.brake=.21;
  else kh26Stride.brake=amount||kh26Stride.air?0:Math.max(0,kh26Stride.brake-dt);
- const max=aiming?1.63:sprint?5.7:run&&front>.05?3.55:2.08;
- const u=(side*Math.cos(yaw)-front*Math.sin(yaw))*max,v=(-front*Math.cos(yaw)-side*Math.sin(yaw))*max;
+ const max=aiming?1.63:sprint?5.7:run&&forward>.05?3.55:2.08;
+ const u=(side*Math.cos(moveYaw)-front*Math.sin(moveYaw))*max,v=(-front*Math.cos(moveYaw)-side*Math.sin(moveYaw))*max;
  const ease=1-Math.exp(-dt*(amount?12:kh26Stride.brake>0?23:17));
  kh26Stride.vx+=(u-kh26Stride.vx)*ease;kh26Stride.vz+=(v-kh26Stride.vz)*ease;
  if(!amount&&Math.hypot(kh26Stride.vx,kh26Stride.vz)<.07){kh26Stride.vx=0;kh26Stride.vz=0;}

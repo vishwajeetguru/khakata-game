@@ -143,9 +143,8 @@ function kh31UpdateBackpack(){
  }
 }
 window.kh31BagPose=kh31UpdateBackpack;
-const kh29Halo=new T.Mesh(new T.RingGeometry(.31,.342,40),new T.MeshBasicMaterial({color:0xffd17a,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));
-kh29Halo.rotation.x=-Math.PI/2;kh29SchoolRoot.add(kh29Halo);
-const kh29Glint=new T.Mesh(new T.OctahedronGeometry(.085),new T.MeshBasicMaterial({color:0xffe4a1}));kh29SchoolRoot.add(kh29Glint);
+const kh40SchoolBeacon=kh40WorldBeacon('School backpack',.46,1.24);
+kh29SchoolRoot.add(kh40SchoolBeacon.root);
 function kh29SchoolNear(){return !kh29HasBag&&kh28Allowed()&&Math.hypot(x-kh29School[0],z-kh29School[1])<1.85;}
 function kh29ClosestDrop(){if(!kh29HasBag||!kh28Allowed())return null;let d=2.05,best=null;for(const [id,o] of kh29Drops){const a=Math.hypot(x-o.u,z-o.v);if(a<d){d=a;best={id,...o};}}return best;}
 function kh29PickSlot(id){if(!kh29Slots.includes(id)){const n=kh29Slots.indexOf(null);if(n>=0)kh29Slots[n]=id;}}
@@ -371,10 +370,11 @@ function kh29Frame(){
    b.disabled=i>0&&id===null;b.title=label;b.classList.toggle('active',i===0?kh28Selected===null:id!==null&&id===kh28Selected);b.setAttribute('aria-pressed',String(b.classList.contains('active')));});
  }
  kh29SchoolRoot.visible=!kh29HasBag&&Math.hypot(x-kh29School[0],z-kh29School[1])<75;
+ kh40SchoolBeacon.root.visible=kh29SchoolRoot.visible&&kh40BeaconVisible(...kh29School,37);
  if(kh29SchoolRoot.visible){
   kh29SchoolRoot.position.set(kh29School[0],Math.max(.09,groundFor(...kh29School))+.045,kh29School[1]);
   kh29WorldBag.position.y=.30+.045*Math.sin(life*3.1);kh29WorldBag.rotation.y=life*.67;
-  kh29Glint.position.y=.78+Math.sin(life*3.1)*.056;kh29Glint.rotation.y=life*1.7;kh29Halo.material.opacity=.58+.22*Math.sin(life*3.1);
+  if(kh40SchoolBeacon.root.visible)kh40SchoolBeacon.paint(life,kh29SchoolNear());
  }
  kh31UpdateBackpack();
 }

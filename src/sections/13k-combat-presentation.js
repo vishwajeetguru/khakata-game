@@ -106,32 +106,69 @@
   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.64,'rgba(255,255,255,.82)');g.addColorStop(1,'rgba(255,255,255,0)');
   c.fillStyle=g;c.fillRect(0,0,48,48);markTex=new T.CanvasTexture(cv);return markTex;
  }
+ let kh40PoolMap;
+ function kh40PoolTexture(){
+  if(kh40PoolMap)return kh40PoolMap;
+  const cv=document.createElement('canvas');cv.width=cv.height=96;const c=cv.getContext('2d');if(!c)return kh34Texture();
+  c.beginPath();for(let i=0;i<48;i++){
+   const a=i/48*Math.PI*2,r=34+4*Math.sin(3*a+.8)+3.5*Math.sin(5*a-.4)+2.4*Math.sin(8*a+1.3);
+   const x=48+Math.cos(a)*r*1.08,y=48+Math.sin(a)*r*.87;i?c.lineTo(x,y):c.moveTo(x,y);
+  }c.closePath();
+  const ink=c.createRadialGradient(46,49,1,48,48,50);
+  ink.addColorStop(0,'rgba(255,255,255,.94)');ink.addColorStop(.72,'rgba(255,255,255,.95)');ink.addColorStop(1,'rgba(255,255,255,.48)');c.fillStyle=ink;c.fill();
+  c.fillStyle='rgba(255,255,255,.65)';for(const [x,y,rx,ry,a] of [[81,54,2.5,1.4,.3],[19,74,3,1.5,-.3],[12,35,2.1,1.25,.5],[64,15,2,1.7,.2]]){c.beginPath();c.ellipse(x,y,rx,ry,a,0,Math.PI*2);c.fill();}
+  kh40PoolMap=new T.CanvasTexture(cv);return kh40PoolMap;
+ }
+ function kh40Drape(mark,factor){
+  const {geo,ground,u,v,co,si}=mark,p=geo.getAttribute('position'),orig=mark.flat;
+  for(let i=0;i<p.count;i++){
+   const dx=orig[i*3]*factor,dz=orig[i*3+2]*factor,xx=dx*co-dz*si,zz=dx*si+dz*co,h=groundFor(u+xx,v+zz);
+   p.setXYZ(i,xx,(Number.isFinite(h)?h:ground)-ground+.048,zz);
+  }
+  p.needsUpdate=true;mark.size=factor;
+ }
  function kh34Remove(mark){mark.mesh.removeFromParent();mark.mesh.geometry.dispose();mark.mesh.material.dispose();}
  function kh34ResetRed(){
   while(marks.length)kh34Remove(marks.pop());
   for(let i=kh28Effects.length-1;i>=0;i--)if(kh28Effects[i].tag==='red-hit'){kh28RemoveEffect(kh28Effects[i]);kh28Effects.splice(i,1);}
  }
- window.kh34MarkFall=point=>{
+ window.kh34MarkFall=(point,pool=false)=>{
   if(!blood||!point||![point.x,point.y,point.z].every(Number.isFinite))return false;
-  const u=point.x,v=point.z,ground=groundFor(u,v),sheet=kh34Texture();
+  const u=point.x,v=point.z,ground=groundFor(u,v),sheet=pool?kh40PoolTexture():kh34Texture();
   if(!sheet||!Number.isFinite(ground)||Math.abs(point.y-ground)>1.05)return false;
   while(marks.length>=markMax)kh34Remove(marks.shift());
-  const geo=new T.PlaneGeometry(.92,.64,3,3),p=geo.getAttribute('position');geo.rotateX(-Math.PI/2);
-  const f=(u*.23+v*.07)%6.283,co=Math.cos(f),si=Math.sin(f);
-  for(let i=0;i<p.count;i++){const dx=p.getX(i),dz=p.getZ(i),xx=dx*co-dz*si,zz=dx*si+dz*co;p.setXYZ(i,xx,groundFor(u+xx,v+zz)-ground+.048,zz);}
-  const mat=new T.MeshBasicMaterial({color:0xb02e4b,map:sheet,transparent:true,opacity:.73,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const mesh=new T.Mesh(geo,mat);mesh.name='kh34-temporary-impact-mark';mesh.position.set(u,ground,v);mesh.renderOrder=1;street.add(mesh);marks.push({mesh,at:life});return true;
+  const geo=new T.PlaneGeometry(pool?1.72:.92,pool?1.24:.64,pool?5:3,pool?5:3);geo.rotateX(-Math.PI/2);
+  const a=(u*.23+v*.07)%6.283,opacity=pool?.86:.73;
+  const mat=new T.MeshBasicMaterial({color:pool?0x9a1435:0xb02e4b,map:sheet,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const mesh=new T.Mesh(geo,mat);mesh.name=pool?'kh40-growing-impact-pool':'kh34-temporary-impact-mark';mesh.position.set(u,ground,v);mesh.renderOrder=1;mesh.frustumCulled=false;
+  const entry={mesh,geo,flat:geo.getAttribute('position').array.slice(),at:life,u,v,ground,co:Math.cos(a),si:Math.sin(a),opacity,pool,size:0};
+  kh40Drape(entry,pool?.36:1);street.add(mesh);marks.push(entry);return true;
  };
- tick(()=>{for(let i=marks.length-1;i>=0;i--){const m=marks[i],age=life-m.at;if(age>=markLife){kh34Remove(m);marks.splice(i,1);}else if(age>markHold)m.mesh.material.opacity=.73*(1-(age-markHold)/(markLife-markHold));}});
+ tick(()=>{
+  for(let i=marks.length-1;i>=0;i--){
+   const m=marks[i],age=life-m.at,hold=m.pool?4.1:markHold,ttl=m.pool?9.6:markLife;
+   if(age>=ttl){kh34Remove(m);marks.splice(i,1);continue;}
+   if(m.pool&&m.size<1){const t=T.MathUtils.smoothstep(age,0,1.25),size=.36+.64*t;if(size===1||size-m.size>.018)kh40Drape(m,size);}
+   if(age>hold)m.mesh.material.opacity=m.opacity*(1-(age-hold)/(ttl-hold));
+  }
+ });
  const display=document.createElement('div'),text=document.createElement('span'),button=document.createElement('button');
  display.className='v7row';text.textContent='Impact effects';button.type='button';button.id='kh29BloodToggle';button.title='Stylized red particles and temporary ground marks. Off uses simple sparks.';
  const sync=()=>{button.textContent=blood?'On · red effects':'Off · sparks';button.setAttribute('aria-pressed',String(blood));};
  window.kh29SetBlood=on=>{blood=!!on;if(!blood)kh34ResetRed();try{localStorage.setItem('kh29.impactColor',blood?'red':'light');}catch{}sync();return blood;};
  button.onclick=()=>window.kh29SetBlood(!blood);sync();display.append(text,button);settings.querySelector('[data-panel="game"]')?.append(display);
- window.kh29Impact=(point,final)=>{
-  const color=blood?0xdf526a:0xffcf8e,edge=blood?0xaf3554:0xc4efff,tag=blood?'red-hit':null;
-  kh28Puff(point,color,final?.46:.29,blood?.40:.26,blood?.85:.76,tag);
-  for(let i=0;i<3;i++){const phase=i*2.094+.5,p=point.clone();p.x+=Math.sin(phase)*.17;p.z+=Math.cos(phase)*.17;p.y+=.045+i*.045;kh28Puff(p,edge,.14,(blood?.22:.13)+i*.027,blood?.63:.71,tag);}
+ window.kh29Impact=(point,final,human=true)=>{
+  if(!blood||!human){
+   const color=blood?0xdf526a:0xffcf8e,edge=blood?0xaf3554:0xc4efff,tag=blood?'red-hit':null;
+   kh28Puff(point,color,final?.43:.28,blood?.40:.26,blood?.85:.76,tag);
+   for(let i=0;i<3;i++){const a=i*2.094+.5,p=point.clone();p.x+=Math.sin(a)*.17;p.z+=Math.cos(a)*.17;p.y+=.045+i*.045;kh28Puff(p,edge,.13,(blood?.22:.13)+i*.027,blood?.65:.71,tag);}return true;
+  }
+  const d=Math.atan2(point.x-x,point.z-z),count=final?8:6;
+  for(let i=0;i<count;i++){
+   const a=d+(i/(count-1)-.5)*2.5,vel=.72+(i%4)*.28,up=.64+(i*3%5)*.19;
+   const p=point.clone();p.y+=.055;p.x+=Math.sin(a)*.079;p.z+=Math.cos(a)*.079;
+   kh28Puff(p,i%3===0?0xf34b63:i%3===1?0xca173a:0x921232,(final?.096:.079)-(i%4)*.011,.24+(i%4)*.055,.93,'red-hit',{x:Math.sin(a)*vel,y:up,z:Math.cos(a)*vel});
+  }
   return true;
  };
  const axis=new T.Vector3(),side=new T.Vector3(),handGoal=new T.Vector3();

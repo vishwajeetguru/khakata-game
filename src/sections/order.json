@@ -22,6 +22,7 @@
   "src/sections/13i-vehicle-interaction.js",
   "src/sections/13j-combat.js",
   "src/sections/13k-combat-presentation.js",
+  "src/sections/13l-world-beacons.js",
   "src/sections/13m-backpack.js",
   "src/sections/13n-dslr-model.js",
   "src/sections/13o-dslr-mode.js",
@@ -37,5 +38,6 @@
   "src/sections/13y-tapri-marker.js",
   "src/sections/13y-traffic-detours.js",
   "src/sections/13z-short-auto-ride.js",
+  "src/sections/13zz-directional-camera.js",
   "src/sections/14-main-loop.js"
 ]

@@ -1,4 +1,4 @@
-# Khakata GTA • V39 Smart Rides
+# Khakata GTA • V40 Follow Camera
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V40 update
+- Both Paan Tapris and the uncollected school backpack share one world-space yellow beacon: a glowing floor ring, a see-through column, and a top ring.
+- **Settings → Graphics & Camera → Third-person movement camera** lets you keep **Manual** or choose **GTA-style Follow** for keyboard and touch. It applies to third-person walking, not aiming, vehicles, DSLR, or first person.
+- Original arcade-style red hit effects and a growing, temporary ground mark for defeated NPCs. Turning Impact effects off removes red marks and uses neutral sparks.
+- [V40 step-by-step playtest](V40-PLAYTEST.md).
 
 ## V39 update
 - Auto passengers can choose a nearby stop and use a shorter route on the village road network, with faster travel on clear stretches.
