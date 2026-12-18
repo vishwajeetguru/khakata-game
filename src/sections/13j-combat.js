@@ -25,7 +25,16 @@ document.head.append(kh28Style);
 const kh28Hud=document.createElement('div'),kh28Reticle=document.createElement('div');
 kh28Hud.id='kh28Kit';kh28Hud.hidden=true;kh28Reticle.id='kh28Reticle';kh28Reticle.hidden=true;kh28Reticle.setAttribute('aria-hidden','true');document.body.append(kh28Hud,kh28Reticle);
 function kh28Allowed(){return !!window.ready&&!window.freeze&&!inside&&!settings.open&&!mapOpen&&!v18PhotoOn&&!flight&&!mounted&&!controlled&&!kh27Seat&&!prayerActive&&!v12Mode&&!window.kh28WheelOpen?.()&&!window.kh26PoseLocked?.();}
-function kh28ActiveAim(){return kh28AimLock||kh28AimPointer!==null;}
+// Only designated in-game precincts holster combat; ordinary movement and items stay usable.
+const kh43ProtectedZones=[[-31,-53,7.5],[-75,-24,7.5],[86,-24,8],[-168,-75,8.5],[0,-14,3.8],[45,14.3,4.5]];
+function kh43ProtectedAt(u,v){return kh43ProtectedZones.some(([a,b,r])=>(u-a)**2+(v-b)**2<r*r);}
+let kh43Notice=-99;
+function kh43CanFight(notice=false){
+ if(!kh43ProtectedAt(x,z))return true;
+ if(notice&&life-kh43Notice>1.2){kh43Notice=life;message('Weapons holstered · protected landmark');}
+ return false;
+}
+function kh28ActiveAim(){return kh43CanFight()&&(kh28AimLock||kh28AimPointer!==null);}
 function kh28SeedCaches(){
  if(kh28Init||!window.ready)return;kh28Init=true;
  const locations=[null,null,[-44,-58],[139,-24],[0,-6.1],hillRoad[Math.floor(hillRoad.length*.77)],[80,-16]];
@@ -93,7 +102,7 @@ function kh28Damage(q,damage,pt){
 }
 function kh28Use(){
  const id=kh28Selected,gun=window.kh41CombatConfig?.(id);
- if(!kh28Allowed()||id===null||!kh28ActiveAim()&&!gun||life<(kh28NextUseById.get(id)??0)||!kh28Bag.has(id))return false;
+ if(!kh28Allowed()||!kh43CanFight(true)||id===null||!kh28ActiveAim()&&!gun||life<(kh28NextUseById.get(id)??0)||!kh28Bag.has(id))return false;
  const w=kh28Gear[id],a=kh28Bag.get(id);
  if(gun&&!window.kh41Consume?.(id))return false;
  if(a<=0){message(w.n+' is empty · choose another item');kh28NextUseById.set(id,life+.45);return false;}
@@ -147,7 +156,7 @@ function kh28Retire(q){
  }
 }
 function kh28CombatFrame(dt){
- kh28SeedCaches();if(!kh28Allowed()){kh28AimLock=false;kh28AimPointer=null;}
+ kh28SeedCaches();if(!kh28Allowed()||!kh43CanFight()){kh28AimLock=false;kh28AimPointer=null;}
  for(const [p,q] of kh28Down){let age=life-q.at;
   if(q.human&&age>=.30&&!q.kh34Marked){q.kh34Marked=true;window.kh34MarkFall?.(q.pos,true);}
   if(age>=12){kh28Retire(q);kh28Down.delete(p);continue;}
@@ -160,7 +169,7 @@ function kh28CombatFrame(dt){
  }else{e.m.scale.setScalar(.09+e.s*t);e.m.material.opacity=e.alpha*(1-t);}}
  kh28Near=kh28Find();const off=!kh28Allowed(),aim=!off&&kh28ActiveAim();
  const k=off?'off':kh28Selected===null?'empty':'ready';if(document.body.dataset.kh28Combat!==k)document.body.dataset.kh28Combat=k;
- kh28HeldFrame(aim,off,dt);window.kh37BeamFrame?.();window.kh29Reactions?.(aim&&kh28Selected!==null);window.kh32AimVoice?.(aim);kh28Reticle.hidden=!aim;kh28Reticle.classList.toggle('khit',life<kh28HitUntil);
+ kh28HeldFrame(aim,off||!kh43CanFight(),dt);window.kh37BeamFrame?.();window.kh29Reactions?.(aim&&kh28Selected!==null);window.kh32AimVoice?.(aim);kh28Reticle.hidden=!aim;kh28Reticle.classList.toggle('khit',life<kh28HitUntil);
  const selected=kh28Gear[kh28Selected],ammo=kh28Bag.get(kh28Selected);
  const s=off?'':[selected?selected.n+' · '+(Number.isFinite(ammo)?ammo:'∞')+' · 7 Switch':''].filter(Boolean).join('    |    ');
  if(s!==kh28HudState){kh28HudState=s;kh28Hud.textContent=s;kh28Hud.hidden=!s;}
@@ -170,7 +179,7 @@ window.kh28CombatStatus=()=>({equipped:kh28Gear[kh28Selected]?.n??null,count:kh2
 window.kh28CombatTouch=action=>{
  if(!kh28Allowed())return false;
  if(action==='loot')return kh28Collect();if(action==='next')return kh28Cycle();
- if(action==='aim'&&kh28Selected!==null){kh28AimLock=!kh28AimLock;return true;}
+ if(action==='aim'&&kh28Selected!==null){if(!kh43CanFight(true))return true;kh28AimLock=!kh28AimLock;return true;}
  if(action==='fire')return kh28Use();return false;
 };
 canvas.addEventListener('contextmenu',e=>{if(kh28Allowed())e.preventDefault();});
@@ -178,7 +187,7 @@ let kh42MousePointer=null,kh42MouseFire=null,kh42KeyFire=false;
 const kh42FireCode=code=>code==='Digit9'||code==='Numpad9';
 const kh42GunInput=()=>kh28Allowed()&&!!window.kh41CombatConfig?.(kh28Selected);
 window.kh42InputCancel=()=>{kh42MouseFire=null;kh42KeyFire=false;window.kh42ClearTrigger?.();};
-function kh42AimMouse(id){kh28AimPointer=id??kh42MousePointer??-1;}
+function kh42AimMouse(id){if(!kh43CanFight(true))return;kh28AimPointer=id??kh42MousePointer??-1;}
 function kh42DownMouse(e){
  e.preventDefault();e.stopImmediatePropagation();
  if(kh42MouseFire!==null)return;

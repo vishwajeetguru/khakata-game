@@ -41,7 +41,7 @@ function kh42BurstStep(){
 }
 window.kh42TriggerDown=(source,pid)=>{
  const id=kh28Selected,p=kh41Opts(id);
- if(!p||!kh28Allowed())return false;
+ if(!p||!kh28Allowed()||!kh43CanFight(true))return false;
  if(kh42Held.has(source))return true;
  kh42Held.set(source,pid??null);if(kh42Held.size>1)return true;
  kh42TriggerId=id;
@@ -61,7 +61,7 @@ window.kh42CycleMode=()=>{
  return true;
 };
 function kh42TriggerFrame(){
- if(!kh28Allowed()||!kh41Opts(kh28Selected)||kh42TriggerId!==null&&kh42TriggerId!==kh28Selected){
+ if(!kh28Allowed()||!kh43CanFight()||!kh41Opts(kh28Selected)||kh42TriggerId!==null&&kh42TriggerId!==kh28Selected){
   window.kh42ClearTrigger();return;
  }
  if(kh42Burst){kh42BurstStep();return;}

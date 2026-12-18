@@ -1,7 +1,7 @@
 // Slot 1: animation-clock contact for fictional boxing.
-const kh41BoxClips={jab:{seconds:.39,peak:.43,r:2.05,d:13},cross:{seconds:.48,peak:.47,r:2.20,d:17}};
+const kh41BoxClips={jab:{seconds:.39,peak:.43,r:2.05,d:13},cross:{seconds:.48,peak:.47,r:2.20,d:17},hook:{seconds:.55,peak:.52,r:1.9,d:17}};
 let kh41Punch=null,kh41NextJab=true,kh41GuardPointer=null,kh41TouchGuard=false,kh41GuardAt=-99;
-function kh41BoxAllowed(){return kh28Selected===null&&kh28Allowed()&&!window.kh30PhotoActive?.()&&!window.kh29LoadoutOpen?.()&&!kh26Locomotion.air;}
+function kh41BoxAllowed(){return kh28Selected===null&&kh28Allowed()&&kh43CanFight()&&!window.kh30PhotoActive?.()&&!window.kh29LoadoutOpen?.()&&!kh26Locomotion.air;}
 function kh41Guarding(){return kh41GuardPointer!==null||kh41TouchGuard;}
 function kh41ResetBox(){kh41Punch=null;kh41GuardPointer=null;kh41TouchGuard=false;kh41GuardAt=-99;kh41NextJab=true;}
 window.kh41BoxReset=kh41ResetBox;
@@ -11,10 +11,10 @@ function kh41BoxState(){
 }
 window.kh41BoxingState=kh41BoxState;
 window.kh41BoxLockLook=()=>kh41BoxAllowed()&&(!!kh41Punch||kh41Guarding());
-function kh41StartPunch(){
+function kh41StartPunch(hook=false){
  if(!kh41BoxAllowed())return false;
- if(kh41Guarding()||kh41Punch)return true;
- const mode=kh41NextJab?'jab':'cross';kh41NextJab=!kh41NextJab;
+ if((kh41Guarding()&&!hook)||kh41Punch)return true;
+ const mode=hook?'hook':kh41NextJab?'jab':'cross';if(!hook)kh41NextJab=!kh41NextJab;
  kh41Punch={mode,clip:kh41BoxClips[mode],at:life,resolved:false,hit:false};return true;
 }
 function kh41Stagger(q,fx,fz){
@@ -55,7 +55,7 @@ window.kh41BoxTilt=()=>{
 };
 window.kh41BoxingTouch=action=>{
  if(!kh41BoxAllowed())return false;
- if(action==='fire'||action==='punch')return kh41StartPunch();
+ if(action==='fire'||action==='punch')return kh41StartPunch(kh41TouchGuard);
  if(action==='aim'||action==='guard'||action==='block'){
   kh41TouchGuard=!kh41TouchGuard;if(kh41TouchGuard)kh41GuardAt=life;return true;
  }
@@ -64,7 +64,7 @@ window.kh41BoxingTouch=action=>{
 window.kh41BoxPointer=e=>{
  if(e.pointerType==='touch'||!kh41BoxAllowed())return false;
  if(e.button===2){if(kh41GuardPointer===null){kh41GuardPointer=e.pointerId??-1;kh41GuardAt=life;}return true;}
- if(e.button===0){e.preventDefault();e.stopImmediatePropagation();return kh41StartPunch();}
+ if(e.button===0){e.preventDefault();e.stopImmediatePropagation();return kh41StartPunch(e.shiftKey);}
  return false;
 };
 window.addEventListener('mouseup',e=>{if(e.button===2)kh41GuardPointer=null;},true);

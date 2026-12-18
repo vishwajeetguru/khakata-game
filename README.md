@@ -1,4 +1,4 @@
-# Khakata GTA • V42 Fire Control
+# Khakata GTA • V43 Athletic Rig
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V43 update
+
+- Bundled, optimized Ara Athletic Man GLB with an articulated game skeleton and hand socket. No downloads or runtime Ara connection required.
+- Refined first-person hands, four original game prop silhouettes, and on-foot third-person animation.
+- [V43 playtest and asset credits](V43-PLAYTEST.md).
 
 ## V42 update
 - Rifle starts in Auto; **B** cycles Burst and Semi. Pistol can toggle Semi and Burst. Holding **left mouse**, **9** or the touch Fire button repeats only in Auto.

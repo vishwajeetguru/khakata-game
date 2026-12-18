@@ -1,0 +1,35 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "Athletic man",
+  "params": {
+    "name": "Khakata",
+    "asian": 0.75,
+    "caucasian": 0.18,
+    "african": 0.07,
+    "muscle": 0.67,
+    "age": 0.43,
+    "weight": 0.52,
+    "hair": "short01",
+    "eyes": "brown",
+    "outfit": "none",
+    "top": "oversized_tee",
+    "bottom": "baggy_jeans",
+    "shoes": "sneakers",
+    "skinTint": "#e9b985",
+    "garmentStyles": {
+      "oversized_tee": {
+        "pattern": "jersey",
+        "color": "#9f263c",
+        "color2": "#7c192d"
+      },
+      "baggy_jeans": {
+        "pattern": "solid",
+        "color": "#263850",
+        "color2": "#263850"
+      }
+    },
+    "height": 0.68
+  }
+}

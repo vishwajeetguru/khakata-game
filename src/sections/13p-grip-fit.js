@@ -1,13 +1,13 @@
 // V31 game-only avatar posing and reticle picking. No real weapon simulation.
 (()=>{
- const bones=new Map(avatar.nodes.map(n=>[n.name,n])),up=new T.Vector3(0,1,0);
+ const legacyBones=new Map(avatar.nodes.map(n=>[n.name,n]));let bones=legacyBones;const up=new T.Vector3(0,1,0);
  const b0=new T.Vector3(),b1=new T.Vector3(),point=new T.Vector3(),anchor=new T.Vector3(),direction=new T.Vector3(),
   right=new T.Vector3(),wish=new T.Vector3(),guide=new T.Vector3(),contact=new T.Vector3(),fit=new T.Vector3(),
   p0=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),oldHand=new T.Vector3();
  const worldQ=new T.Quaternion(),worldP=new T.Quaternion(),targetQ=new T.Quaternion(),parentQ=new T.Quaternion(),turnQ=new T.Quaternion(),rot=new T.Matrix4();
  const playerRay=new T.Raycaster(),mid=new T.Vector2(),snap=new Map();
  let mix=0,oldId=-1,lastPulse=-10,pulseId=-1,gripDist=0,supportDist=0;
- const left=['LeftArm','LeftForeArm','LeftHand'].map(n=>bones.get(n)),rightArm=['RightArm','RightForeArm','RightHand'].map(n=>bones.get(n));
+ const arm=(map,side)=>['Arm','ForeArm','Hand'].map(n=>map.get(side+n));
  const sockets=[{strong:[0,-.047,-.028],support:[.039,-.055,.01]},{strong:[0,-.043,-.028],support:[.024,.001,.206]}];
  const longSet=new Set([1,8]);
  const sleepH=new T.MeshStandardMaterial({color:0xa96e51,roughness:.72}),sleeve=new T.MeshStandardMaterial({color:0x672c3a,roughness:.83});
@@ -58,6 +58,9 @@
  window.kh31GripState=()=>({mix,gripDist,supportDist});
  window.kh31Grip=(aim,off,dt)=>{
   const id=kh28Selected;
+  const activeBones=kh43Player.bones()||legacyBones;
+  if(activeBones!==bones){fingers('Right',false);fingers('Left',false);bones=activeBones;}
+  const left=arm(bones,'Left'),rightArm=arm(bones,'Right');
   if(off||!(id===0||longSet.has(id)||window.kh41CombatConfig?.(id))){
    mix=0;oldId=-1;hands.visible=false;fingers('Right',false);fingers('Left',false);return false;
   }
@@ -112,7 +115,7 @@
    wrist(left,leftDir,-1,.65+.19*mix);left[2].getWorldPosition(fit);supportDist=contact.distanceTo(fit);
   }else supportDist=0;
   fingers('Right',true);fingers('Left',longSet.has(id)||mix>.19);
-  avatar.r.updateWorldMatrix(true,true);return true;
+  avatar.r.updateWorldMatrix(true,true);kh43Player.anchor(kh28Held);return true;
  };
  // The UI reticle uses the same center ray as hit selection. Vertical game
  // target capsules keep hits consistent across different animated poses.

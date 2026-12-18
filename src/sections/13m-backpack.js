@@ -126,7 +126,8 @@ function kh31UpdateBackpack(){
  kh29Worn.visible=show&&kh31PlaceTransform();
  for(const strap of kh31Straps)strap.render.visible=kh29Worn.visible;
  if(!kh29Worn.visible)return;
- kh31BagM.decompose(kh29Worn.position,kh29Worn.quaternion,kh29Worn.scale);
+ const nativeBag=kh43Player.bagPose(kh31Tmp);
+ (nativeBag||kh31BagM).decompose(kh29Worn.position,kh29Worn.quaternion,kh29Worn.scale);
  // Blend near-shoulder anchors toward their own clavicle, with lower loops on the lower spine.
  for(const strap of kh31Straps){
   for(const j of [strap.top,strap.lo])if(j){j.node.updateWorldMatrix(true,false);j.form.multiplyMatrices(j.node.matrixWorld,j.inv);}
