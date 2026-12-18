@@ -176,7 +176,7 @@
  function thumb(c){const a=document.createElement('canvas'),r=Math.min(1,400/c.width,300/c.height);a.width=Math.max(1,Math.floor(c.width*r));a.height=Math.max(1,Math.floor(c.height*r));a.getContext('2d').drawImage(c,0,0,a.width,a.height);return a.toDataURL('image/jpeg',.86);}
  function image(c,kind){
   captureURL=c.toDataURL('image/png');st.recent=thumb(c);st.recentType='photo';
-  saveURL(captureURL,'Khakata-'+kind+'-'+nameTime()+'.png');paint(true);label(kind==='panorama'?'Panorama saved':'Photo saved');
+  saveURL(captureURL,'Khakata-'+kind+'-'+nameTime()+'.png');window.kh32PlayCue?.('A07',null,1,.28);paint(true);label(kind==='panorama'?'Panorama saved':'Photo saved');
  }
  function pano(){
   const baseFov=camera.fov,basePos=camera.position.clone(),draw=renderer.domElement,w=draw.width,h=draw.height,nearAspect=w/h;

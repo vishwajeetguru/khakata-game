@@ -740,6 +740,7 @@ async function call(a,v=1){
  let name=a.name,c=villageSounds.wake()
  if(!c||life-a.alarm<1.1)return
  a.alarm=life
+ if(name==='Goat'&&window.kh32PlayCue?.('A01',{x:a.root.position.x,z:a.root.position.z,range:10},.88,.85))return;
  if(clips[name]){
  if(!cache[name])cache[name]=c.decodeAudioData(Uint8Array.from(atob(clips[name]),i=>i.charCodeAt(0)).buffer)
  let source=c.createBufferSource(),gain=c.createGain()
@@ -751,7 +752,7 @@ async function call(a,v=1){
  g.gain.value=.0001;g.gain.linearRampToValueAtTime(.16*v/r,t+len*.14);g.gain.exponentialRampToValueAtTime(.001,t+len)
  o.connect(g).connect(villageSounds.bus);o.start();o.stop(t+len)}
 }
-function direct(a){if(a.cattle||a.goat){if(life-a.fed>8){a.fed=life;tone(826,.64,.07);message('हरा चारा • '+a.name);}else message(a.name+' • Eating');return;}if(a.name==='Dog'||a.name==='Cat'){a.presentUntil=life+2;call(a,.65);message('Pet • '+a.name);}else{call(a,.45);message(a.name+' • Village animal');}}
+function direct(a){if(a.cattle||a.goat){if(life-a.fed>8){a.fed=life;tone(826,.64,.07);if(a.goat)call(a,.65);message('हरा चारा • '+a.name);}else message(a.name+' • Eating');return;}if(a.name==='Dog'||a.name==='Cat'){a.presentUntil=life+2;call(a,.65);message('Pet • '+a.name);}else{call(a,.45);message(a.name+' • Village animal');}}
 for(let a of pack){
  let p=a.root.position
  a.targetAction=action(()=>p.x,()=>p.z,Math.max(a.name==='Cow'?2.8:1.36,a.scale*2.15),()=>(a.cattle||a.goat)?'Feed • '+a.name:(a.name==='Dog'||a.name==='Cat')?'Pet • '+a.name:'Observe • '+a.name,()=>direct(a))}
@@ -764,10 +765,15 @@ tick(dt=>{
  if(a.kh28Defeated)continue;
  let {root,head,hook,tail,legs,parts,scale,id,name}=a,p=root.position,dist=X(x-p.x,z-p.z),t=life+id*.61
  if(a.realistic)a.realistic.model.visible=flight?kh21NearAerial(p.x,p.y,p.z,75):dist<100||a===chosen;
+ if(name==='Goat'&&dist>=5.5)a.kh32GoatNear=false;
  if(a!==chosen&&!flight&&dist>62)continue
  if(a!==chosen&&dist<18&&villageSounds.bus){
  if(hour===0&&name==='Rooster'&&(!wasMorning||life-alarm>63)){call(a,.57);wasMorning=true;alarm=life}
- if(name==='Dog'&&dist<5.3&&life-a.alarm>31)call(a,.4)}
+ if(name==='Dog'&&dist<5.3&&life-a.alarm>31)call(a,.4);
+ if(name==='Goat'&&!flight){const near=dist<5.5;
+  if(near&&!a.kh32GoatNear&&life-a.alarm>8&&window.kh32LocalAudioState?.().ids.includes('A01'))call(a,.5);
+  a.kh32GoatNear=near;
+ }}
  let fed=life-a.fed<3.7,walking=a.walking
  if(chosen!==a&&!fed&&life>(a.presentUntil||-1)){
  if(life>a.next){a.next=life+2.66+2.2*Math.random();a.targetX=a.h+(Math.random()-.5)*a.radius*2;a.targetZ=a.k+(Math.random()-.5)*a.radius*2}

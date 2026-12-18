@@ -79,7 +79,7 @@ const kh27PlayerTools=(()=>{
   if(stamina<.7)winded=true;
   if(winded&&stamina>=27)winded=false;
   if(meter.value!==Math.round(stamina))meter.value=Math.round(stamina);
-  bar.hidden=inside||flight||!!mounted||!!controlled;
+  bar.hidden=!!window.kh32SupplyState||inside||flight||!!mounted||!!controlled;
  }
 
  const poses=[['Free lens',''],['Stand','Idle'],['Wave','Wave'],['Look around','Look around'],['Clap','Clap']];

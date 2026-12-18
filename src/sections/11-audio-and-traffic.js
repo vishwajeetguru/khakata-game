@@ -147,7 +147,7 @@ function v11TrafficSound(dt){
  }else{if(s.blocked>2.2&&v11Horns%5===0&&Math.hypot(f.u-x,f.v-z)<10)v11Voice('wah',f.u,f.v,12);s.blocked=0;s.said=false;}
  if((s.kind==='bus'||s.kind==='auto')&&!f.manual&&s.enabled()){
   if(wait>1.5&&s.prevWait<=1.5){s.departed=false;v11Voice('ruko',f.u,f.v,12);}
-  if(wait<=1.1&&s.prevWait>1.1&&!s.departed&&!blocked){s.departed=true;v11Voice('chalo',f.u,f.v,14);}
+  if(wait<=1.1&&s.prevWait>1.1&&!s.departed&&!blocked){s.departed=true;if(s.kind==='bus'&&!window.kh32PlayCue?.('A05',{x:f.u,z:f.v,range:15},1,1.4))v11Voice('chalo',f.u,f.v,14);}
  }s.prevWait=wait;
  }
 }

@@ -1,4 +1,4 @@
-# Khakata GTA • V31 Outfit & Grip
+# Khakata GTA • V32 Village Supply & HUD
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V32 update
+- One Village Gate supply stop, capped pistol/rifle refills, and four numbered favorites beside the unarmed slot.
+- Context-sensitive loadout, HP and stamina bars, and raincoat sleeves that follow the original rig.
+- The Audio menu can import the owner's optional sound pack locally. The audio files are not included in this public repository.
+- [V32 step-by-step playtest](V32-PLAYTEST.md).
 
 ## V31 update
 - The transparent hood and sleeves now join a continuous coat shell that drapes outside the new slim elastic-cord backpack.

@@ -60,7 +60,7 @@
       extras.hidden=!onFoot||gestureOwnsUI;
       wheel.hidden=false;
       shoulder.hidden=!window.kh28Shoulder;center.hidden=!window.kh28CameraRecenter;
-      const equipped=!!status.equipped;aim.hidden=!equipped;fireButton.hidden=!equipped;gear.hidden=!(status.count>1);loot.hidden=!status.near;
+      const equipped=!!status.equipped||!!status.hands;aim.hidden=!equipped;fireButton.hidden=!equipped;gear.hidden=!(status.count>1);loot.hidden=!status.near;
       const pressed=String(!!status.aiming);if(aim.getAttribute('aria-pressed')!==pressed)aim.setAttribute('aria-pressed',pressed);
       if(!gestureOwnsUI&&(look[0]||look[1]))api.look(look[0]*dt,look[1]*dt);
     }requestAnimationFrame(frame)}
