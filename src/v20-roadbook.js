@@ -49,7 +49,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V23 / ROAD SAFETY');
+  const stamp=el('div','kh20MenuStamp','V24 / VILLAGE WORKS');
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));
   const map=el('button','kh21Map','Map');map.type='button';map.addEventListener('click',()=>$('v7Map').click());
   hero.append(mast,h,sub,resume,map,nav,hours,stamp);
@@ -86,7 +86,7 @@
    label.before(row);label.hidden=true;group.setAttribute('role','group');group.setAttribute('aria-label',title);
    row.append(el('span','kh21OptionName',title),group);return group;
   }
-  for(const [id,title,extra] of [['v7AutoTime','Automatic clock',''],['v7AutoRain','Automatic weather',''],['v7Pad','Touch controls','kh22TouchSetting']]){
+  for(const [id,title,extra] of [['v7AutoTime','Automatic clock',''],['v7AutoRain','Automatic weather',''],['kh24VillageDrains','Village drains (trial)',''],['v7Pad','Touch controls','kh22TouchSetting']]){
    const input=deck.querySelector('#'+id),group=groupFor(input,title,extra);
    for(const on of [true,false]){
     const b=el('button','kh21Choice',on?'On':'Off');b.type='button';group.append(b);

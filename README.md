@@ -1,4 +1,4 @@
-# Khakata GTA • V23 Road Safety
+# Khakata GTA • V24 Village Works
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **Y:** Camera. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V24 update
+- Rain is visible immediately. Roads start darkening after 3.5 seconds and gradually collect water; the manual Wet / dry road switch stays instant.
+- Omitted the wire segments directly over Shivaji Maharaj's statue while keeping the poles and the rest of the street network.
+- Two short trial drains feed an underground collector with a visible river outfall. Toggle them in Esc → World & Weather → Village drains (trial).
+- The village map shows surrounding terrain beyond the playable boundary. The decorative terrain does not change routes or destinations.
 
 ## V23 update
 - The BEST bus has an oriented collider sized to its body, including at turns. Walking up to the bus still allows boarding, and stepping out checks for a clear place.

@@ -572,7 +572,7 @@ let v13MapCenter={x:-8,z:104},v13MapZoom=1,v13MapSelected=null,v13Waypoint=null,
 const v13MapWrap=$('atlasWrap');v13MapWrap.classList.add('v13MapWrap');v13MapWrap.querySelector('aside').hidden=true;v13MapWrap.querySelector('footer').hidden=true;focusPin.hidden=true;
 const v13MapTop=document.createElement('div');v13MapTop.className='v13MapTop';v13MapTop.innerHTML='<div><h2>MAP</h2></div><div class="v13MapModes"><button data-map="all" class="active">All</button><button data-map="shops">Shops</button><button data-map="activities">Activities</button><button data-map="travel">Fast Travel</button></div><button id="v13MapClose" type="button" aria-label="Close map" title="Close map (Esc or M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';v13MapWrap.append(v13MapTop);
 const v13MapTools=document.createElement('div');v13MapTools.className='v13MapTools';v13MapTools.innerHTML='<button id="v13MapPlus" title="Zoom in">+</button><button id="v13MapMinus" title="Zoom out">−</button><button id="v13MapHere" title="Center on player">◎</button><button id="v13MapFit" title="Fit full world">⛶</button>';v13MapWrap.append(v13MapTools);
-const v13Legend=document.createElement('div');v13Legend.className='v13MapLegend';v13Legend.innerHTML='<span><b style="color:#5ad4ff">▲</b> Player</span><span><b style="color:#f5c56d">●</b> Places</span><span><b style="color:#60dfae">●</b> Live traffic</span><span><b style="color:#d8ba86">━</b> Roads</span><span><b style="color:#cba5e3">━</b> Railway</span><span><b style="color:#ff8694">◆</b> Waypoint</span><small>Drag to pan · scroll to zoom · pick a place</small>';v13MapWrap.append(v13Legend);
+const v13Legend=document.createElement('div');v13Legend.className='v13MapLegend';v13Legend.innerHTML='<span><b style="color:#5ad4ff">▲</b> Player</span><span><b style="color:#f5c56d">●</b> Places</span><span><b style="color:#60dfae">●</b> Live traffic</span><span><b style="color:#d8ba86">━</b> Roads</span><span><b style="color:#cba5e3">━</b> Railway</span><span><b style="color:#ff8694">◆</b> Waypoint</span><small>Drag to pan · scroll to zoom · pick a place</small><span class="v24AtlasSurvey" title="Landscape outside the village is reference artwork only">Survey terrain is non-playable</span>';v13MapWrap.append(v13Legend);
 const v13MapCard=document.createElement('div');v13MapCard.className='v13MapCard';v13MapCard.hidden=true;v13MapCard.innerHTML='<div class="v13CardTop"><span id="v13MapPlace"></span><button id="v13MapDismiss">×</button></div><p id="v13MapDistance"></p><div><button id="v13SetPoint">Set waypoint</button><button id="v13FastTravel">Visit place</button></div>';v13MapWrap.append(v13MapCard);
 const v13MapTheme={water:'#153a49',land:'#77845c',city:'#8b9482',road:'#d1c3a3',roadBorder:'#434c44',dirt:'#a5916c',field:'#738254',building:'#8f9290',rail:'#bca9a1',marker:'#eac481'};
 const v13MapCityRoads=v13City.roads;const v13VillageFootprints=blocks.filter(([a,b,w,d])=>b<150&&w>=1.5&&d>=1.5&&w*d<135).map(([x,z,w,d])=>({x,z,w:2*w,d:2*d}));
@@ -623,20 +623,28 @@ function v13PaintMap(){
  k.fillStyle='#cde9ea';k.font='600 12px system-ui';k.textAlign='center';k.fillText('N ↑',W-45,103);
  k.strokeStyle='#e1d9c6';k.lineWidth=2;let bar=50*scale;k.beginPath();k.moveTo(W-26-bar,H-78);k.lineTo(W-26,H-78);k.stroke();k.fillStyle='#e1d9c6';k.font='11px system-ui';k.fillText('50 m',W-26-bar/2,H-84);
 }
-const v22AtlasSource={x:-302,z:-222,w:604,h:798,density:2.2};
+// Survey context is paint only: no change to boundsPath, physics, world coordinates or stops.
+const v22AtlasSource={x:-338,z:-738,w:676,h:1314,density:1.7};
+function v24MainlandOutline(){
+ const nearest=(a,b)=>boundsPath.reduce((best,[x,z],i)=>Math.hypot(x-a,z-b)<best[0]?[Math.hypot(x-a,z-b),i]:best,[Infinity,0])[1];
+ const a=nearest(-228,-132),b=nearest(219,-106);
+ if(a>=b)return boundsPath;
+ const sweep=trace([boundsPath[a],[-255,-145],[-302,-158],[-342,-192],[-363,-288],[-389,-459],[-388,-650],[-374,-822],[-156,-938],[204,-951],[388,-807],[389,-588],[377,-420],[359,-294],[335,-198],[291,-145],[251,-118],boundsPath[b]],false,164);
+ return [...boundsPath.slice(0,a+1),...sweep.slice(1,-1),...boundsPath.slice(b)];
+}
 let v22AtlasCache=null;
 function v22AtlasBase(){
  if(v22AtlasCache)return v22AtlasCache;
  const {x:X,z:Z,w:W,h:H,density:D}=v22AtlasSource, c=document.createElement('canvas');c.width=Math.round(W*D);c.height=Math.round(H*D);
- const k=c.getContext('2d'), pr=(x,z)=>[x,z], world=()=>k.setTransform(c.width/W,0,0,c.height/H,-X*c.width/W,-Z*c.height/H);
+ let k=c.getContext('2d',{willReadFrequently:true});const pr=(x,z)=>[x,z],world=()=>k.setTransform(c.width/W,0,0,c.height/H,-X*c.width/W,-Z*c.height/H);
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t;
  const rnd=(x,z)=>{let h=Math.imul(x,73856093)^Math.imul(z,19349663);h=Math.imul(h^(h>>>16),2246822519);return (h>>>0)/4294967295};
  const noise=(x,z)=>{let a=Math.floor(x),b=Math.floor(z),t=x-a,u=z-b;t=t*t*(3-2*t);u=u*u*(3-2*u);return mix(mix(rnd(a,b),rnd(a+1,b),t),mix(rnd(a,b+1),rnd(a+1,b+1),t),u)};
  const fillPath=(path)=>{v13MapPath(k,path,pr);k.closePath()};
  function stroke(path,w,color,closed=false){v13MapPath(k,path,pr);if(closed)k.closePath();k.lineWidth=w;k.strokeStyle=color;k.stroke()}
- const landLayers=[{path:boundsPath,city:false},{path:shore16,city:true}];
+ const mainland=v24MainlandOutline(),landLayers=[{path:mainland,city:false},{path:shore16,city:true}];
  world();k.lineJoin=k.lineCap='round';
- let sea=k.createLinearGradient(X,Z,X+W,Z+H);sea.addColorStop(0,'#103344');sea.addColorStop(.31,'#1c5767');sea.addColorStop(.65,'#12506a');sea.addColorStop(1,'#0a2a41');k.fillStyle=sea;k.fillRect(X,Z,W,H);
+ let sea=k.createLinearGradient(-302,-222,302,576);sea.addColorStop(0,'#103344');sea.addColorStop(.31,'#1c5767');sea.addColorStop(.65,'#12506a');sea.addColorStop(1,'#0a2a41');k.fillStyle=sea;k.fillRect(X,Z,W,H);
  // Subtle tidal striation, then shallow water and sand against the true island outlines.
  for(let i=0;i<1700;i++){let x=X+rnd(i,108)*W,z=Z+rnd(i,109)*H;k.strokeStyle=i%3?'#a4dfd509':'#071d290b';k.lineWidth=.35+rnd(i,7);k.beginPath();k.moveTo(x,z);k.lineTo(x+5+rnd(i,9)*19,z+1+rnd(i,10)*5);k.stroke()}
  for(const {path} of landLayers){
@@ -644,8 +652,17 @@ function v22AtlasBase(){
   stroke(path,5.5,'#b4ae8c9f',true);stroke(path,2.7,'#dfc49de8',true);
  }
  // Offline relief texture. Height samples use the engine terrain, while noise only styles the surface.
- const tex=document.createElement('canvas'), N=575,M=760;tex.width=N;tex.height=M;const tc=tex.getContext('2d'),sample=tc.createImageData(N,M), heights=new Float32Array(N*M);
- for(let j=0;j<M;j++)for(let i=0;i<N;i++){const x=X+i*W/(N-1),z=Z+j*H/(M-1);if(x< -60&&z<126)heights[j*N+i]=Math.max(0,ridgeHeight(x,z)||0)}
+ const tex=document.createElement('canvas'), N=505,M=840;tex.width=N;tex.height=M;const tc=tex.getContext('2d'),sample=tc.createImageData(N,M), heights=new Float32Array(N*M);
+ const g=(x,z,a,b,rx,rz)=>Math.exp(-(((x-a)/rx)**2+((z-b)/rz)**2));
+ const edge=(x,z)=>{const d=clamp((-z-176-9*(1+Math.sin(x*.045+z*.019)))/(76+16*Math.cos(x*.036)),0,1);return d*d*(3-2*d)};
+ for(let j=0;j<M;j++){
+  const z=Z+j*H/(M-1);
+  for(let i=0;i<N;i++){const x=X+i*W/(N-1),real=x< -60&&z<126?Math.max(0,ridgeHeight(x,z)||0):0;
+   const west=z< -176?edge(x,z):0;if(!west){heights[j*N+i]=real;continue;}
+   const ridges=west*(g(x,z,-206,-255,106,124)*63+g(x,z,-285,-365,94,175)*46+g(x,z,222,-480,165,149)*29+g(x,z,-68,-564,145,131)*28);
+   heights[j*N+i]=real+ridges*(.64+.36*noise((x+z*.28)*.067,z*.044));
+  }
+ }
  for(let j=0;j<M;j++)for(let i=0;i<N;i++){
   const at=j*N+i,x=X+i*W/(N-1),z=Z+j*H/(M-1),e=heights[at];
   const dx=heights[j*N+Math.min(N-1,i+1)]-heights[j*N+Math.max(0,i-1)],dz=heights[Math.min(M-1,j+1)*N+i]-heights[Math.max(0,j-1)*N+i];
@@ -653,13 +670,54 @@ function v22AtlasBase(){
   const fine=(rnd(i,j)-.5)*12,meadow=noise(x*.033,z*.033),grain=(noise(x*.44,z*.44)-.5)*24,
    strata=(noise((x+z*.32)*.35,z*.18)-.5)*29,treeCover=clamp((noise(x*.023+21,z*.023-11)-.44)*2.6,0,1),
    rockMix=clamp(e/78+slope*.28+strata*.006,0,.95),urban=clamp((z-159)/22,0,1);
-  const low=[110,119,74], green=[61,80,48],rock=[154,149,133], city=[108,114,101];
+  const west=z< -176?edge(x,z):0;
+  const low=[110-6*west,119+8*west,74-6*west],green=[61-8*west,80+3*west,48-7*west],rock=[154,149,133],city=[108,114,101];
   const seam=clamp((slope-.5)*.9,0,.75)*strata;
   for(let q=0;q<3;q++)sample.data[at*4+q]=clamp(mix(mix(mix(low[q],green[q],treeCover),rock[q],rockMix),city[q],urban)+look*85+(meadow-.5)*32+fine+grain+seam,0,255);
   sample.data[at*4+3]=255;
  }
  tc.putImageData(sample,0,0);
  for(const {path} of landLayers){k.save();fillPath(path);k.clip();k.drawImage(tex,X,Z,W,H);k.restore();stroke(path,.9,'#e1d3ad79',true)}
+ // Paint survey details on an unclipped tile. Composite just once under the two geographic masks.
+ const survey=document.createElement('canvas'),surveyH=-129-Z;
+ survey.width=Math.ceil(W*1.37);survey.height=Math.ceil(surveyH*1.37);
+ const base=k;k=survey.getContext('2d',{willReadFrequently:true});
+ k.setTransform(survey.width/W,0,0,survey.height/surveyH,-X*survey.width/W,-Z*survey.height/surveyH);
+ k.lineJoin=k.lineCap='round';
+ const riverControls=[[322,-186],[254,-224],[194,-249],[133,-255],[88,-277],[60,-309],[31,-319],[2,-304],[-40,-275],[-91,-269],[-130,-289],[-150,-325],[-174,-358],[-212,-367],[-256,-347],[-305,-362],[-365,-427]];
+ const river=trace(riverControls,false,125);
+ const fork=trace([[220,-585],[192,-544],[163,-501],[127,-484],[98,-446],[99,-420],[124,-386],[126,-346],[109,-302],[88,-277]],false,62);
+ const riverDist=(x,z,path)=>{let d=Infinity;for(let i=0;i<path.length;i+=3){const p=path[i],dx=x-p[0],dz=z-p[1];d=Math.min(d,dx*dx+dz*dz)}return Math.sqrt(d)};
+ function landPlot(points,color){k.beginPath();points.forEach(([a,b],i)=>i?k.lineTo(a,b):k.moveTo(a,b));k.closePath();k.fillStyle=color;k.fill()}
+ // Local field blocks follow gently warped terraces; darker seams read as hedgerows, not roads.
+ const paint=['#9a9a60','#817d48','#7c8c4a','#a49864','#a99f69','#6d874e','#8e8a58','#7f714c','#a78a55'];
+ let fieldNo=0;
+ for(let z=-715;z<-168;z+=24)for(let x=-308;x<=320;x+=25){
+  const seed=fieldNo++,nz=z+Math.sin(x*.025+z*.012)*11+(.5-rnd(seed,174))*4,nx=x+Math.cos(z*.018)*4;
+  const feather=clamp((-nz-157+15*Math.sin(nx*.064+z*.035))/58,0,1);
+  if(nz>=-150||rnd(seed,318)>(.20+.80*feather)||riverDist(nx,nz,river)<15.5||riverDist(nx,nz,fork)<12)continue;
+  if(nx< -107&&nz> -415&&rnd(seed,175)<.91||noise(nx*.018+3,nz*.018)>.65&&rnd(seed,177)<.91)continue;
+  const w=8+rnd(seed,176)*5.2,h=8+rnd(seed,179)*5.4,sh=3.4*Math.sin(nz*.034+nx*.021),dy=3.9*(rnd(seed,188)-.5);
+  const pts=[[nx-w+sh,nz-h-dy],[nx+w+sh,nz-h+dy],[nx+w-sh,nz+h+dy],[nx-w-sh,nz+h-dy]];
+  k.globalAlpha=.28+.72*feather;landPlot(pts,paint[seed%paint.length]);
+  for(let i=1;i<16;i++){const t=i/16;k.strokeStyle=i%2?'#e2d2976d':'#3340214e';k.lineWidth=.31;k.beginPath();k.moveTo(mix(pts[0][0],pts[3][0],t)+.5,mix(pts[0][1],pts[3][1],t));k.lineTo(mix(pts[1][0],pts[2][0],t)-.5,mix(pts[1][1],pts[2][1],t));k.stroke()}
+  k.beginPath();pts.forEach(([a,b],i)=>i?k.lineTo(a,b):k.moveTo(a,b));k.closePath();k.lineWidth=.42;k.strokeStyle='#cab68479';k.stroke();k.globalAlpha=1;
+ }
+ // A river cut with wet banks and shallows. It exits the survey crop naturally away from Akola.
+ for(const [path,s] of [[river,1],[fork,.67]]){
+  for(const [w,col] of [[18,'#253e2e55'],[14,'#3d614a96'],[10.8,'#b2a77e'],[8.9,'#7f9d8c'],[7.7,'#448897'],[5.3,'#2b677f'],[2.45,'#285c72']])stroke(path,w*s,col);
+ }
+ for(let i=0;i<2450;i++){
+  const x=-325+rnd(i,241)*650,z=-731+rnd(i,245)*572;
+  const chance=noise(x*.031+36,z*.030),g=riverDist(x,z,river),f=riverDist(x,z,fork);
+  if(g<4.9||f<3.8||(g>16&&f>12&&chance<.56)||g>35&&f>23&&rnd(i,249)>.80)continue;
+  const r=1+rnd(i,251)*2.35,crowns=['#243b2b','#344830','#455a38','#637447','#6b814f'];
+  k.fillStyle='#1429254d';k.beginPath();k.ellipse(x+r*.44,z+r*.39,r*1.11,r*.8,.36,0,PI*2);k.fill();
+  for(let j=0;j<3;j++){let q=j*2.4+i*.8;k.fillStyle=crowns[(i+j)%crowns.length];k.beginPath();k.arc(x+Math.cos(q)*r*.36,z+Math.sin(q)*r*.37,r*(.62+.15*rnd(i,j)),0,PI*2);k.fill()}
+ }
+ k=base;k.save();fillPath(mainland);k.clip();
+ const outside=new Path2D();outside.rect(X,Z,W,H);boundsPath.forEach(([x,z],i)=>i?outside.lineTo(x,z):outside.moveTo(x,z));outside.closePath();
+ k.clip(outside,'evenodd');k.drawImage(survey,X,Z,W,surveyH);k.restore();
  function rect(x,z,w,h,color){k.fillStyle=color;k.fillRect(x-w/2,z-h/2,w,h)}
  // Fields are the real crop plots. Draw furrows a meter apart at this map scale.
  for(let i=0;i<fields.length;i++){
@@ -771,7 +829,7 @@ atlas.onpointerup=e=>{let moved=v13MapDrag?.moved;v13MapDrag=null;atlas.style.cu
 atlas.onpointercancel=()=>v13MapDrag=null;atlas.onclick=null;atlas.onwheel=e=>{if(mapOpen){e.preventDefault();v13MapZoomAt(e.deltaY<0?1.17:1/1.17,e.clientX,e.clientY)}};
 window.addEventListener('resize',()=>{if(mapOpen)v13PaintMap()});
 window.addEventListener('keydown',e=>{if(mapOpen&&['Escape','KeyM','KeyL'].includes(e.code)&&(e.code==='Escape'||!e.target.closest?.('input,textarea,[contenteditable]'))){e.preventDefault();e.stopImmediatePropagation();toggleMap()}},true);
-radarDraw=function(){let k=rk,W=240,H=240,sc=3.4;k.clearRect(0,0,W,H);k.save();k.beginPath();k.arc(120,120,117,0,PI*2);k.clip();k.fillStyle='#153a49';k.fillRect(0,0,W,H);let px=flight?camera.position.x:x,pz=flight?camera.position.z:z;const project=(a,b)=>[120+(a-px)*sc,120+(b-pz)*sc];if(v22AtlasCache)v22DrawAtlasBase(k,project);else v13MapFeatures(k,project,sc,false,true);v13MapLive(k,project,sc,true);
+radarDraw=function(){let k=rk,W=240,H=240,sc=3.4;k.clearRect(0,0,W,H);k.save();k.beginPath();k.arc(120,120,117,0,PI*2);k.clip();k.fillStyle='#153a49';k.fillRect(0,0,W,H);let px=flight?camera.position.x:x,pz=flight?camera.position.z:z;const project=(a,b)=>[120+(a-px)*sc,120+(b-pz)*sc];v13MapFeatures(k,project,sc,false,true);v13MapLive(k,project,sc,true);
  for(let o of v13MapPoi()){let p=project(o.a,o.b);if(p[0]<0||p[0]>240||p[1]<0||p[1]>240)continue;k.beginPath();k.arc(...p,3,0,2*PI);k.fillStyle='#ffd17c';k.fill()}
  if(v13Waypoint){let dx=v13Waypoint.x-px,dz=v13Waypoint.z-pz,d=Math.hypot(dx,dz);if(d<5)v13Waypoint=null;else if(d*sc>94){let p=[120+dx/d*93,120+dz/d*93];k.fillStyle='#ff8294';k.beginPath();k.arc(...p,5,0,2*PI);k.fill()}else v13MapWay(k,project);}
  v13Arrow(k,[120,120],yaw,12);k.fillStyle='#f6f5e6';k.font='bold 13px system-ui';k.textAlign='center';k.fillText('N',120,15);k.restore();

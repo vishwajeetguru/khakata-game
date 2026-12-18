@@ -152,13 +152,28 @@ v7Clock.onclick=v7NextTime;
 let lastRoster=-10;let rainActors=new Map(),v7UmbrellaColors=[0x602938,0x24595e,0x354862,0xd49a35,0x424140];
 function v7Umbrella(i){let root=group(street);cyl(root,v7UmbrellaColors[i%5],0,2.03,0,.08,.58,.24,12);rod3(root,0x454746,.11,1.12,0,.11,2.04,0,.013);root.visible=false;return root}
 function v7RainRoster(){const list=[...folk.filter(p=>p!==anjali&&!p.mintReplacement&&!p.tea&&!p.cartVendor),...mintPeople.filter(p=>p.route)];for(let [i,p] of list.entries()){if(p.v8Fallen)continue;let v=p.root.position;if(Math.hypot(v.x-x,v.z-z)>48&&!flight)continue;if(rainActors.has(p))continue;let s={i,p,path:null,n:0,hidden:false,umbrella:null,home:[v.x,v.z]};if(i%3===0){let h=homes.reduce((a,b)=>Math.hypot(b.point[0]-v.x,b.point[1]-v.z)<Math.hypot(a.point[0]-v.x,a.point[1]-v.z)?b:a,homes[0]);if(h&&Math.hypot(h.point[0]-v.x,h.point[1]-v.z)<28)s.path=navPath([v.x,v.z],h.point);if(!s.path?.length)s.path=null}if(!s.path)s.umbrella=v7Umbrella(i);rainActors.set(p,s)}}
+// Rain particles appear immediately; roads only start collecting water after sustained rain.
+function kh24AdvanceWetness(wet,age,rain,dt){
+ const time=Math.max(0,dt),delay=3.5;
+ if(!rain)return Math.max(0,wet-time/55);
+ const wetTime=Math.max(0,age+time-delay)-Math.max(0,age-delay);
+ return Math.min(1,wet+wetTime/12);
+}
+function kh24SetRoadWetness(level){
+ if(wetLevel===0&&level>0)dirty=true;
+ wetLevel=level;atmosphere.rainRoad.value=level;
+ const road=$('roadBtn'),label=(level>.5?'Wet':level>0?'Damp':'Dry')+' road · P';
+ if(road.textContent!==label)road.textContent=label;
+}
+function kh24ManualRoad(){kh24RoadOverride=wetLevel>.5?0:1;kh24SetRoadWetness(kh24RoadOverride);dirty=true;}
 function v7Weather(dt){
  if(autoClock){gameMinutes=(gameMinutes+dt)%1440;let p=v7Period(gameMinutes);if(p!==hour)setClock(p)}v7TimeLabel();
  if(autoWeather){weatherLeft-=dt;if(weatherLeft<=0){toggleRain();weatherLeft=raining?37:100}}
- if(raining&&!wasRain){wetLevel=Math.max(.08,wetLevel);v7RainRoster()}if(raining&&life-lastRoster>2){lastRoster=life;v7RainRoster()}
+ if(raining&&!wasRain){v7RainRoster()}if(raining&&life-lastRoster>2){lastRoster=life;v7RainRoster()}
  if(!raining&&wasRain){for(let [p,s] of rainActors){p.khShelter=false;p.khRainHidden=false;if(s.umbrella)street.remove(s.umbrella);if(p.route){p.root.visible=true;p.route.path=null}}rainActors.clear()}
  wasRain=raining;
- wetLevel=raining?Math.min(1,wetLevel+dt*.20):Math.max(0,wetLevel-dt/55);atmosphere.rainRoad.value=wetLevel;
+ kh24SetRoadWetness(kh24RoadOverride??kh24AdvanceWetness(wetLevel,kh24RainAge,raining,dt));
+ if(raining)kh24RainAge+=Math.max(0,dt);
  for(let [p,s] of rainActors){if(p.v8Fallen){if(s.umbrella)s.umbrella.visible=false;continue}let v=p.root.position;if(s.path){p.khShelter=true;let dest=s.path[s.n];if(!dest){s.hidden=true;p.khRainHidden=true;p.root.visible=false;if(p.head)p.head.userData.mask.visible=false;continue}let dx=dest[0]-v.x,dz=dest[1]-v.z,d=Math.hypot(dx,dz);if(d<.13){s.n++;continue}let k=Math.min(d,dt*2.65);v.x+=dx/d*k;v.z+=dz/d*k;if(p.route)v.y=ridgeHeight(v.x,v.z);p.root.rotation.y=Math.atan2(dx,dz)}else if(s.umbrella){s.umbrella.position.set(v.x+.11,ridgeHeight(v.x,v.z),v.z);s.umbrella.visible=Math.hypot(v.x-x,v.z-z)<45||flight}}
 }
 for(let shop of marketUpdate.shops.filter(s=>s.label.includes('पान'))){person(shop.x-Math.sin(shop.a)*.12,shop.z-Math.cos(shop.a)*.12,shop.a,null,null,'पानवाला',true);let p=folk.at(-1);p.cartVendor=true;p.angle=shop.a;p.root.rotation.y=shop.a}
@@ -168,9 +183,9 @@ function v7Open(){if(settings.open)return;keys={};$('v7Quality').value=mode;$('v
 function v7Close(){settings.close();keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
 $('khGear').onclick=v7Open;$('khClose').onclick=v7Close;settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
 settings.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{settings.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));settings.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab)});
-$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>v7Sensitivity=+e.target.value;$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>kh20Quality(+e.target.value);$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=()=>{wetLevel=wetLevel>.5?0:1;atmosphere.rainRoad.value=wetLevel;dirty=true};$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
+$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>v7Sensitivity=+e.target.value;$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>kh20Quality(+e.target.value);$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=kh24ManualRoad;$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
 document.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(settings.open)v7Close();else if(mapOpen)toggleMap();else v7Open();}return}if(settings.open){if(settings.kh22Key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}if(e.target.tagName!=='SELECT'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON')e.preventDefault();e.stopPropagation();return}if(e.target?.closest?.('input,textarea,[contenteditable]'))return;if(e.code==='KeyN'&&!e.repeat){e.stopImmediatePropagation();v7NextTime()}if(e.code==='KeyY'&&!e.repeat){weatherLeft=raining?100:37}},true);
-const oldRoad=$('roadBtn').onclick;$('roadBtn').onclick=()=>{wetLevel=wetLevel>.5?0:1;oldRoad();atmosphere.rainRoad.value=wetLevel};
+$('roadBtn').onclick=kh24ManualRoad;
 v7TimeLabel();
 window.v7Test={state(){return {time:gameMinutes,rain:raining,wet:wetLevel,umbrellas:[...rainActors.values()].filter(s=>s.umbrella).length,shelter:[...rainActors.values()].filter(s=>s.path).length,hidden:[...rainActors.values()].filter(s=>s.hidden).length,boarded:v7Boarded,alighted:v7Alighted,busDoor:v7Door,bus:[busLife.u,busLife.v],truck:[v7Truck.u,v7Truck.v],autos:parkedAutoFleet.map(o=>({p:[o.f.u,o.f.v],active:o.f.active,manual:o.f.manual,solids:o.f.solids.length,heading:o.f.heading,connector:o.f.connector?.length})),scooters:rides.filter(b=>b.scoot).length,cycles:rides.filter(b=>b.cycle).length,panVendors:marketUpdate.shops.filter(s=>s.label.includes('पान')).length,parkedLean:rides.filter(b=>b.stand&&b!==mounted).map(b=>b.model.rotation.z),settings:settings.open,player:window.vehicleViewDebug()}},auto(i,passenger){if(controlled)land();let o=parkedAutoFleet[i];x=o.f.u;z=o.f.v;driveLife(o.f,passenger?'Auto Passenger':'Auto Driver',o.model,o.f.solids,1.65,6,passenger);return !!controlled},step(s,drive=false){for(let k=0;k<s*10;k++){life+=.1;if(drive)keys.KeyW=true;v7Weather(.1);busLife.testStep(.1);v7Traffic(.1);if(controlled)controlled.update(.1);playerCamera(.1)}keys={}},rain(v){if(raining!==v)toggleRain()},clock(v){gameMinutes=v;v7Weather(0)},busStop(){busLife.wait=12;busLife.speed=0;},exit(){if(controlled)land()},menu:v7Open};
 

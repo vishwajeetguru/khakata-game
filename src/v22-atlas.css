@@ -17,3 +17,6 @@
 #atlasWrap.v13MapWrap #v13MapClose{width:34px;height:34px;padding:6px;justify-self:end;display:grid;place-items:center}
 #v13MapClose svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 @media(max-width:600px){#atlasWrap.v13MapWrap .v13MapTop{gap:5px;grid-template-columns:minmax(36px,1fr) auto minmax(34px,1fr)}#atlasWrap.v13MapWrap .v13MapTop button{padding:6px 5px;font-size:9px}#atlasWrap.v13MapWrap .v13MapLegend small{display:none}#atlasWrap.v13MapWrap .v13MapCard{bottom:52px}}
+
+#atlasWrap.v13MapWrap .v24AtlasSurvey{color:#c8d8c8;white-space:nowrap;font-size:10px;border-left:1px solid #8aa9a56d;padding-left:9px}
+@media(max-width:620px){#atlasWrap.v13MapWrap .v24AtlasSurvey{font-size:8px;border-left:0;padding-left:0}}

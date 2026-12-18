@@ -2220,7 +2220,16 @@ function rod(p,m,a,b,r,n=6){
  const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),o=cyl(p,m,a[0]+d.x*.5,a[1]+d.y*.5,a[2]+d.z*.5,r,r,d.length(),n);
  o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o
 }
+// Keep the street-side runs and all poles. Bypass only the marked span
+// over the mounted statue in Shivaji Chowk (world position 0, -14).
+let kh24ChowkSpansOmitted=0;
 function span(p,m,a,b,sag,r,n=11){
+ if(p===scene){
+  const dx=b[0]-a[0],dz=b[2]-a[2],len=dx*dx+dz*dz;
+  const t=len?Math.max(0,Math.min(1,(-a[0]*dx+(-14-a[2])*dz)/len)):0;
+  const y=a[1]+(b[1]-a[1])*t-4*sag*t*(1-t);
+  if(t>.035&&t<.965&&y>4.15&&Math.hypot(a[0]+dx*t,a[2]+dz*t+14)<2.68){kh24ChowkSpansOmitted++;return;}
+ }
  const A=V(...a),B=V(...b),M=A.clone().lerp(B,.5);M.y-=2*sag;
  const geo=new T.TubeGeometry(new T.QuadraticBezierCurve3(A,M,B),n,r,5,false);
  p.add(new T.Mesh(geo,m))
@@ -2383,7 +2392,7 @@ for(let home of houseDoors){
  span(scene,cableMat,[q.x,q.y+q.h-1.17,q.z],[X,Y,Z],.52,.011,10);
  houseDrops++;
 }
-villagePower.poles=distribution.length;villagePower.spans=wireLinks.size;villagePower.houses=houseDrops;villagePower.positions=distribution.map(n=>[n.x,n.y,n.z]);villagePower.lamps=distribution.map(n=>({...n}));
+villagePower.poles=distribution.length;villagePower.spans=wireLinks.size;villagePower.houses=houseDrops;villagePower.chowkSpansOmitted=kh24ChowkSpansOmitted;villagePower.positions=distribution.map(n=>[n.x,n.y,n.z]);villagePower.lamps=distribution.map(n=>({...n}));
 
 }
 // Physical barriers only on real dead ends, never on a road junction.
@@ -5352,7 +5361,7 @@ const garbage=routeFollower(trafficRoutes.bus,4.1,4,Math.floor(trafficRoutes.bus
 // Original low-poly horse with animated legs.
 let hp=safeNear(112,-24,1.2),horse=group(street,hp[0],ridgeHeight(...hp),hp[1]),brown=0x87502d;ell(horse,brown,0,1.15,0,.48,.55,1.05);ell(horse,brown,0,1.56,.66,.28,.65,.35);ell(horse,brown,0,1.94,.94,.24,.28,.43);ell(horse,0x30231b,0,1.68,.42,.12,.55,.22);box(horse,0x493127,0,1.57,-.15,.55,.12,.55);let legs=[];for(let q of [-1,1])for(let v of [-.63,.63]){let l=group(horse,q*.26,1.05,v);cyl(l,brown,0,-.48,0,.085,.065,.95,9);box(l,0x29221d,0,-.96,.035,.16,.15,.23);legs.push(l)}rod3(horse,0x30231b,0,1.3,-.88,0,.55,-1.2,.09);let hf={u:hp[0],v:hp[1],heading:0,speed:0};action(()=>hf.u,()=>hf.v,3,'Horse riding · U',()=>driveLife(hf,'Horse riding',horse,[],2.15,7),'KeyU');lifePlace('Horse riding',hp[0]+2,hp[1]);
 // Rain particles and wind motion on existing orchard foliage.
-let raining=false;const rainCount=1000,rainArray=new Float32Array(rainCount*6),rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',new T.BufferAttribute(rainArray,3));const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xaec7df,transparent:true,opacity:.48,depthWrite:false}));rain.frustumCulled=false;rain.visible=false;street.add(rain);const drops=Array.from({length:rainCount},()=>[Math.random()*36-18,Math.random()*18,Math.random()*36-18]);const rainBtn=document.createElement('button');rainBtn.textContent='Rain OFF · Y';rainBtn.style.cssText='position:fixed;top:100px;right:12px;z-index:8';document.body.append(rainBtn);rainBtn.style.display='none';function toggleRain(){raining=!raining;rain.visible=raining;rainBtn.textContent='Rain '+(raining?'ON':'OFF')+' · Y';if(raining&&!atmosphere.rainRoad.value)$('roadBtn').click()};rainBtn.onclick=toggleRain;window.addEventListener('keydown',e=>{if(e.code==='KeyY'&&!e.repeat&&!mapOpen)toggleRain()});tick(dt=>{if(!raining)return;for(let i=0;i<rainCount;i++){let d=drops[i];d[1]-=dt*13;d[0]+=dt*1.7;if(d[1]<-2||d[0]>18){d[1]=16;d[0]=Math.random()*36-18}let j=i*6;rainArray.set([camera.position.x+d[0],camera.position.y+d[1],camera.position.z+d[2],camera.position.x+d[0]-.09,camera.position.y+d[1]+.55,camera.position.z+d[2]],j)}rainGeo.attributes.position.needsUpdate=true});
+let raining=false,kh24RainAge=0,kh24RoadOverride=null;const rainCount=1000,rainArray=new Float32Array(rainCount*6),rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',new T.BufferAttribute(rainArray,3));const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xaec7df,transparent:true,opacity:.48,depthWrite:false}));rain.frustumCulled=false;rain.visible=false;street.add(rain);const drops=Array.from({length:rainCount},()=>[Math.random()*36-18,Math.random()*18,Math.random()*36-18]);const rainBtn=document.createElement('button');rainBtn.textContent='Rain OFF · Y';rainBtn.style.cssText='position:fixed;top:100px;right:12px;z-index:8';document.body.append(rainBtn);rainBtn.style.display='none';function toggleRain(){raining=!raining;kh24RainAge=0;kh24RoadOverride=null;rain.visible=raining;rainBtn.textContent='Rain '+(raining?'ON':'OFF')+' · Y';};rainBtn.onclick=toggleRain;window.addEventListener('keydown',e=>{if(e.code==='KeyY'&&!e.repeat&&!mapOpen)toggleRain()});tick(dt=>{if(!raining)return;for(let i=0;i<rainCount;i++){let d=drops[i];d[1]-=dt*13;d[0]+=dt*1.7;if(d[1]<-2||d[0]>18){d[1]=16;d[0]=Math.random()*36-18}let j=i*6;rainArray.set([camera.position.x+d[0],camera.position.y+d[1],camera.position.z+d[2],camera.position.x+d[0]-.09,camera.position.y+d[1]+.55,camera.position.z+d[2]],j)}rainGeo.attributes.position.needsUpdate=true});
 // Wind shader applied to orchard foliage material, not trunks or static buildings.
 // Bird perches use the actual pole locations; birds periodically fly in loops.
 const birds=[];for(let i=0;i<28;i++){let p=villagePower.positions[(i*7)%villagePower.positions.length],g=group(street),w=[];ell(g,0x49433c,0,0,0,.105,.105,.21);ell(g,0x36332f,0,.075,.13,.075,.075,.08);for(let q of [-1,1]){let a=group(g,q*.07,0,0);ell(a,0x655c51,q*.16,0,0,.21,.035,.09);w.push(a)}birds.push({g,w,p,i})}tick(dt=>{for(let {g,w,p,i} of birds){let t=(life+i*2.7)%35,fly=t>16;let a=(t-16)*.42;g.position.set(p[0]+(fly?Math.sin(a)*8:0),p[1]+5.4+(fly?Math.sin((t-16)/19*PI)*6:0),p[2]+(fly?(1-Math.cos(a))*8:0));g.rotation.y=fly?a:0;w.forEach((q,j)=>q.rotation.z=(j?1:-1)*(fly?Math.sin(life*13+i)*.85:.85))}});
@@ -5622,13 +5631,28 @@ v7Clock.onclick=v7NextTime;
 let lastRoster=-10;let rainActors=new Map(),v7UmbrellaColors=[0x602938,0x24595e,0x354862,0xd49a35,0x424140];
 function v7Umbrella(i){let root=group(street);cyl(root,v7UmbrellaColors[i%5],0,2.03,0,.08,.58,.24,12);rod3(root,0x454746,.11,1.12,0,.11,2.04,0,.013);root.visible=false;return root}
 function v7RainRoster(){const list=[...folk.filter(p=>p!==anjali&&!p.mintReplacement&&!p.tea&&!p.cartVendor),...mintPeople.filter(p=>p.route)];for(let [i,p] of list.entries()){if(p.v8Fallen)continue;let v=p.root.position;if(Math.hypot(v.x-x,v.z-z)>48&&!flight)continue;if(rainActors.has(p))continue;let s={i,p,path:null,n:0,hidden:false,umbrella:null,home:[v.x,v.z]};if(i%3===0){let h=homes.reduce((a,b)=>Math.hypot(b.point[0]-v.x,b.point[1]-v.z)<Math.hypot(a.point[0]-v.x,a.point[1]-v.z)?b:a,homes[0]);if(h&&Math.hypot(h.point[0]-v.x,h.point[1]-v.z)<28)s.path=navPath([v.x,v.z],h.point);if(!s.path?.length)s.path=null}if(!s.path)s.umbrella=v7Umbrella(i);rainActors.set(p,s)}}
+// Rain particles appear immediately; roads only start collecting water after sustained rain.
+function kh24AdvanceWetness(wet,age,rain,dt){
+ const time=Math.max(0,dt),delay=3.5;
+ if(!rain)return Math.max(0,wet-time/55);
+ const wetTime=Math.max(0,age+time-delay)-Math.max(0,age-delay);
+ return Math.min(1,wet+wetTime/12);
+}
+function kh24SetRoadWetness(level){
+ if(wetLevel===0&&level>0)dirty=true;
+ wetLevel=level;atmosphere.rainRoad.value=level;
+ const road=$('roadBtn'),label=(level>.5?'Wet':level>0?'Damp':'Dry')+' road · P';
+ if(road.textContent!==label)road.textContent=label;
+}
+function kh24ManualRoad(){kh24RoadOverride=wetLevel>.5?0:1;kh24SetRoadWetness(kh24RoadOverride);dirty=true;}
 function v7Weather(dt){
  if(autoClock){gameMinutes=(gameMinutes+dt)%1440;let p=v7Period(gameMinutes);if(p!==hour)setClock(p)}v7TimeLabel();
  if(autoWeather){weatherLeft-=dt;if(weatherLeft<=0){toggleRain();weatherLeft=raining?37:100}}
- if(raining&&!wasRain){wetLevel=Math.max(.08,wetLevel);v7RainRoster()}if(raining&&life-lastRoster>2){lastRoster=life;v7RainRoster()}
+ if(raining&&!wasRain){v7RainRoster()}if(raining&&life-lastRoster>2){lastRoster=life;v7RainRoster()}
  if(!raining&&wasRain){for(let [p,s] of rainActors){p.khShelter=false;p.khRainHidden=false;if(s.umbrella)street.remove(s.umbrella);if(p.route){p.root.visible=true;p.route.path=null}}rainActors.clear()}
  wasRain=raining;
- wetLevel=raining?Math.min(1,wetLevel+dt*.20):Math.max(0,wetLevel-dt/55);atmosphere.rainRoad.value=wetLevel;
+ kh24SetRoadWetness(kh24RoadOverride??kh24AdvanceWetness(wetLevel,kh24RainAge,raining,dt));
+ if(raining)kh24RainAge+=Math.max(0,dt);
  for(let [p,s] of rainActors){if(p.v8Fallen){if(s.umbrella)s.umbrella.visible=false;continue}let v=p.root.position;if(s.path){p.khShelter=true;let dest=s.path[s.n];if(!dest){s.hidden=true;p.khRainHidden=true;p.root.visible=false;if(p.head)p.head.userData.mask.visible=false;continue}let dx=dest[0]-v.x,dz=dest[1]-v.z,d=Math.hypot(dx,dz);if(d<.13){s.n++;continue}let k=Math.min(d,dt*2.65);v.x+=dx/d*k;v.z+=dz/d*k;if(p.route)v.y=ridgeHeight(v.x,v.z);p.root.rotation.y=Math.atan2(dx,dz)}else if(s.umbrella){s.umbrella.position.set(v.x+.11,ridgeHeight(v.x,v.z),v.z);s.umbrella.visible=Math.hypot(v.x-x,v.z-z)<45||flight}}
 }
 for(let shop of marketUpdate.shops.filter(s=>s.label.includes('पान'))){person(shop.x-Math.sin(shop.a)*.12,shop.z-Math.cos(shop.a)*.12,shop.a,null,null,'पानवाला',true);let p=folk.at(-1);p.cartVendor=true;p.angle=shop.a;p.root.rotation.y=shop.a}
@@ -5638,9 +5662,9 @@ function v7Open(){if(settings.open)return;keys={};$('v7Quality').value=mode;$('v
 function v7Close(){settings.close();keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
 $('khGear').onclick=v7Open;$('khClose').onclick=v7Close;settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
 settings.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{settings.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));settings.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab)});
-$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>v7Sensitivity=+e.target.value;$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>kh20Quality(+e.target.value);$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=()=>{wetLevel=wetLevel>.5?0:1;atmosphere.rainRoad.value=wetLevel;dirty=true};$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
+$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>v7Sensitivity=+e.target.value;$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>kh20Quality(+e.target.value);$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=kh24ManualRoad;$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
 document.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(settings.open)v7Close();else if(mapOpen)toggleMap();else v7Open();}return}if(settings.open){if(settings.kh22Key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}if(e.target.tagName!=='SELECT'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON')e.preventDefault();e.stopPropagation();return}if(e.target?.closest?.('input,textarea,[contenteditable]'))return;if(e.code==='KeyN'&&!e.repeat){e.stopImmediatePropagation();v7NextTime()}if(e.code==='KeyY'&&!e.repeat){weatherLeft=raining?100:37}},true);
-const oldRoad=$('roadBtn').onclick;$('roadBtn').onclick=()=>{wetLevel=wetLevel>.5?0:1;oldRoad();atmosphere.rainRoad.value=wetLevel};
+$('roadBtn').onclick=kh24ManualRoad;
 v7TimeLabel();
 window.v7Test={state(){return {time:gameMinutes,rain:raining,wet:wetLevel,umbrellas:[...rainActors.values()].filter(s=>s.umbrella).length,shelter:[...rainActors.values()].filter(s=>s.path).length,hidden:[...rainActors.values()].filter(s=>s.hidden).length,boarded:v7Boarded,alighted:v7Alighted,busDoor:v7Door,bus:[busLife.u,busLife.v],truck:[v7Truck.u,v7Truck.v],autos:parkedAutoFleet.map(o=>({p:[o.f.u,o.f.v],active:o.f.active,manual:o.f.manual,solids:o.f.solids.length,heading:o.f.heading,connector:o.f.connector?.length})),scooters:rides.filter(b=>b.scoot).length,cycles:rides.filter(b=>b.cycle).length,panVendors:marketUpdate.shops.filter(s=>s.label.includes('पान')).length,parkedLean:rides.filter(b=>b.stand&&b!==mounted).map(b=>b.model.rotation.z),settings:settings.open,player:window.vehicleViewDebug()}},auto(i,passenger){if(controlled)land();let o=parkedAutoFleet[i];x=o.f.u;z=o.f.v;driveLife(o.f,passenger?'Auto Passenger':'Auto Driver',o.model,o.f.solids,1.65,6,passenger);return !!controlled},step(s,drive=false){for(let k=0;k<s*10;k++){life+=.1;if(drive)keys.KeyW=true;v7Weather(.1);busLife.testStep(.1);v7Traffic(.1);if(controlled)controlled.update(.1);playerCamera(.1)}keys={}},rain(v){if(raining!==v)toggleRain()},clock(v){gameMinutes=v;v7Weather(0)},busStop(){busLife.wait=12;busLife.speed=0;},exit(){if(controlled)land()},menu:v7Open};
 
@@ -11399,7 +11423,7 @@ let v13MapCenter={x:-8,z:104},v13MapZoom=1,v13MapSelected=null,v13Waypoint=null,
 const v13MapWrap=$('atlasWrap');v13MapWrap.classList.add('v13MapWrap');v13MapWrap.querySelector('aside').hidden=true;v13MapWrap.querySelector('footer').hidden=true;focusPin.hidden=true;
 const v13MapTop=document.createElement('div');v13MapTop.className='v13MapTop';v13MapTop.innerHTML='<div><h2>MAP</h2></div><div class="v13MapModes"><button data-map="all" class="active">All</button><button data-map="shops">Shops</button><button data-map="activities">Activities</button><button data-map="travel">Fast Travel</button></div><button id="v13MapClose" type="button" aria-label="Close map" title="Close map (Esc or M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';v13MapWrap.append(v13MapTop);
 const v13MapTools=document.createElement('div');v13MapTools.className='v13MapTools';v13MapTools.innerHTML='<button id="v13MapPlus" title="Zoom in">+</button><button id="v13MapMinus" title="Zoom out">−</button><button id="v13MapHere" title="Center on player">◎</button><button id="v13MapFit" title="Fit full world">⛶</button>';v13MapWrap.append(v13MapTools);
-const v13Legend=document.createElement('div');v13Legend.className='v13MapLegend';v13Legend.innerHTML='<span><b style="color:#5ad4ff">▲</b> Player</span><span><b style="color:#f5c56d">●</b> Places</span><span><b style="color:#60dfae">●</b> Live traffic</span><span><b style="color:#d8ba86">━</b> Roads</span><span><b style="color:#cba5e3">━</b> Railway</span><span><b style="color:#ff8694">◆</b> Waypoint</span><small>Drag to pan · scroll to zoom · pick a place</small>';v13MapWrap.append(v13Legend);
+const v13Legend=document.createElement('div');v13Legend.className='v13MapLegend';v13Legend.innerHTML='<span><b style="color:#5ad4ff">▲</b> Player</span><span><b style="color:#f5c56d">●</b> Places</span><span><b style="color:#60dfae">●</b> Live traffic</span><span><b style="color:#d8ba86">━</b> Roads</span><span><b style="color:#cba5e3">━</b> Railway</span><span><b style="color:#ff8694">◆</b> Waypoint</span><small>Drag to pan · scroll to zoom · pick a place</small><span class="v24AtlasSurvey" title="Landscape outside the village is reference artwork only">Survey terrain is non-playable</span>';v13MapWrap.append(v13Legend);
 const v13MapCard=document.createElement('div');v13MapCard.className='v13MapCard';v13MapCard.hidden=true;v13MapCard.innerHTML='<div class="v13CardTop"><span id="v13MapPlace"></span><button id="v13MapDismiss">×</button></div><p id="v13MapDistance"></p><div><button id="v13SetPoint">Set waypoint</button><button id="v13FastTravel">Visit place</button></div>';v13MapWrap.append(v13MapCard);
 const v13MapTheme={water:'#153a49',land:'#77845c',city:'#8b9482',road:'#d1c3a3',roadBorder:'#434c44',dirt:'#a5916c',field:'#738254',building:'#8f9290',rail:'#bca9a1',marker:'#eac481'};
 const v13MapCityRoads=v13City.roads;const v13VillageFootprints=blocks.filter(([a,b,w,d])=>b<150&&w>=1.5&&d>=1.5&&w*d<135).map(([x,z,w,d])=>({x,z,w:2*w,d:2*d}));
@@ -11450,20 +11474,28 @@ function v13PaintMap(){
  k.fillStyle='#cde9ea';k.font='600 12px system-ui';k.textAlign='center';k.fillText('N ↑',W-45,103);
  k.strokeStyle='#e1d9c6';k.lineWidth=2;let bar=50*scale;k.beginPath();k.moveTo(W-26-bar,H-78);k.lineTo(W-26,H-78);k.stroke();k.fillStyle='#e1d9c6';k.font='11px system-ui';k.fillText('50 m',W-26-bar/2,H-84);
 }
-const v22AtlasSource={x:-302,z:-222,w:604,h:798,density:2.2};
+// Survey context is paint only: no change to boundsPath, physics, world coordinates or stops.
+const v22AtlasSource={x:-338,z:-738,w:676,h:1314,density:1.7};
+function v24MainlandOutline(){
+ const nearest=(a,b)=>boundsPath.reduce((best,[x,z],i)=>Math.hypot(x-a,z-b)<best[0]?[Math.hypot(x-a,z-b),i]:best,[Infinity,0])[1];
+ const a=nearest(-228,-132),b=nearest(219,-106);
+ if(a>=b)return boundsPath;
+ const sweep=trace([boundsPath[a],[-255,-145],[-302,-158],[-342,-192],[-363,-288],[-389,-459],[-388,-650],[-374,-822],[-156,-938],[204,-951],[388,-807],[389,-588],[377,-420],[359,-294],[335,-198],[291,-145],[251,-118],boundsPath[b]],false,164);
+ return [...boundsPath.slice(0,a+1),...sweep.slice(1,-1),...boundsPath.slice(b)];
+}
 let v22AtlasCache=null;
 function v22AtlasBase(){
  if(v22AtlasCache)return v22AtlasCache;
  const {x:X,z:Z,w:W,h:H,density:D}=v22AtlasSource, c=document.createElement('canvas');c.width=Math.round(W*D);c.height=Math.round(H*D);
- const k=c.getContext('2d'), pr=(x,z)=>[x,z], world=()=>k.setTransform(c.width/W,0,0,c.height/H,-X*c.width/W,-Z*c.height/H);
+ let k=c.getContext('2d',{willReadFrequently:true});const pr=(x,z)=>[x,z],world=()=>k.setTransform(c.width/W,0,0,c.height/H,-X*c.width/W,-Z*c.height/H);
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t;
  const rnd=(x,z)=>{let h=Math.imul(x,73856093)^Math.imul(z,19349663);h=Math.imul(h^(h>>>16),2246822519);return (h>>>0)/4294967295};
  const noise=(x,z)=>{let a=Math.floor(x),b=Math.floor(z),t=x-a,u=z-b;t=t*t*(3-2*t);u=u*u*(3-2*u);return mix(mix(rnd(a,b),rnd(a+1,b),t),mix(rnd(a,b+1),rnd(a+1,b+1),t),u)};
  const fillPath=(path)=>{v13MapPath(k,path,pr);k.closePath()};
  function stroke(path,w,color,closed=false){v13MapPath(k,path,pr);if(closed)k.closePath();k.lineWidth=w;k.strokeStyle=color;k.stroke()}
- const landLayers=[{path:boundsPath,city:false},{path:shore16,city:true}];
+ const mainland=v24MainlandOutline(),landLayers=[{path:mainland,city:false},{path:shore16,city:true}];
  world();k.lineJoin=k.lineCap='round';
- let sea=k.createLinearGradient(X,Z,X+W,Z+H);sea.addColorStop(0,'#103344');sea.addColorStop(.31,'#1c5767');sea.addColorStop(.65,'#12506a');sea.addColorStop(1,'#0a2a41');k.fillStyle=sea;k.fillRect(X,Z,W,H);
+ let sea=k.createLinearGradient(-302,-222,302,576);sea.addColorStop(0,'#103344');sea.addColorStop(.31,'#1c5767');sea.addColorStop(.65,'#12506a');sea.addColorStop(1,'#0a2a41');k.fillStyle=sea;k.fillRect(X,Z,W,H);
  // Subtle tidal striation, then shallow water and sand against the true island outlines.
  for(let i=0;i<1700;i++){let x=X+rnd(i,108)*W,z=Z+rnd(i,109)*H;k.strokeStyle=i%3?'#a4dfd509':'#071d290b';k.lineWidth=.35+rnd(i,7);k.beginPath();k.moveTo(x,z);k.lineTo(x+5+rnd(i,9)*19,z+1+rnd(i,10)*5);k.stroke()}
  for(const {path} of landLayers){
@@ -11471,8 +11503,17 @@ function v22AtlasBase(){
   stroke(path,5.5,'#b4ae8c9f',true);stroke(path,2.7,'#dfc49de8',true);
  }
  // Offline relief texture. Height samples use the engine terrain, while noise only styles the surface.
- const tex=document.createElement('canvas'), N=575,M=760;tex.width=N;tex.height=M;const tc=tex.getContext('2d'),sample=tc.createImageData(N,M), heights=new Float32Array(N*M);
- for(let j=0;j<M;j++)for(let i=0;i<N;i++){const x=X+i*W/(N-1),z=Z+j*H/(M-1);if(x< -60&&z<126)heights[j*N+i]=Math.max(0,ridgeHeight(x,z)||0)}
+ const tex=document.createElement('canvas'), N=505,M=840;tex.width=N;tex.height=M;const tc=tex.getContext('2d'),sample=tc.createImageData(N,M), heights=new Float32Array(N*M);
+ const g=(x,z,a,b,rx,rz)=>Math.exp(-(((x-a)/rx)**2+((z-b)/rz)**2));
+ const edge=(x,z)=>{const d=clamp((-z-176-9*(1+Math.sin(x*.045+z*.019)))/(76+16*Math.cos(x*.036)),0,1);return d*d*(3-2*d)};
+ for(let j=0;j<M;j++){
+  const z=Z+j*H/(M-1);
+  for(let i=0;i<N;i++){const x=X+i*W/(N-1),real=x< -60&&z<126?Math.max(0,ridgeHeight(x,z)||0):0;
+   const west=z< -176?edge(x,z):0;if(!west){heights[j*N+i]=real;continue;}
+   const ridges=west*(g(x,z,-206,-255,106,124)*63+g(x,z,-285,-365,94,175)*46+g(x,z,222,-480,165,149)*29+g(x,z,-68,-564,145,131)*28);
+   heights[j*N+i]=real+ridges*(.64+.36*noise((x+z*.28)*.067,z*.044));
+  }
+ }
  for(let j=0;j<M;j++)for(let i=0;i<N;i++){
   const at=j*N+i,x=X+i*W/(N-1),z=Z+j*H/(M-1),e=heights[at];
   const dx=heights[j*N+Math.min(N-1,i+1)]-heights[j*N+Math.max(0,i-1)],dz=heights[Math.min(M-1,j+1)*N+i]-heights[Math.max(0,j-1)*N+i];
@@ -11480,13 +11521,54 @@ function v22AtlasBase(){
   const fine=(rnd(i,j)-.5)*12,meadow=noise(x*.033,z*.033),grain=(noise(x*.44,z*.44)-.5)*24,
    strata=(noise((x+z*.32)*.35,z*.18)-.5)*29,treeCover=clamp((noise(x*.023+21,z*.023-11)-.44)*2.6,0,1),
    rockMix=clamp(e/78+slope*.28+strata*.006,0,.95),urban=clamp((z-159)/22,0,1);
-  const low=[110,119,74], green=[61,80,48],rock=[154,149,133], city=[108,114,101];
+  const west=z< -176?edge(x,z):0;
+  const low=[110-6*west,119+8*west,74-6*west],green=[61-8*west,80+3*west,48-7*west],rock=[154,149,133],city=[108,114,101];
   const seam=clamp((slope-.5)*.9,0,.75)*strata;
   for(let q=0;q<3;q++)sample.data[at*4+q]=clamp(mix(mix(mix(low[q],green[q],treeCover),rock[q],rockMix),city[q],urban)+look*85+(meadow-.5)*32+fine+grain+seam,0,255);
   sample.data[at*4+3]=255;
  }
  tc.putImageData(sample,0,0);
  for(const {path} of landLayers){k.save();fillPath(path);k.clip();k.drawImage(tex,X,Z,W,H);k.restore();stroke(path,.9,'#e1d3ad79',true)}
+ // Paint survey details on an unclipped tile. Composite just once under the two geographic masks.
+ const survey=document.createElement('canvas'),surveyH=-129-Z;
+ survey.width=Math.ceil(W*1.37);survey.height=Math.ceil(surveyH*1.37);
+ const base=k;k=survey.getContext('2d',{willReadFrequently:true});
+ k.setTransform(survey.width/W,0,0,survey.height/surveyH,-X*survey.width/W,-Z*survey.height/surveyH);
+ k.lineJoin=k.lineCap='round';
+ const riverControls=[[322,-186],[254,-224],[194,-249],[133,-255],[88,-277],[60,-309],[31,-319],[2,-304],[-40,-275],[-91,-269],[-130,-289],[-150,-325],[-174,-358],[-212,-367],[-256,-347],[-305,-362],[-365,-427]];
+ const river=trace(riverControls,false,125);
+ const fork=trace([[220,-585],[192,-544],[163,-501],[127,-484],[98,-446],[99,-420],[124,-386],[126,-346],[109,-302],[88,-277]],false,62);
+ const riverDist=(x,z,path)=>{let d=Infinity;for(let i=0;i<path.length;i+=3){const p=path[i],dx=x-p[0],dz=z-p[1];d=Math.min(d,dx*dx+dz*dz)}return Math.sqrt(d)};
+ function landPlot(points,color){k.beginPath();points.forEach(([a,b],i)=>i?k.lineTo(a,b):k.moveTo(a,b));k.closePath();k.fillStyle=color;k.fill()}
+ // Local field blocks follow gently warped terraces; darker seams read as hedgerows, not roads.
+ const paint=['#9a9a60','#817d48','#7c8c4a','#a49864','#a99f69','#6d874e','#8e8a58','#7f714c','#a78a55'];
+ let fieldNo=0;
+ for(let z=-715;z<-168;z+=24)for(let x=-308;x<=320;x+=25){
+  const seed=fieldNo++,nz=z+Math.sin(x*.025+z*.012)*11+(.5-rnd(seed,174))*4,nx=x+Math.cos(z*.018)*4;
+  const feather=clamp((-nz-157+15*Math.sin(nx*.064+z*.035))/58,0,1);
+  if(nz>=-150||rnd(seed,318)>(.20+.80*feather)||riverDist(nx,nz,river)<15.5||riverDist(nx,nz,fork)<12)continue;
+  if(nx< -107&&nz> -415&&rnd(seed,175)<.91||noise(nx*.018+3,nz*.018)>.65&&rnd(seed,177)<.91)continue;
+  const w=8+rnd(seed,176)*5.2,h=8+rnd(seed,179)*5.4,sh=3.4*Math.sin(nz*.034+nx*.021),dy=3.9*(rnd(seed,188)-.5);
+  const pts=[[nx-w+sh,nz-h-dy],[nx+w+sh,nz-h+dy],[nx+w-sh,nz+h+dy],[nx-w-sh,nz+h-dy]];
+  k.globalAlpha=.28+.72*feather;landPlot(pts,paint[seed%paint.length]);
+  for(let i=1;i<16;i++){const t=i/16;k.strokeStyle=i%2?'#e2d2976d':'#3340214e';k.lineWidth=.31;k.beginPath();k.moveTo(mix(pts[0][0],pts[3][0],t)+.5,mix(pts[0][1],pts[3][1],t));k.lineTo(mix(pts[1][0],pts[2][0],t)-.5,mix(pts[1][1],pts[2][1],t));k.stroke()}
+  k.beginPath();pts.forEach(([a,b],i)=>i?k.lineTo(a,b):k.moveTo(a,b));k.closePath();k.lineWidth=.42;k.strokeStyle='#cab68479';k.stroke();k.globalAlpha=1;
+ }
+ // A river cut with wet banks and shallows. It exits the survey crop naturally away from Akola.
+ for(const [path,s] of [[river,1],[fork,.67]]){
+  for(const [w,col] of [[18,'#253e2e55'],[14,'#3d614a96'],[10.8,'#b2a77e'],[8.9,'#7f9d8c'],[7.7,'#448897'],[5.3,'#2b677f'],[2.45,'#285c72']])stroke(path,w*s,col);
+ }
+ for(let i=0;i<2450;i++){
+  const x=-325+rnd(i,241)*650,z=-731+rnd(i,245)*572;
+  const chance=noise(x*.031+36,z*.030),g=riverDist(x,z,river),f=riverDist(x,z,fork);
+  if(g<4.9||f<3.8||(g>16&&f>12&&chance<.56)||g>35&&f>23&&rnd(i,249)>.80)continue;
+  const r=1+rnd(i,251)*2.35,crowns=['#243b2b','#344830','#455a38','#637447','#6b814f'];
+  k.fillStyle='#1429254d';k.beginPath();k.ellipse(x+r*.44,z+r*.39,r*1.11,r*.8,.36,0,PI*2);k.fill();
+  for(let j=0;j<3;j++){let q=j*2.4+i*.8;k.fillStyle=crowns[(i+j)%crowns.length];k.beginPath();k.arc(x+Math.cos(q)*r*.36,z+Math.sin(q)*r*.37,r*(.62+.15*rnd(i,j)),0,PI*2);k.fill()}
+ }
+ k=base;k.save();fillPath(mainland);k.clip();
+ const outside=new Path2D();outside.rect(X,Z,W,H);boundsPath.forEach(([x,z],i)=>i?outside.lineTo(x,z):outside.moveTo(x,z));outside.closePath();
+ k.clip(outside,'evenodd');k.drawImage(survey,X,Z,W,surveyH);k.restore();
  function rect(x,z,w,h,color){k.fillStyle=color;k.fillRect(x-w/2,z-h/2,w,h)}
  // Fields are the real crop plots. Draw furrows a meter apart at this map scale.
  for(let i=0;i<fields.length;i++){
@@ -11598,7 +11680,7 @@ atlas.onpointerup=e=>{let moved=v13MapDrag?.moved;v13MapDrag=null;atlas.style.cu
 atlas.onpointercancel=()=>v13MapDrag=null;atlas.onclick=null;atlas.onwheel=e=>{if(mapOpen){e.preventDefault();v13MapZoomAt(e.deltaY<0?1.17:1/1.17,e.clientX,e.clientY)}};
 window.addEventListener('resize',()=>{if(mapOpen)v13PaintMap()});
 window.addEventListener('keydown',e=>{if(mapOpen&&['Escape','KeyM','KeyL'].includes(e.code)&&(e.code==='Escape'||!e.target.closest?.('input,textarea,[contenteditable]'))){e.preventDefault();e.stopImmediatePropagation();toggleMap()}},true);
-radarDraw=function(){let k=rk,W=240,H=240,sc=3.4;k.clearRect(0,0,W,H);k.save();k.beginPath();k.arc(120,120,117,0,PI*2);k.clip();k.fillStyle='#153a49';k.fillRect(0,0,W,H);let px=flight?camera.position.x:x,pz=flight?camera.position.z:z;const project=(a,b)=>[120+(a-px)*sc,120+(b-pz)*sc];if(v22AtlasCache)v22DrawAtlasBase(k,project);else v13MapFeatures(k,project,sc,false,true);v13MapLive(k,project,sc,true);
+radarDraw=function(){let k=rk,W=240,H=240,sc=3.4;k.clearRect(0,0,W,H);k.save();k.beginPath();k.arc(120,120,117,0,PI*2);k.clip();k.fillStyle='#153a49';k.fillRect(0,0,W,H);let px=flight?camera.position.x:x,pz=flight?camera.position.z:z;const project=(a,b)=>[120+(a-px)*sc,120+(b-pz)*sc];v13MapFeatures(k,project,sc,false,true);v13MapLive(k,project,sc,true);
  for(let o of v13MapPoi()){let p=project(o.a,o.b);if(p[0]<0||p[0]>240||p[1]<0||p[1]>240)continue;k.beginPath();k.arc(...p,3,0,2*PI);k.fillStyle='#ffd17c';k.fill()}
  if(v13Waypoint){let dx=v13Waypoint.x-px,dz=v13Waypoint.z-pz,d=Math.hypot(dx,dz);if(d<5)v13Waypoint=null;else if(d*sc>94){let p=[120+dx/d*93,120+dz/d*93];k.fillStyle='#ff8294';k.beginPath();k.arc(...p,5,0,2*PI);k.fill()}else v13MapWay(k,project);}
  v13Arrow(k,[120,120],yaw,12);k.fillStyle='#f6f5e6';k.font='bold 13px system-ui';k.textAlign='center';k.fillText('N',120,15);k.restore();
@@ -11985,6 +12067,93 @@ try{
  for(let i=0;i<4;i++){let a=prayerMake(group(prayerRoot),1.58+(i%2)*.08);a.site=i%2;a.t=i*6.2;a.root.visible=true;prayerActors.push(a);}
 }catch(e){console.warn('Prayer GLB unavailable',e);prayerButton.title='Prayer model unavailable';}
 window.prayerDebug=()=>({loaded:!!prayerAsset,player:!!prayerPlayer,npcs:prayerActors.length,site:prayerSite,active:prayerActive,button:prayerButton.style.display,avatarVisible:avatar.r.visible,prayerVisible:!!prayerPlayer?.root.visible});
+// V24: reversible, small village drainage pilot. Two open runs feed a buried
+// collector; only the headwall and apron are visible where it meets the river.
+const kh24DrainRoot=group(street);
+kh24DrainRoot.name='Khakata — pilot village drains';
+const kh24DrainStone=new T.MeshStandardMaterial({color:0x746f60,roughness:.94,side:T.DoubleSide});
+const kh24DrainBed=new T.MeshStandardMaterial({color:0x373831,roughness:.97,side:T.DoubleSide});
+const kh24DrainIron=new T.MeshStandardMaterial({color:0x3b413d,roughness:.86});
+const kh24DrainWater=new T.ShaderMaterial({
+ side:T.DoubleSide,uniforms:{clock:atmosphere.t,part:atmosphere.period,runoff:{value:0}},
+ vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 p;uniform float clock,part,runoff;
+ void main(){float rip=sin(p.y*23.-clock*(3.+6.*runoff)+sin(p.x*14.+p.y*8.))*.5+.5;
+ float streak=pow(rip,8.)*(.22+.78*abs(sin(p.x*9.+p.y*4.2)));
+ float bank=smoothstep(.01,.27,min(p.x,1.-p.x));
+ vec3 c=mix(vec3(.16,.17,.103),vec3(.24,.36,.31),bank);
+ c+=vec3(.22,.27,.22)*streak*(.30+runoff*.7);
+ float light=part>2.5?.36:part>1.5?.68:1.;
+ gl_FragColor=vec4(c*light,1.);
+ #include <colorspace_fragment>
+ }`
+});
+function kh24DrainStrip(path,profile,material){
+ const pos=[],uv=[],ix=[];
+ let length=0;
+ for(let i=0;i<path.length;i++){
+  const [x,z,h]=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)];
+  const dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1;
+  if(i)length+=Math.hypot(x-a[0],z-a[1]);
+  profile.forEach(([l,y],j)=>{pos.push(x+l*dz/d,h+y,z-l*dx/d);uv.push(j/(profile.length-1),length);});
+  if(i)for(let j=1;j<profile.length;j++){const k=i*profile.length+j,n=profile.length;ix.push(k-n-1,k-1,k,k-n-1,k,k-n);}
+ }
+ const g=new T.BufferGeometry();g.setIndex(ix);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+ return mesh(kh24DrainRoot,g,material,0,0,0);
+}
+function kh24DrainCover(p,a,b,grate=false){
+ const h=p[2],yaw=Math.atan2(b[0]-a[0],b[1]-a[1]),g=group(kh24DrainRoot,p[0],h,p[1]);g.rotation.y=yaw;
+ if(!grate)box(g,kh24DrainStone,0,.172,0,.97,.108,.98);
+ else{
+  for(const k of [-1,1])box(g,kh24DrainIron,0,.123,k*.215,.80,.032,.044);
+  for(let k=-4;k<=4;k++)box(g,kh24DrainIron,k*.087,.123,0,.032,.033,.46);
+ }
+}
+function kh24DrainBuild(path,covers=[]){
+ const side=[[-.47,.016],[-.47,.143],[-.32,.143],[-.28,.028]];
+ kh24DrainStrip(path,side,kh24DrainStone);
+ kh24DrainStrip(path,side.map(([x,y])=>[-x,y]).reverse(),kh24DrainStone);
+ kh24DrainStrip(path,[[-.30,.013],[.30,.013]],kh24DrainBed);
+ kh24DrainStrip(path,[[-.264,.034],[.264,.034]],kh24DrainWater);
+ covers.forEach(i=>kh24DrainCover(path[i],path[Math.max(0,i-1)],path[Math.min(path.length-1,i+1)],i===0||i===path.length-1));
+}
+const kh24DrainRuns=[];
+function kh24DrainRoad(index,lo,hi,side){
+ const [w,road]=trails[index],path=[];
+ for(let i=1;i<road.length-1;i++){
+  const [x,z]=road[i];if(x<lo||x>hi)continue;
+  const dx=road[i+1][0]-road[i-1][0],dz=road[i+1][1]-road[i-1][1],d=Math.hypot(dx,dz),offset=(w*.5+.80)*side;
+  const u=x+dz/d*offset,v=z-dx/d*offset;
+  path.push([u,v,ridgeHeight(u,v)-.007]);
+ }
+ if(path.length>4){kh24DrainBuild(path,[0,Math.floor(path.length*.47),path.length-1]);kh24DrainRuns.push(path);}
+}
+kh24DrainRoad(2,10.5,23.2,-1); // the houses just east of the chowk
+kh24DrainRoad(8,-23.6,-10.3,1); // north lane, set back from the junction
+// The existing Ghat water plane is at y=.039 and begins at z=-106.
+// The last apron ends inside that water, not at the village boundary.
+const kh24DrainOutfall=[[-20.8,-103.7,.05],[-20.6,-105.0,.04],[-20.2,-106.8,.022],[-19.7,-108.3,.006],[-19.4,-109.5,-.012]];
+kh24DrainBuild(kh24DrainOutfall);
+{
+ const h=group(kh24DrainRoot,-20.8,.04,-103.68);h.rotation.y=.15;
+ for(const a of [-1,1])box(h,kh24DrainStone,.51*a,.22,0,.26,.45,.34);
+ box(h,kh24DrainStone,0,.414,0,1.27,.18,.52);
+ box(h,kh24DrainBed,0,.19,.105,.73,.32,.025);
+ for(let j=-3;j<=3;j++)box(h,kh24DrainIron,j*.097,.19,.131,.021,.32,.023);
+}
+let kh24DrainsVisible=true;
+try{kh24DrainsVisible=localStorage.getItem('kh24VillageDrains')!=='off';}catch{}
+kh24DrainRoot.visible=kh24DrainsVisible;
+const kh24DrainSetting=document.createElement('label');
+kh24DrainSetting.append('Village drains');
+const kh24DrainSwitch=document.createElement('input');kh24DrainSwitch.type='checkbox';kh24DrainSwitch.id='kh24VillageDrains';kh24DrainSwitch.checked=kh24DrainsVisible;kh24DrainSetting.append(kh24DrainSwitch);
+$('v7Wet').before(kh24DrainSetting);
+kh24DrainSwitch.addEventListener('change',()=>{
+ kh24DrainRoot.visible=kh24DrainSwitch.checked;
+ try{localStorage.setItem('kh24VillageDrains',kh24DrainSwitch.checked?'on':'off');}catch{}
+ dirty=true;
+});
+tick(()=>{if(kh24DrainRoot.visible)kh24DrainWater.uniforms.runoff.value=wetLevel;});
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
 const kh21Aerial=target();

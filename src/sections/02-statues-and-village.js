@@ -1451,7 +1451,16 @@ function rod(p,m,a,b,r,n=6){
  const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),o=cyl(p,m,a[0]+d.x*.5,a[1]+d.y*.5,a[2]+d.z*.5,r,r,d.length(),n);
  o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o
 }
+// Keep the street-side runs and all poles. Bypass only the marked span
+// over the mounted statue in Shivaji Chowk (world position 0, -14).
+let kh24ChowkSpansOmitted=0;
 function span(p,m,a,b,sag,r,n=11){
+ if(p===scene){
+  const dx=b[0]-a[0],dz=b[2]-a[2],len=dx*dx+dz*dz;
+  const t=len?Math.max(0,Math.min(1,(-a[0]*dx+(-14-a[2])*dz)/len)):0;
+  const y=a[1]+(b[1]-a[1])*t-4*sag*t*(1-t);
+  if(t>.035&&t<.965&&y>4.15&&Math.hypot(a[0]+dx*t,a[2]+dz*t+14)<2.68){kh24ChowkSpansOmitted++;return;}
+ }
  const A=V(...a),B=V(...b),M=A.clone().lerp(B,.5);M.y-=2*sag;
  const geo=new T.TubeGeometry(new T.QuadraticBezierCurve3(A,M,B),n,r,5,false);
  p.add(new T.Mesh(geo,m))
@@ -1614,7 +1623,7 @@ for(let home of houseDoors){
  span(scene,cableMat,[q.x,q.y+q.h-1.17,q.z],[X,Y,Z],.52,.011,10);
  houseDrops++;
 }
-villagePower.poles=distribution.length;villagePower.spans=wireLinks.size;villagePower.houses=houseDrops;villagePower.positions=distribution.map(n=>[n.x,n.y,n.z]);villagePower.lamps=distribution.map(n=>({...n}));
+villagePower.poles=distribution.length;villagePower.spans=wireLinks.size;villagePower.houses=houseDrops;villagePower.chowkSpansOmitted=kh24ChowkSpansOmitted;villagePower.positions=distribution.map(n=>[n.x,n.y,n.z]);villagePower.lamps=distribution.map(n=>({...n}));
 
 }
 // Physical barriers only on real dead ends, never on a road junction.
