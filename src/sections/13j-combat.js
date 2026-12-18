@@ -148,9 +148,15 @@ window.kh28CombatTouch=action=>{
 canvas.addEventListener('contextmenu',e=>{if(kh28Allowed()&&kh28Selected!==null)e.preventDefault();});
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'||!kh28Allowed()||kh28Selected===null)return;
- if(e.button===2){kh28AimPointer=e.pointerId;e.preventDefault();}
+ if(e.button===2){kh28AimPointer=e.pointerId;}
  else if(e.button===0&&kh28ActiveAim()){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
 },true);
+// A physical mouse chord emits mousedown for the second button, not pointerdown.
+canvas.addEventListener('mousedown',e=>{
+ if(e.button!==0||!(e.buttons&2)||!kh28Allowed()||!kh28ActiveAim())return;
+ e.preventDefault();e.stopImmediatePropagation();kh28Use();
+},true);
+window.addEventListener('mouseup',e=>{if(e.button===2)kh28AimPointer=null;},true);
 for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,e=>{if(e.pointerId===kh28AimPointer&&(type!=='pointerup'||e.button===2))kh28AimPointer=null;},true);
 window.addEventListener('blur',()=>{kh28AimLock=false;kh28AimPointer=null;});
 window.addEventListener('keydown',e=>{
