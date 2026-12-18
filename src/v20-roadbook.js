@@ -23,13 +23,13 @@
   $('kh20Reload').hidden=false;
  };
  const icons={
-  eagle:'<path d="M2 5c2.3 1.2 5.7 4.3 8.3 5.1l.5-2.3 2.5-1.6 1.4 2-1.4.8.5 1.2c2.6-.8 6-3.9 8.2-5.2l-1.6 5.2-3.9 2.9-2.8 1.2.5 3.2L12 19l-2.3-1.7.5-3.2-2.7-1.2-3.9-2.9L2 5Z"/>',
-  settings:'<path d="m10 3-.6 2.2-1.8.8-2.1-1-2.4 2.4 1 2.1-.8 1.8-2.1.7v3.3l2.1.6.8 1.9-1 2 2.4 2.4 2.1-1 1.8.8.6 2.2h3.4l.6-2.2 1.8-.8 2.1 1 2.4-2.4-1-2 .8-1.9 2.1-.6v-3.3l-2.1-.7-.8-1.8 1-2.1L18 5l-2.1 1-1.8-.8-.6-2.2Z" transform="translate(1 0) scale(.93)"/><circle cx="11.9" cy="11.8" r="3.1"/>',
-  phone:'<rect x="6.2" y="2.6" width="11.6" height="18.8" rx="2.6"/><path d="M10 5.4h4m-3 12.9h2"/>',
-  speaker:'<path d="M3 9h4l5-4.3v14.6L7 15H3Z"/><path d="M15.2 8.7a4.6 4.6 0 0 1 0 6.6m2.7-9a8 8 0 0 1 0 11.4"/>',
-  mute:'<path d="M3 9h4l5-4.3v14.6L7 15H3Z"/><path d="m16 9 5 6m0-6-5 6"/>'
+  eagle:'<path fill="currentColor" stroke="none" d="M1 5c3 2 6 3 9 5l1-3 2-1 2 2-1 1 0 1c3-2 6-3 9-5l-1 4-3 3-4 2 2 4-5-2-5 2 2-4-4-2-3-3Z"/>',
+  settings:'<path d="M10 3h4l.6 2.3 1.6.9 2.3-.7 2 3.4-1.7 1.6v2l1.7 1.6-2 3.4-2.3-.7-1.6.9L14 21h-4l-.6-2.3-1.6-.9-2.3.7-2-3.4 1.7-1.6v-2L3.5 8.9l2-3.4 2.3.7 1.6-.9Z"/><circle cx="12" cy="12" r="3"/>',
+  phone:'<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10 5.5h4m-4 13h4"/>',
+  speaker:'<path fill="currentColor" stroke="none" d="M2 8.5h4l6-4.5v16l-6-4.5H2Z"/><path d="M15 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',
+  mute:'<path fill="currentColor" stroke="none" d="M2 8.5h4l6-4.5v16l-6-4.5H2Z"/><path d="m16 9 5 6m0-6-5 6"/>'
  };
- window.kh21Icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
+ window.kh21Icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
  window.kh21Time=mins=>{
   const t=((Math.floor(mins)%1440)+1440)%1440,h=Math.floor(t/60);
   return (h%12||12)+':'+String(t%60).padStart(2,'0')+' '+(h<12?'AM':'PM');
@@ -40,18 +40,20 @@
   const root=menu.querySelector('.v7setting'),nav=$('v7Tabs'),resume=$('khClose');
   if(!root||!nav||!resume||root.classList.contains('kh20Desk'))return;
   const panels=[...root.querySelectorAll('[data-panel]')];
-  root.classList.add('kh20Desk','kh21Neon');menu.setAttribute('aria-labelledby','kh20MenuTitle');
+  menu.classList.add('kh22AtlasMenu');root.classList.add('kh20Desk','kh22Desk');menu.setAttribute('aria-labelledby','kh20MenuTitle');
   const hero=el('aside','kh20MenuHero');
   const mast=el('div','kh20MenuMast','MAHARASHTRA  /  MH 30');
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V21 / EAGLE HUD');
+  const stamp=el('div','kh20MenuStamp','V22 / VIDARBHA ATLAS');
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));
   const map=el('button','kh21Map','Map');map.type='button';map.addEventListener('click',()=>$('v7Map').click());
   hero.append(mast,h,sub,resume,map,nav,hours,stamp);
   const body=el('section','kh20MenuBody');
-  const top=el('div','kh20MenuTop');top.append(el('span','kh20Micro','PAUSE MENU'),el('span','kh20PauseChip','Ⅱ  PAUSED'));
+  const top=el('div','kh20MenuTop'),masthead=el('div','kh22Heading');
+  masthead.append(el('span','kh22Kicker','MH 30 / FIELD TERMINAL'),el('h2','kh20Micro','Pause menu'));
+  top.append(masthead,el('span','kh20PauseChip','Ⅱ  PAUSED'));
   const deck=el('div','kh20MenuDeck');deck.append(...panels);
   nav.classList.add('kh20MenuNav');
   for(const tab of nav.querySelectorAll('[data-tab]')){
@@ -69,12 +71,40 @@
    const name=el('span','kh21OptionName',title),group=el('div','kh21Options');group.setAttribute('role','group');group.setAttribute('aria-label',title);row.append(name,group);
    const buttons=[...select.options].map(opt=>{
     const b=el('button','kh21Choice',opt.textContent);b.type='button';
-    b.addEventListener('click',()=>{if(select.disabled||select.value===opt.value)return;select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));});
+    b.addEventListener('click',()=>{if(select.disabled||select.value===opt.value)return;select.value=opt.value;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));});
     group.appendChild(b);return [b,opt];
    });
-   segments.push(()=>{for(const [b,opt] of buttons){b.textContent=opt.textContent;b.disabled=select.disabled;b.setAttribute('aria-pressed',String(select.value===opt.value));}});
+   segments.push(()=>{for(const [b,opt] of buttons){if(b.textContent!==opt.textContent)b.textContent=opt.textContent;b.disabled=select.disabled||opt.disabled;b.setAttribute('aria-pressed',String(select.value===opt.value));}});
   }
   buttonsFor('v7Quality','Preset quality');buttonsFor('khCamera','Camera view');
+  buttonsFor('v7Look','Look sensitivity');buttonsFor('v13Preset','Outfit');buttonsFor('v13Style','Shirt style');buttonsFor('v13Accessory','Accessory');
+  function groupFor(input,title,extra=''){
+   const label=input.closest('label'),row=el('div','kh21OptionRow '+extra),group=el('div','kh21Options');
+   label.before(row);label.hidden=true;group.setAttribute('role','group');group.setAttribute('aria-label',title);
+   row.append(el('span','kh21OptionName',title),group);return group;
+  }
+  for(const [id,title,extra] of [['v7AutoTime','Automatic clock',''],['v7AutoRain','Automatic weather',''],['v7Pad','Touch controls','kh22TouchSetting']]){
+   const input=deck.querySelector('#'+id),group=groupFor(input,title,extra);
+   for(const on of [true,false]){
+    const b=el('button','kh21Choice',on?'On':'Off');b.type='button';group.append(b);
+    b.addEventListener('click',()=>{if(input.checked!==on){input.checked=on;input.dispatchEvent(new Event('change',{bubbles:true}));}});
+    segments.push(()=>b.setAttribute('aria-pressed',String(input.checked===on)));
+   }
+  }
+  const palette=['#141924','#253c4a','#465338','#704638','#b74537','#ce8e4e','#d7c3a0','#e7e4db'];
+  for(const [id,title] of [['v13Shirt','T-shirt'],['v13Pants','Jeans'],['v13Shoe','Shoes'],['v13Hair','Hair']]){
+   const input=deck.querySelector('#'+id),group=groupFor(input,title,'kh22ColorRow');
+   const paint=v=>{input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};
+   const swatches=palette.map(color=>{
+    const button=el('button','kh21Choice kh22Swatch');button.type='button';button.title=color;button.setAttribute('aria-label',color);
+    button.style.setProperty('--swatch',color);button.addEventListener('click',()=>paint(color));group.append(button);return [button,color];
+   });
+   const hex=el('input','kh22Hex');hex.type='text';hex.size=7;hex.maxLength=7;hex.spellcheck=false;hex.setAttribute('aria-label',title+' custom hex color');group.append(hex);
+   hex.addEventListener('change',()=>{if(/^#[0-9a-f]{6}$/i.test(hex.value))paint(hex.value);else hex.value=input.value;});
+   segments.push(()=>{hex.value=input.value;for(const [b,c] of swatches)b.setAttribute('aria-pressed',String(c===input.value));});
+  }
+  for(const b of deck.querySelectorAll('.v13AvatarButtons button,#v13SkinSwatches button'))b.addEventListener('click',()=>menu.kh21Sync?.());
+
   const full=deck.querySelector('#v7Full'),disp=el('div','kh21OptionRow'),dispOptions=el('div','kh21Options');
   dispOptions.setAttribute('role','group');dispOptions.setAttribute('aria-label','Display mode');
   for(const [title,want] of [['Windowed',false],['Fullscreen',true]]){
@@ -92,16 +122,39 @@
   menu.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled):not(.kh21Choice)'))ui.cue('tap');});
   menu.addEventListener('change',()=>{ui.cue('select');menu.kh21Sync();});
   dispOptions.addEventListener('click',e=>{if(e.target.closest('button[aria-pressed=false]'))ui.cue('select');});
-  menu.addEventListener('keydown',e=>{
-   const group=e.target.closest?.('.kh21Options,#v7Tabs');
-   if(!group)return;
-   const nav=group===menu.querySelector('#v7Tabs'),prev=nav?'ArrowUp':'ArrowLeft',next=nav?'ArrowDown':'ArrowRight';
-   if(e.key!==prev&&e.key!==next)return;
-   e.preventDefault();const options=[...group.querySelectorAll('button:not(:disabled)')],i=options.indexOf(e.target);
-   const button=options[(i+options.length+(e.key===prev?-1:1))%options.length];
-   if(button){button.focus();if(nav)button.click();}
-  });
-  const foot=el('footer','kh20MenuFooter','ENTER Select  ·  ESC Back  ·  ↑ ↓ Menu  ·  ← → Adjust');
+  const avail=q=>[...q].filter(b=>!b.disabled&&b.getClientRects().length>0);
+  const navButtons=()=>avail(hero.querySelectorAll('button'));
+  const panelControls=()=>avail(deck.querySelectorAll('[data-panel]:not([hidden]) :is(button,summary,input:not([type=hidden]) )'));
+  const focus=b=>{if(!b)return false;b.focus({preventScroll:true});if(deck.contains(b))b.scrollIntoView({block:'nearest',inline:'nearest'});return true;};
+  const current=b=>{if(focus(b)&&b.dataset.tab&&!b.classList.contains('active')){b.click();deck.scrollTop=0;}};
+  // The game capture listener forwards these keys before it consumes gameplay input.
+  menu.kh22Key=e=>{
+   const key=e.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return false;
+   const active=document.activeElement;if(active?.matches('input:not([type=checkbox]),textarea'))return false;
+   const inPane=deck.contains(active),buttons=navButtons(),tabs=buttons.filter(b=>b.dataset.tab);
+   const tab=tabs.find(b=>b.classList.contains('active'))??tabs[0];
+   const controls=panelControls(),start=controls.find(b=>b.getAttribute('aria-pressed')==='true')??controls[0];
+   if(!inPane){
+    if(key==='ArrowRight'){focus(start);return true;}
+    const i=buttons.indexOf(active);
+    if(key==='ArrowUp'||key==='ArrowDown'){const step=key==='ArrowUp'?-1:1;current(buttons[(Math.max(0,i)+buttons.length+step)%buttons.length]);}
+    return true;
+   }
+   const logical=b=>b.closest('.kh21OptionRow,.v13Skin,.v13AvatarButtons,.v7row')??b;
+   const row=logical(active),rows=[...new Set(controls.map(logical))],peers=controls.filter(b=>logical(b)===row);
+   if(key==='ArrowUp'||key==='ArrowDown'){
+    const i=rows.indexOf(row),next=rows[i+(key==='ArrowUp'?-1:1)];
+    const candidates=controls.filter(b=>logical(b)===next);focus(candidates.find(b=>b.getAttribute('aria-pressed')==='true')??candidates[0]);return true;
+   }
+   const next=peers[peers.indexOf(active)+(key==='ArrowLeft'?-1:1)];
+   if(next){focus(next);if(next.classList.contains('kh21Choice'))next.click();}
+   else if(key==='ArrowLeft')focus(tab);
+   return true;
+  };
+  const foot=el('footer','kh20MenuFooter');
+  for(const [key,words] of [['↑ ↓','Navigate'],['← →','Adjust'],['ENTER','Select'],['ESC','Resume']]){
+   const b=el('span','kh22KeyHelp');b.append(el('kbd','',key),document.createTextNode(words));foot.append(b);
+  }
   body.append(top,deck,foot);root.replaceChildren(hero,body);
  };
  window.kh20MenuOpen=(menu,mins,raining)=>{

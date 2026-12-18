@@ -1,4 +1,4 @@
-# Khakata GTA • V21 Eagle HUD
+# Khakata GTA • V22 Vidarbha Atlas
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **Y:** Camera. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V22 UI update
+- **Mobile only:** touch movement, camera and action icons; no on-screen gamepad on desktop. Phone, sound, Eagle View and Settings remain available as HUD icons.
+- **Atlas:** aerial-style cartography from the existing world geometry and destinations. Search, waypoint and fast travel use the original game coordinates. The world itself is unchanged.
+- **Pause:** fullscreen atlas colors, custom controls instead of browser dropdowns, keyboard arrow navigation, Enter to select and Esc to resume. Screen controls adapt to phone orientation.
+- **Loading:** original text-free ghat render, live HTML title, right-aligned percentage and tips without a card.
 
 ## V21 update
 - Eagle View (Q) lifts from the current camera into the existing overview. It uses a bounded aerial rendering buffer without changing ground graphics quality, with immediate takeoff feedback while the current view stays visible. Q returns to the original position.

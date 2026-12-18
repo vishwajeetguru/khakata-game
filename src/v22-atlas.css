@@ -1,0 +1,26 @@
+/* V22 survey atlas: geographic data from the world, muted maritime UI. */
+#atlasWrap.v13MapWrap{background:#113240!important;color:#e5eddf}
+#atlasWrap.v13MapWrap .v13MapTop{gap:clamp(6px,1vw,16px);padding:12px clamp(8px,1.7vw,24px);background:linear-gradient(180deg,#112b33f7,#0c2730f7);border-bottom:1px solid #92bfc17b}
+#atlasWrap.v13MapWrap .v13MapTop h2{margin:0;font:800 clamp(14px,1.45vw,22px)/1.05 system-ui;color:#eeeade}
+.v13MapTop>div:first-child>span{display:block;margin:0 0 3px;color:#a4c3bf;font-size:9px}
+.v13MapTop .v13MapModes{gap:4px;justify-content:center;flex-wrap:wrap}
+#atlasWrap.v13MapWrap button{box-sizing:border-box;background:#122d37ed;color:#deebe6;border:1px solid #9cc5c65d;box-shadow:none;border-radius:5px;padding:6px 8px;font:700 11px system-ui;white-space:nowrap}
+#atlasWrap.v13MapWrap button:hover,#atlasWrap.v13MapWrap button:focus-visible{border-color:#d3e7df;background:#294957;color:#f6f1e4;outline:0}
+#atlasWrap.v13MapWrap .v13MapModes button.active,#atlasWrap.v13MapWrap #v13SetPoint{background:#eac481;border-color:#ffe3a5;color:#182c33}
+#atlasWrap.v13MapWrap .v13MapTools{align-items:center;top:36%;right:max(12px,env(safe-area-inset-right));padding:3px;gap:4px;background:#0b202acf;border:1px solid #92b3c075;border-radius:7px}
+#atlasWrap.v13MapWrap .v13MapTools button{width:29px;height:29px;padding:2px;font-size:17px}
+#atlasWrap.v13MapWrap .v13MapLegend{left:0;right:0;bottom:0;max-width:none;padding:8px clamp(8px,1.5vw,22px);border:0;border-top:1px solid #86a8ac80;border-radius:0;background:#0b2632f5;gap:clamp(5px,1.3vw,20px);font-size:clamp(9px,.9vw,12px)}
+#atlasWrap.v13MapWrap .v13MapLegend small{margin-left:auto}
+#atlasWrap.v13MapWrap .v13MapCard{background:#112c36f5;border-color:#9cc4c6;right:13px;bottom:51px;padding:12px;box-sizing:border-box}
+.v22AtlasSearch{position:relative;flex:0 1 min(20vw,235px);min-width:100px}
+.v22AtlasSearchLabel{display:flex;align-items:center;gap:6px;padding:4px 7px;border:1px solid #77949c81;border-radius:5px;background:#203b46}
+.v22AtlasSearchLabel svg{width:16px;height:16px;flex:none;fill:none;stroke:#b8d7d5;stroke-width:1.7}
+.v22AtlasSearchLabel input{min-width:0;width:100%;border:0;background:transparent;color:#f4efe1;font:500 11px system-ui;padding:2px 0;outline:0;user-select:text}
+.v22AtlasSearchLabel input::placeholder{color:#c3d3d2}
+.v22AtlasSearchLabel:focus-within{outline:1px solid #e8c68a}
+#v22MapResults{position:absolute;top:calc(100% + 4px);right:0;min-width:185px;max-width:88vw;padding:4px;background:#0d2631f7;border:1px solid #77949c81;border-radius:6px;box-shadow:0 8px 16px #0006}
+#v22MapResults button{display:block;width:100%;text-align:left;margin:2px 0}
+#v22MapResults span{display:block;font-size:11px;padding:7px;color:#c9d8d3}
+#v22MapResults[hidden]{display:none}
+@media(max-width:760px){#atlasWrap.v13MapWrap .v13MapTop{display:grid;grid-template-columns:1fr minmax(95px,35%) auto;gap:6px;padding:7px 8px}.v13MapTop .v13MapModes{grid-row:2;grid-column:1/-1;justify-content:start;gap:3px}#atlasWrap.v13MapWrap .v13MapTop button{padding:5px 6px;font-size:10px}#atlasWrap.v13MapWrap .v13MapLegend small{display:none}.v22AtlasSearch{min-width:0}#atlasWrap.v13MapWrap .v13MapCard{bottom:52px}}
+@media(max-width:390px){#atlasWrap.v13MapWrap .v13MapTop>div:first-child>span{font-size:7px}#atlasWrap.v13MapWrap .v13MapTop h2{font-size:13px}}
