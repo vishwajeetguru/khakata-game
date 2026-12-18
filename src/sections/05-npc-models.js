@@ -597,13 +597,14 @@ function snap(p,max=20){let [x,z]=p,best=-1,d=Infinity;
 class NavHeap{constructor(){this.items=[]}push(n,f){const q=this.items;let j=q.length;q.push([n,f]);while(j){let k=(j-1)>>1;if(q[k][1]<=f)break;q[j]=q[k];j=k}q[j]=[n,f]}
  pop(){const q=this.items,r=q[0],t=q.pop();if(q.length){let i=0;while(true){let k=i*2+1;if(k>=q.length)break;if(k+1<q.length&&q[k+1][1]<q[k][1])k++;if(q[k][1]>=t[1])break;q[i]=q[k];i=k}q[i]=t}return r}}
 const ng=new Float32Array(navN),nprev=new Int32Array(navN),seen=new Uint32Array(navN),closed=new Uint32Array(navN);let stampNav=0;
-function navPath(start,goal){
+function navPath(start,goal,limit=Infinity){
  const from=snap(start),end=snap(goal);if(from<0||end<0)return null;
  if(from===end)return [coords(end)];
  let stamp=++stampNav,heap=new NavHeap(),[ex,ez]=coords(end);
  ng[from]=0;seen[from]=stamp;nprev[from]=-1;heap.push(from,0);
  const deltas=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
- while(heap.items.length){let [id]=heap.pop();if(closed[id]===stamp)continue;closed[id]=stamp;
+ let expanded=0;
+ while(heap.items.length&&expanded<limit){let [id]=heap.pop();if(closed[id]===stamp)continue;closed[id]=stamp;expanded++;
   if(id===end){let path=[];for(let p=id;p>=0;p=nprev[p])path.push(coords(p));path.reverse();return path}
   let [x,z]=coords(id);
   for(let [dx,dz] of deltas){let a=x+dx,b=z+dz;if(!inNav(a,b))continue;let v=gridId(a,b);

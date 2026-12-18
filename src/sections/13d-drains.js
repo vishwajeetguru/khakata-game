@@ -85,3 +85,15 @@ kh24DrainSwitch.addEventListener('change',()=>{
  dirty=true;
 });
 tick(()=>{if(kh24DrainRoot.visible)kh24DrainWater.uniforms.runoff.value=wetLevel;});
+
+// Map pins follow the actual centerlines; visiting uses a separate clear spot on the road.
+for(const [name,path,arrival,details] of [
+ ['Drain · Shivaji Chowk East',kh24DrainRuns[0],[16.7,-13.65,Math.PI,-.20],'East of Shivaji Maharaj Chowk, by the houses on the south side of the lane.'],
+ ['Drain · North Village Lane',kh24DrainRuns[1],[-17.8,-76.4,0,-.24],'On the northern lane, along its north shoulder.'],
+ ['Drain · Ghat River Outlet',kh24DrainOutfall,[-20.7,-101.3,0,-.25],'At the village riverbank, just beyond the northern road.']
+]){
+ if(!path?.length)continue;
+ const p=path[Math.floor(path.length/2)];
+ destination(name,...arrival);
+ Object.assign(stops.at(-1),{feature:'drain',markA:p[0],markB:p[1],details});
+}

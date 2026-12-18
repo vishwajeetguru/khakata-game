@@ -1,4 +1,4 @@
-# Khakata GTA • V24 Village Works
+# Khakata GTA • V25 Steady Roads
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,10 @@
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **Y:** Camera. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V25 update
+- Wet-road reflections use a smaller buffer at bounded refresh intervals. Reflection failures no longer stop the game loop. If the browser restores a temporarily lost graphics context, the game resumes at the current position with lighter graphics.
+- The fullscreen atlas fills its view while zooming. In **Activities**, select one of the three drain pins and use **Visit place** to go to a safe roadside viewpoint.
 
 ## V24 update
 - Rain is visible immediately. Roads start darkening after 3.5 seconds and gradually collect water; the manual Wet / dry road switch stays instant.

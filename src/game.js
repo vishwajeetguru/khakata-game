@@ -109,10 +109,11 @@ window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,profi
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR · Low graphics';
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();window.freeze=true;
- window.kh24ShowError?.('Graphics connection lost. Restart Khakata; if it repeats, try Low or update the graphics driver.');
+ e.preventDefault();
+ if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
+ else{window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and try Low Graphics.');}
 });
-canvas.addEventListener('webglcontextrestored',()=>window.kh24ShowError?.('Graphics recovered. Choose Reload to start a clean session.'));
+canvas.addEventListener('webglcontextrestored',()=>{if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
 const tex=async url=>{let t=await new T.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 const solids=new Map,geos=new Map,lights=[],unit=new T.BoxGeometry()
@@ -2795,7 +2796,9 @@ function resize(){
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  window.kh24Graphics.renderSize=[w,h];
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
- camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);reflection.setSize(kh23Safe?2:Math.max(2,Math.floor(w*.64)),kh23Safe?2:Math.max(2,Math.floor(h*.64)));atmosphere.screenSize.value.set(w,h)
+ camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);
+ const reflectScale=Math.min(.5,Math.sqrt(175000/(w*h)));
+ reflection.setSize(kh23Safe?2:Math.max(2,Math.floor(w*reflectScale)),kh23Safe?2:Math.max(2,Math.floor(h*reflectScale)));atmosphere.screenSize.value.set(w,h)
 }
 window.onresize=()=>{resize();if(mapOpen)paintMap()};resize()
 function kh20Quality(selection){
@@ -5003,13 +5006,14 @@ function snap(p,max=20){let [x,z]=p,best=-1,d=Infinity;
 class NavHeap{constructor(){this.items=[]}push(n,f){const q=this.items;let j=q.length;q.push([n,f]);while(j){let k=(j-1)>>1;if(q[k][1]<=f)break;q[j]=q[k];j=k}q[j]=[n,f]}
  pop(){const q=this.items,r=q[0],t=q.pop();if(q.length){let i=0;while(true){let k=i*2+1;if(k>=q.length)break;if(k+1<q.length&&q[k+1][1]<q[k][1])k++;if(q[k][1]>=t[1])break;q[i]=q[k];i=k}q[i]=t}return r}}
 const ng=new Float32Array(navN),nprev=new Int32Array(navN),seen=new Uint32Array(navN),closed=new Uint32Array(navN);let stampNav=0;
-function navPath(start,goal){
+function navPath(start,goal,limit=Infinity){
  const from=snap(start),end=snap(goal);if(from<0||end<0)return null;
  if(from===end)return [coords(end)];
  let stamp=++stampNav,heap=new NavHeap(),[ex,ez]=coords(end);
  ng[from]=0;seen[from]=stamp;nprev[from]=-1;heap.push(from,0);
  const deltas=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
- while(heap.items.length){let [id]=heap.pop();if(closed[id]===stamp)continue;closed[id]=stamp;
+ let expanded=0;
+ while(heap.items.length&&expanded<limit){let [id]=heap.pop();if(closed[id]===stamp)continue;closed[id]=stamp;expanded++;
   if(id===end){let path=[];for(let p=id;p>=0;p=nprev[p])path.push(coords(p));path.reverse();return path}
   let [x,z]=coords(id);
   for(let [dx,dz] of deltas){let a=x+dx,b=z+dz;if(!inNav(a,b))continue;let v=gridId(a,b);
@@ -5630,7 +5634,34 @@ function v7NextTime(){let i=(v7Period(gameMinutes)+1)%4;gameMinutes=[7*60,13*60,
 v7Clock.onclick=v7NextTime;
 let lastRoster=-10;let rainActors=new Map(),v7UmbrellaColors=[0x602938,0x24595e,0x354862,0xd49a35,0x424140];
 function v7Umbrella(i){let root=group(street);cyl(root,v7UmbrellaColors[i%5],0,2.03,0,.08,.58,.24,12);rod3(root,0x454746,.11,1.12,0,.11,2.04,0,.013);root.visible=false;return root}
-function v7RainRoster(){const list=[...folk.filter(p=>p!==anjali&&!p.mintReplacement&&!p.tea&&!p.cartVendor),...mintPeople.filter(p=>p.route)];for(let [i,p] of list.entries()){if(p.v8Fallen)continue;let v=p.root.position;if(Math.hypot(v.x-x,v.z-z)>48&&!flight)continue;if(rainActors.has(p))continue;let s={i,p,path:null,n:0,hidden:false,umbrella:null,home:[v.x,v.z]};if(i%3===0){let h=homes.reduce((a,b)=>Math.hypot(b.point[0]-v.x,b.point[1]-v.z)<Math.hypot(a.point[0]-v.x,a.point[1]-v.z)?b:a,homes[0]);if(h&&Math.hypot(h.point[0]-v.x,h.point[1]-v.z)<28)s.path=navPath([v.x,v.z],h.point);if(!s.path?.length)s.path=null}if(!s.path)s.umbrella=v7Umbrella(i);rainActors.set(p,s)}}
+// Queue nearby NPC rain reactions instead of routing an entire crowd on one frame.
+const v25RainQueue=new Map();
+function v25RainNear(p){
+ const v=p.root?.position;if(!v)return false;
+ if(!flight)return Math.hypot(v.x-x,v.z-z)<=48;
+ return camera.position.y-ridgeHeight(camera.position.x,camera.position.z)<65&&Math.hypot(v.x-camera.position.x,v.z-camera.position.z)<=48;
+}
+function v7RainRoster(){
+ const list=[...folk.filter(p=>p!==anjali&&!p.mintReplacement&&!p.tea&&!p.cartVendor),...mintPeople.filter(p=>p.route)];
+ for(const [i,p] of list.entries())if(!p.v8Fallen&&!rainActors.has(p)&&!v25RainQueue.has(p)&&v25RainNear(p))v25RainQueue.set(p,i);
+}
+function v25RainStepRoster(){
+ let registered=0;
+ for(const [p,i] of v25RainQueue){
+  v25RainQueue.delete(p);
+  if(p.v8Fallen||rainActors.has(p)||!v25RainNear(p))continue;
+  const v=p.root.position,s={i,p,path:null,n:0,hidden:false,umbrella:null,home:[v.x,v.z]};
+  let searched=false;
+  if(i%3===0){
+   let door=null,best=28;
+   for(const h of homes){const d=Math.hypot(h.point[0]-v.x,h.point[1]-v.z);if(d<best){best=d;door=h;}}
+   if(door){searched=true;s.path=navPath([v.x,v.z],door.point,2400);}
+  }
+  if(!s.path?.length){s.path=null;s.umbrella=v7Umbrella(i);}
+  rainActors.set(p,s);
+  if(++registered>=2||searched)break;
+ }
+}
 // Rain particles appear immediately; roads only start collecting water after sustained rain.
 function kh24AdvanceWetness(wet,age,rain,dt){
  const time=Math.max(0,dt),delay=3.5;
@@ -5648,7 +5679,7 @@ function kh24ManualRoad(){kh24RoadOverride=wetLevel>.5?0:1;kh24SetRoadWetness(kh
 function v7Weather(dt){
  if(autoClock){gameMinutes=(gameMinutes+dt)%1440;let p=v7Period(gameMinutes);if(p!==hour)setClock(p)}v7TimeLabel();
  if(autoWeather){weatherLeft-=dt;if(weatherLeft<=0){toggleRain();weatherLeft=raining?37:100}}
- if(raining&&!wasRain){v7RainRoster()}if(raining&&life-lastRoster>2){lastRoster=life;v7RainRoster()}
+ if(raining){if(!wasRain||life-lastRoster>2){lastRoster=life;v7RainRoster()}v25RainStepRoster()}else if(v25RainQueue.size){v25RainQueue.clear()}
  if(!raining&&wasRain){for(let [p,s] of rainActors){p.khShelter=false;p.khRainHidden=false;if(s.umbrella)street.remove(s.umbrella);if(p.route){p.root.visible=true;p.route.path=null}}rainActors.clear()}
  wasRain=raining;
  kh24SetRoadWetness(kh24RoadOverride??kh24AdvanceWetness(wetLevel,kh24RainAge,raining,dt));
@@ -11423,7 +11454,7 @@ let v13MapCenter={x:-8,z:104},v13MapZoom=1,v13MapSelected=null,v13Waypoint=null,
 const v13MapWrap=$('atlasWrap');v13MapWrap.classList.add('v13MapWrap');v13MapWrap.querySelector('aside').hidden=true;v13MapWrap.querySelector('footer').hidden=true;focusPin.hidden=true;
 const v13MapTop=document.createElement('div');v13MapTop.className='v13MapTop';v13MapTop.innerHTML='<div><h2>MAP</h2></div><div class="v13MapModes"><button data-map="all" class="active">All</button><button data-map="shops">Shops</button><button data-map="activities">Activities</button><button data-map="travel">Fast Travel</button></div><button id="v13MapClose" type="button" aria-label="Close map" title="Close map (Esc or M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';v13MapWrap.append(v13MapTop);
 const v13MapTools=document.createElement('div');v13MapTools.className='v13MapTools';v13MapTools.innerHTML='<button id="v13MapPlus" title="Zoom in">+</button><button id="v13MapMinus" title="Zoom out">−</button><button id="v13MapHere" title="Center on player">◎</button><button id="v13MapFit" title="Fit full world">⛶</button>';v13MapWrap.append(v13MapTools);
-const v13Legend=document.createElement('div');v13Legend.className='v13MapLegend';v13Legend.innerHTML='<span><b style="color:#5ad4ff">▲</b> Player</span><span><b style="color:#f5c56d">●</b> Places</span><span><b style="color:#60dfae">●</b> Live traffic</span><span><b style="color:#d8ba86">━</b> Roads</span><span><b style="color:#cba5e3">━</b> Railway</span><span><b style="color:#ff8694">◆</b> Waypoint</span><small>Drag to pan · scroll to zoom · pick a place</small><span class="v24AtlasSurvey" title="Landscape outside the village is reference artwork only">Survey terrain is non-playable</span>';v13MapWrap.append(v13Legend);
+const v13Legend=document.createElement('div');v13Legend.className='v13MapLegend';v13Legend.innerHTML='<span><b style="color:#5ad4ff">▲</b> Player</span><span><b style="color:#f5c56d">●</b> Places</span><span><b style="color:#60dfae">●</b> Live traffic</span><span><b style="color:#d8ba86">━</b> Roads</span><span><b style="color:#cba5e3">━</b> Railway</span><span><b style="color:#ff8694">◆</b> Waypoint</span><small>Drag to pan · scroll to zoom · pick a place</small><span class="v25AtlasDrain"><b>◆</b> Storm drains</span><span class="v24AtlasSurvey" title="Landscape outside the village is reference artwork only">Survey terrain is non-playable</span>';v13MapWrap.append(v13Legend);
 const v13MapCard=document.createElement('div');v13MapCard.className='v13MapCard';v13MapCard.hidden=true;v13MapCard.innerHTML='<div class="v13CardTop"><span id="v13MapPlace"></span><button id="v13MapDismiss">×</button></div><p id="v13MapDistance"></p><div><button id="v13SetPoint">Set waypoint</button><button id="v13FastTravel">Visit place</button></div>';v13MapWrap.append(v13MapCard);
 const v13MapTheme={water:'#153a49',land:'#77845c',city:'#8b9482',road:'#d1c3a3',roadBorder:'#434c44',dirt:'#a5916c',field:'#738254',building:'#8f9290',rail:'#bca9a1',marker:'#eac481'};
 const v13MapCityRoads=v13City.roads;const v13VillageFootprints=blocks.filter(([a,b,w,d])=>b<150&&w>=1.5&&d>=1.5&&w*d<135).map(([x,z,w,d])=>({x,z,w:2*w,d:2*d}));
@@ -11475,18 +11506,32 @@ function v13PaintMap(){
  k.strokeStyle='#e1d9c6';k.lineWidth=2;let bar=50*scale;k.beginPath();k.moveTo(W-26-bar,H-78);k.lineTo(W-26,H-78);k.stroke();k.fillStyle='#e1d9c6';k.font='11px system-ui';k.fillText('50 m',W-26-bar/2,H-84);
 }
 // Survey context is paint only: no change to boundsPath, physics, world coordinates or stops.
-const v22AtlasSource={x:-338,z:-738,w:676,h:1314,density:1.7};
+const v22AtlasSource={x:-448,z:-1000,w:896,h:2240,density:1.42};
+// A viewport-size-independent camera guard. It clamps translation at the edge of
+// the survey, never clips/repositions actual world geometry or travel coordinates.
+function v25AtlasCamera(W,H,cx,cy,wide,fit,zoom,center){
+ const {x,z,w,h}=v22AtlasSource,pad=8;
+ const lower=Math.max(.70,(wide?H:W)/((w-2*pad)*fit),(wide?W:H)/((h-2*pad)*fit));
+ const upper=Math.max(7,lower),zv=T.MathUtils.clamp(zoom,lower,upper),scale=fit*zv;
+ const a=wide?H-cy:cx,b=wide?cy:W-cx,c=wide?cx:cy,d=wide?W-cx:H-cy;
+ const inside=(value,min,max)=>min<=max?T.MathUtils.clamp(value,min,max):(min+max)*.5;
+ center.x=inside(center.x,x+pad+a/scale,x+w-pad-b/scale);
+ center.z=inside(center.z,z+pad+c/scale,z+h-pad-d/scale);
+ return {zoom:zv,scale,lower,upper};
+}
+const v25DrainMark=o=>o.feature==='drain'&&Number.isFinite(o.markA)&&Number.isFinite(o.markB)?[o.markA,o.markB]:[o.a,o.b];
+
 function v24MainlandOutline(){
  const nearest=(a,b)=>boundsPath.reduce((best,[x,z],i)=>Math.hypot(x-a,z-b)<best[0]?[Math.hypot(x-a,z-b),i]:best,[Infinity,0])[1];
  const a=nearest(-228,-132),b=nearest(219,-106);
  if(a>=b)return boundsPath;
- const sweep=trace([boundsPath[a],[-255,-145],[-302,-158],[-342,-192],[-363,-288],[-389,-459],[-388,-650],[-374,-822],[-156,-938],[204,-951],[388,-807],[389,-588],[377,-420],[359,-294],[335,-198],[291,-145],[251,-118],boundsPath[b]],false,164);
+ const sweep=trace([boundsPath[a],[-255,-145],[-302,-158],[-345,-192],[-393,-288],[-465,-455],[-508,-649],[-531,-897],[-529,-1195],[-199,-1300],[290,-1300],[532,-1195],[519,-897],[503,-625],[462,-447],[405,-293],[339,-194],[291,-145],[251,-118],boundsPath[b]],false,218);
  return [...boundsPath.slice(0,a+1),...sweep.slice(1,-1),...boundsPath.slice(b)];
 }
 let v22AtlasCache=null;
 function v22AtlasBase(){
  if(v22AtlasCache)return v22AtlasCache;
- const {x:X,z:Z,w:W,h:H,density:D}=v22AtlasSource, c=document.createElement('canvas');c.width=Math.round(W*D);c.height=Math.round(H*D);
+ const {x:X,z:Z,w:W,h:H,density}=v22AtlasSource,D=matchMedia('(pointer:coarse)').matches?Math.min(1.08,density):density,c=document.createElement('canvas');c.width=Math.round(W*D);c.height=Math.round(H*D);
  let k=c.getContext('2d',{willReadFrequently:true});const pr=(x,z)=>[x,z],world=()=>k.setTransform(c.width/W,0,0,c.height/H,-X*c.width/W,-Z*c.height/H);
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t;
  const rnd=(x,z)=>{let h=Math.imul(x,73856093)^Math.imul(z,19349663);h=Math.imul(h^(h>>>16),2246822519);return (h>>>0)/4294967295};
@@ -11503,14 +11548,14 @@ function v22AtlasBase(){
   stroke(path,5.5,'#b4ae8c9f',true);stroke(path,2.7,'#dfc49de8',true);
  }
  // Offline relief texture. Height samples use the engine terrain, while noise only styles the surface.
- const tex=document.createElement('canvas'), N=505,M=840;tex.width=N;tex.height=M;const tc=tex.getContext('2d'),sample=tc.createImageData(N,M), heights=new Float32Array(N*M);
+ const tex=document.createElement('canvas'), N=530,M=1140;tex.width=N;tex.height=M;const tc=tex.getContext('2d'),sample=tc.createImageData(N,M), heights=new Float32Array(N*M);
  const g=(x,z,a,b,rx,rz)=>Math.exp(-(((x-a)/rx)**2+((z-b)/rz)**2));
  const edge=(x,z)=>{const d=clamp((-z-176-9*(1+Math.sin(x*.045+z*.019)))/(76+16*Math.cos(x*.036)),0,1);return d*d*(3-2*d)};
  for(let j=0;j<M;j++){
   const z=Z+j*H/(M-1);
   for(let i=0;i<N;i++){const x=X+i*W/(N-1),real=x< -60&&z<126?Math.max(0,ridgeHeight(x,z)||0):0;
    const west=z< -176?edge(x,z):0;if(!west){heights[j*N+i]=real;continue;}
-   const ridges=west*(g(x,z,-206,-255,106,124)*63+g(x,z,-285,-365,94,175)*46+g(x,z,222,-480,165,149)*29+g(x,z,-68,-564,145,131)*28);
+   const ridges=west*(g(x,z,-206,-255,106,124)*63+g(x,z,-285,-365,94,175)*46+g(x,z,222,-480,165,149)*29+g(x,z,-68,-564,145,131)*28+g(x,z,-296,-812,134,149)*37+g(x,z,262,-949,172,151)*22);
    heights[j*N+i]=real+ridges*(.64+.36*noise((x+z*.28)*.067,z*.044));
   }
  }
@@ -11537,13 +11582,13 @@ function v22AtlasBase(){
  k.lineJoin=k.lineCap='round';
  const riverControls=[[322,-186],[254,-224],[194,-249],[133,-255],[88,-277],[60,-309],[31,-319],[2,-304],[-40,-275],[-91,-269],[-130,-289],[-150,-325],[-174,-358],[-212,-367],[-256,-347],[-305,-362],[-365,-427]];
  const river=trace(riverControls,false,125);
- const fork=trace([[220,-585],[192,-544],[163,-501],[127,-484],[98,-446],[99,-420],[124,-386],[126,-346],[109,-302],[88,-277]],false,62);
+ const fork=trace([[341,-982],[323,-901],[295,-846],[290,-771],[250,-719],[214,-678],[205,-628],[220,-585],[192,-544],[163,-501],[127,-484],[98,-446],[99,-420],[124,-386],[126,-346],[109,-302],[88,-277]],false,98);
  const riverDist=(x,z,path)=>{let d=Infinity;for(let i=0;i<path.length;i+=3){const p=path[i],dx=x-p[0],dz=z-p[1];d=Math.min(d,dx*dx+dz*dz)}return Math.sqrt(d)};
  function landPlot(points,color){k.beginPath();points.forEach(([a,b],i)=>i?k.lineTo(a,b):k.moveTo(a,b));k.closePath();k.fillStyle=color;k.fill()}
  // Local field blocks follow gently warped terraces; darker seams read as hedgerows, not roads.
  const paint=['#9a9a60','#817d48','#7c8c4a','#a49864','#a99f69','#6d874e','#8e8a58','#7f714c','#a78a55'];
  let fieldNo=0;
- for(let z=-715;z<-168;z+=24)for(let x=-308;x<=320;x+=25){
+ for(let z=-977;z<-168;z+=25)for(let x=-424;x<=424;x+=27){
   const seed=fieldNo++,nz=z+Math.sin(x*.025+z*.012)*11+(.5-rnd(seed,174))*4,nx=x+Math.cos(z*.018)*4;
   const feather=clamp((-nz-157+15*Math.sin(nx*.064+z*.035))/58,0,1);
   if(nz>=-150||rnd(seed,318)>(.20+.80*feather)||riverDist(nx,nz,river)<15.5||riverDist(nx,nz,fork)<12)continue;
@@ -11558,8 +11603,8 @@ function v22AtlasBase(){
  for(const [path,s] of [[river,1],[fork,.67]]){
   for(const [w,col] of [[18,'#253e2e55'],[14,'#3d614a96'],[10.8,'#b2a77e'],[8.9,'#7f9d8c'],[7.7,'#448897'],[5.3,'#2b677f'],[2.45,'#285c72']])stroke(path,w*s,col);
  }
- for(let i=0;i<2450;i++){
-  const x=-325+rnd(i,241)*650,z=-731+rnd(i,245)*572;
+ for(let i=0;i<2850;i++){
+  const x=-433+rnd(i,241)*866,z=-985+rnd(i,245)*826;
   const chance=noise(x*.031+36,z*.030),g=riverDist(x,z,river),f=riverDist(x,z,fork);
   if(g<4.9||f<3.8||(g>16&&f>12&&chance<.56)||g>35&&f>23&&rnd(i,249)>.80)continue;
   const r=1+rnd(i,251)*2.35,crowns=['#243b2b','#344830','#455a38','#637447','#6b814f'];
@@ -11617,48 +11662,49 @@ function v22AtlasBase(){
   }
   k.restore();
  }
- // Fade only offshore tile edges into the continuous map background when panning.
- k.setTransform(1,0,0,1,0,0);k.globalCompositeOperation='destination-in';
- for(const [u,v] of [[c.width,0],[0,c.height]]){let a=k.createLinearGradient(0,0,u,v);a.addColorStop(0,'transparent');a.addColorStop(.045,'black');a.addColorStop(.955,'black');a.addColorStop(1,'transparent');k.fillStyle=a;k.fillRect(0,0,c.width,c.height)}
+ // The atlas camera stays inside the surveyed raster; no translucent seam across its margins.
  return v22AtlasCache=c;
 }
 function v22DrawAtlasBase(k,project){
  const {x,z,w,h}=v22AtlasSource,p=project(x,z),a=project(x+w,z),b=project(x,z+h),c=v22AtlasBase();
  k.save();k.transform((a[0]-p[0])/w,(a[1]-p[1])/w,(b[0]-p[0])/h,(b[1]-p[1])/h,p[0],p[1]);k.imageSmoothingEnabled=true;k.imageSmoothingQuality='medium';k.drawImage(c,0,0,w,h);k.restore();
 }
-const v22AtlasCategory=o=>/shop|market|mall|salon|bazaar|store|tea|kirana/i.test(o.name)?'shops':/mandir|temple|masjid|ghat|lake|park|ground|garden|school|farm/i.test(o.name)?'activities':'travel';
+const v22AtlasCategory=o=>o.feature==='drain'?'activities':/shop|market|mall|salon|bazaar|store|tea|kirana/i.test(o.name)?'shops':/mandir|temple|masjid|ghat|lake|park|ground|garden|school|farm/i.test(o.name)?'activities':'travel';
 function v22AtlasAccept(o){if(v13MapMode==='village')return o.b<190;if(v13MapMode==='city')return o.b>=190;return ['all','travel'].includes(v13MapMode)||v22AtlasCategory(o)===v13MapMode}
 v13PaintMap=function(){
- const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
+ const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1,Math.sqrt(4500000/Math.max(1,W*H)));
  if(atlas.width!==Math.round(W*dpr)||atlas.height!==Math.round(H*dpr)){atlas.width=Math.round(W*dpr);atlas.height=Math.round(H*dpr)}
  atlas.style.width=W+'px';atlas.style.height=H+'px';
  const k=atlas.getContext('2d'),wide=W/H>1.10,top=Math.round(v13MapTop.getBoundingClientRect().bottom),bottom=H-Math.round(v13Legend.getBoundingClientRect().height);
- const cx=W/2,cy=(top+bottom)/2,scale=Math.max(.08,Math.min((W-40)/(wide?738:524),(bottom-top-18)/(wide?505:728)))*v13MapZoom;
+ const cx=W/2,cy=(top+bottom)/2,fit=Math.max(.08,Math.min((W-40)/(wide?738:524),(bottom-top-18)/(wide?505:728)));
+ const view=v25AtlasCamera(W,H,cx,cy,wide,fit,v13MapZoom,v13MapCenter),scale=view.scale;v13MapZoom=view.zoom;
+ $('v13MapMinus').disabled=v13MapZoom<=view.lower+1e-6;$('v13MapPlus').disabled=v13MapZoom>=view.upper-1e-6;
  const project=(a,b)=>wide?[cx+(b-v13MapCenter.z)*scale,cy-(a-v13MapCenter.x)*scale]:[cx+(a-v13MapCenter.x)*scale,cy+(b-v13MapCenter.z)*scale];
- v13MapProject={project,scale,cx,cy,wide};v13MapHits=[];k.setTransform(dpr,0,0,dpr,0,0);const margin=k.createLinearGradient(0,0,W,H);margin.addColorStop(0,'#163f4f');margin.addColorStop(.52,'#113b51');margin.addColorStop(1,'#0b2b43');k.fillStyle=margin;k.fillRect(0,0,W,H);k.lineJoin=k.lineCap='round';
+ v13MapProject={project,scale,cx,cy,wide,lower:view.lower,upper:view.upper};v13MapHits=[];k.setTransform(dpr,0,0,dpr,0,0);const margin=k.createLinearGradient(0,0,W,H);margin.addColorStop(0,'#163f4f');margin.addColorStop(.52,'#113b51');margin.addColorStop(1,'#0b2b43');k.fillStyle=margin;k.fillRect(0,0,W,H);k.lineJoin=k.lineCap='round';
  v22DrawAtlasBase(k,project);
  // Visible grid and grid references use the same world projection as coordinates and markers.
  k.strokeStyle='#e8f5e833';k.fillStyle='#edf7e09c';k.lineWidth=.8;k.font='500 10px system-ui';k.textAlign='left';
  const step=scale>2.6?40:80;
- for(let a=-320;a<=320;a+=step){const [u,v]=project(a,0);k.beginPath();if(wide){k.moveTo(0,v);k.lineTo(W,v);if(v>top&&v<bottom)k.fillText(String(1+(a+320)/step),7,v-5)}else{k.moveTo(u,top);k.lineTo(u,bottom);if(u>0&&u<W)k.fillText(String.fromCharCode(65+(a+320)/step),u+4,top+13)}k.stroke()}
- for(let b=-240;b<=560;b+=step){const [u,v]=project(0,b);k.beginPath();if(wide){k.moveTo(u,top);k.lineTo(u,bottom);if(u>0&&u<W)k.fillText(String.fromCharCode(65+(b+240)/step),u+4,top+13)}else{k.moveTo(0,v);k.lineTo(W,v);if(v>top&&v<bottom)k.fillText(String(1+(b+240)/step),6,v-5)}k.stroke()}
+ const gridLabel=(n,base,alpha=false)=>{const i=(n-base)/step;return alpha&&i>=0&&i<26?String.fromCharCode(65+i):String(i+1)};
+ for(let a=-440;a<=448;a+=step){const [u,v]=project(a,0);k.beginPath();if(wide){k.moveTo(0,v);k.lineTo(W,v);if(v>top&&v<bottom)k.fillText(gridLabel(a,-440),7,v-5)}else{k.moveTo(u,top);k.lineTo(u,bottom);if(u>0&&u<W)k.fillText(gridLabel(a,-440,true),u+4,top+13)}k.stroke()}
+ for(let b=-960;b<=1200;b+=step){const [u,v]=project(0,b);k.beginPath();if(wide){k.moveTo(u,top);k.lineTo(u,bottom);if(u>0&&u<W)k.fillText(gridLabel(b,-960,true),u+4,top+13)}else{k.moveTo(0,v);k.lineTo(W,v);if(v>top&&v<bottom)k.fillText(gridLabel(b,-960),6,v-5)}k.stroke()}
  if(v13MapZoom>1.55)v13MapLive(k,project,scale);
- const used=[],rank=o=>o===v13MapSelected?20:/Home|Clock Tower|Village Gate|Bridge|Mall|School|Panchayat|Mandir|Summit Lake|Farmhouse|Salon|Ghat|Akola Heights/i.test(o.name)?3:1;
- const items=v13MapPoi().filter(v22AtlasAccept).sort((a,b)=>rank(b)-rank(a)), clean=o=>o.name.split(' · ')[0].replace('अकोला Clock Tower','Clock Tower');
+ const used=[],rank=o=>o===v13MapSelected?20:o.feature==='drain'?8:/Home|Clock Tower|Village Gate|Bridge|Mall|School|Panchayat|Mandir|Summit Lake|Farmhouse|Salon|Ghat|Akola Heights/i.test(o.name)?3:1;
+ const items=v13MapPoi().filter(v22AtlasAccept).sort((a,b)=>rank(b)-rank(a)), clean=o=>o.feature==='drain'?o.name.replace(/^Drain · /,'Drain: '):o.name.split(' · ')[0].replace('अकोला Clock Tower','Clock Tower');
  const box=(l,t,r,b)=>{k.beginPath();k.roundRect(l,t,r-l,b-t,4)};
  for(const o of items){
-  const [u,v]=project(o.a,o.b);if(u<7||u>W-10||v<top+15||v>bottom-8)continue;
-  const selected=o===v13MapSelected,home=/^Home\b/i.test(o.name),tint=selected?'#efc374':home?'#e5b95b':'#6198b2',rad=selected?7:rank(o)>1?6:3;
-  k.beginPath();if(rad>3){k.arc(u,v-4,rad,Math.PI*.86,Math.PI*2.14);k.lineTo(u,v+6);k.closePath()}else{k.arc(u,v,rad,0,PI*2)}
+  const [u,v]=project(...v25DrainMark(o));if(u<7||u>W-10||v<top+15||v>bottom-8)continue;
+  const selected=o===v13MapSelected,drain=o.feature==='drain',home=/^Home\b/i.test(o.name),tint=selected?'#efc374':drain?'#2bbbd2':home?'#e5b95b':'#6198b2',rad=selected?7:rank(o)>1?6:3;
+  k.beginPath();if(drain){k.moveTo(u,v-rad);k.lineTo(u+rad,v);k.lineTo(u,v+rad);k.lineTo(u-rad,v);k.closePath()}else if(rad>3){k.arc(u,v-4,rad,Math.PI*.86,Math.PI*2.14);k.lineTo(u,v+6);k.closePath()}else{k.arc(u,v,rad,0,PI*2)}
   k.fillStyle=tint;k.fill();k.strokeStyle='#ecf0e8';k.lineWidth=rad>3?1.15:.65;k.stroke();
-  if(rad>3){k.beginPath();k.arc(u,v-4,1.65,0,PI*2);k.fillStyle='#f8f4e6';k.fill()}
+  if(rad>3){k.beginPath();k.arc(u,drain?v:v-4,1.65,0,PI*2);k.fillStyle='#f8f4e6';k.fill()}
   let label=clean(o),bounds=null,font=innerWidth<620?10:11;k.font='650 '+font+'px system-ui';
   const w=k.measureText(label).width+11;
-  if(rank(o)>1||v13MapZoom>1.85||!['all','village','city','travel'].includes(v13MapMode))for(const [l,t] of [[u-w*.5,v-29],[u+10,v-12],[u-w-10,v-12],[u-w*.5,v+9]]){
+  if(rank(o)>1||v13MapZoom>1.85||!['all','village','city','travel'].includes(v13MapMode))for(const [l,t] of (drain?[[u-w*.5,v-30],[u+12,v-12],[u-w-12,v-12],[u-w*.5,v+10],[u+12,v-31],[u-w-12,v-31],[u+12,v+9],[u-w-12,v+9]]:[[u-w*.5,v-29],[u+10,v-12],[u-w-10,v-12],[u-w*.5,v+9]])){
    const b=[l,t,l+w,t+17];
    if(l>4&&l+w<W-50&&t>top+6&&t+17<bottom-4&&!used.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])){bounds=b;used.push(b);break}
   }
-  if(bounds){box(...bounds);k.fillStyle=selected?'#372f22ef':'#102834ed';k.fill();k.strokeStyle=selected?'#f1bf66':'#bcd2cd62';k.lineWidth=.7;k.stroke();k.fillStyle='#f1eee1';k.textAlign='left';k.fillText(label,bounds[0]+5,bounds[1]+12)}
+  if(bounds){box(...bounds);k.fillStyle=selected?'#372f22ef':'#102834ed';k.fill();k.strokeStyle=selected?'#f1bf66':drain?'#50c9dbb0':'#bcd2cd62';k.lineWidth=.7;k.stroke();k.fillStyle='#f1eee1';k.textAlign='left';k.fillText(label,bounds[0]+5,bounds[1]+12)}
   v13MapHits.push({o,p:[u,v],label:bounds});
  }
  v13MapWay(k,project);const player=project(x,z);
@@ -11671,17 +11717,17 @@ v13MapCenter={x:-3,z:170}
 
 paintMap=v13PaintMap;
 function v13MapPreset(mode){v13MapMode=mode;let mobile=innerWidth<600;v13MapCenter=mode==='village'?{x:-8,z:-15}:mode==='city'?{x:0,z:337}:{x:-3,z:170};v13MapZoom=!['village','city'].includes(mode)?1:mode==='city'?(mobile?1.08:1.12):(mobile?1.15:1.17);v13MapTop.querySelectorAll('[data-map]').forEach(b=>{b.classList.toggle('active',b.dataset.map===mode);b.setAttribute('aria-pressed',String(b.dataset.map===mode))});v13PaintMap();}
-function v13MapZoomAt(d,xp=innerWidth/2,yp=innerHeight/2){if(!v13MapProject)return;let {scale,cx,cy}=v13MapProject,dx=v13MapProject.wide?cy-yp:xp-cx,dz=v13MapProject.wide?xp-cx:yp-cy,wx=v13MapCenter.x+dx/scale,wz=v13MapCenter.z+dz/scale,old=v13MapZoom;v13MapZoom=T.MathUtils.clamp(v13MapZoom*d,.7,7);let ns=scale*v13MapZoom/old;v13MapCenter.x=wx-dx/ns;v13MapCenter.z=wz-dz/ns;v13PaintMap();}
+function v13MapZoomAt(d,xp=innerWidth/2,yp=innerHeight/2){if(!v13MapProject)return;let {scale,cx,cy}=v13MapProject,dx=v13MapProject.wide?cy-yp:xp-cx,dz=v13MapProject.wide?xp-cx:yp-cy,wx=v13MapCenter.x+dx/scale,wz=v13MapCenter.z+dz/scale,old=v13MapZoom;v13MapZoom=T.MathUtils.clamp(v13MapZoom*d,v13MapProject.lower||.7,v13MapProject.upper||7);let ns=scale*v13MapZoom/old;v13MapCenter.x=wx-dx/ns;v13MapCenter.z=wz-dz/ns;v13PaintMap();}
 v13MapTop.querySelectorAll('[data-map]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.map==='all'));b.onclick=()=>v13MapPreset(b.dataset.map)});$('v13MapClose').onclick=toggleMap;$('v13MapPlus').onclick=()=>v13MapZoomAt(1.3);$('v13MapMinus').onclick=()=>v13MapZoomAt(1/1.3);$('v13MapFit').onclick=()=>v13MapPreset('all');$('v13MapHere').onclick=()=>{v13MapCenter={x,z};v13MapZoom=2.5;v13PaintMap()};
 $('v13MapDismiss').onclick=()=>{v13MapSelected=null;v13MapCard.hidden=true;v13PaintMap()};$('v13SetPoint').onclick=()=>{if(!v13MapSelected)return;v13Waypoint={x:v13MapSelected.a,z:v13MapSelected.b,name:v13MapSelected.name};v13PaintMap();v13MapCard.hidden=true;message('Waypoint · '+v13Waypoint.name)};$('v13FastTravel').onclick=()=>{if(!v13MapSelected)return;const o=v13MapSelected;if(travel(o)){v13MapCard.hidden=true;}else{$('v13MapPlace').textContent='No safe arrival nearby · choose another place';}};
 atlas.onpointerdown=e=>{v13MapDrag={x:e.clientX,y:e.clientY,moved:false};atlas.setPointerCapture(e.pointerId);atlas.style.cursor='grabbing'};
 atlas.onpointermove=e=>{if(!v13MapDrag)return;let dx=e.clientX-v13MapDrag.x,dy=e.clientY-v13MapDrag.y;if(Math.abs(dx)+Math.abs(dy)>1){v13MapDrag.moved=true;v13MapCenter.x-=(v13MapProject.wide?-dy:dx)/v13MapProject.scale;v13MapCenter.z-=(v13MapProject.wide?dx:dy)/v13MapProject.scale;v13MapDrag.x=e.clientX;v13MapDrag.y=e.clientY;v13PaintMap()}};
-atlas.onpointerup=e=>{let moved=v13MapDrag?.moved;v13MapDrag=null;atlas.style.cursor='grab';if(moved)return;let hit=v13MapHits.find(({label:b})=>b&&e.clientX>b[0]&&e.clientX<b[2]&&e.clientY>b[1]&&e.clientY<b[3])||v13MapHits.filter(h=>Math.hypot(h.p[0]-e.clientX,h.p[1]-e.clientY)<13).sort((a,b)=>Math.hypot(a.p[0]-e.clientX,a.p[1]-e.clientY)-Math.hypot(b.p[0]-e.clientX,b.p[1]-e.clientY))[0];if(!hit){v13MapCard.hidden=true;return}v13MapSelected=hit.o;$('v13MapPlace').textContent=hit.o.name;$('v13MapDistance').textContent=Math.round(Math.hypot(x-hit.o.a,z-hit.o.b))+' m away · '+(hit.o.b>=190?'City':'Village');v13MapCard.hidden=false;v13PaintMap()};
+atlas.onpointerup=e=>{let moved=v13MapDrag?.moved;v13MapDrag=null;atlas.style.cursor='grab';if(moved)return;let hit=v13MapHits.find(({label:b})=>b&&e.clientX>b[0]&&e.clientX<b[2]&&e.clientY>b[1]&&e.clientY<b[3])||v13MapHits.filter(h=>Math.hypot(h.p[0]-e.clientX,h.p[1]-e.clientY)<13).sort((a,b)=>Math.hypot(a.p[0]-e.clientX,a.p[1]-e.clientY)-Math.hypot(b.p[0]-e.clientX,b.p[1]-e.clientY))[0];if(!hit){v13MapCard.hidden=true;return}v13MapSelected=hit.o;$('v13MapPlace').textContent=hit.o.name;$('v13MapDistance').textContent=Math.round(Math.hypot(x-hit.o.a,z-hit.o.b))+' m away · '+(hit.o.b>=190?'City':'Village');if(hit.o.feature==='drain'&&hit.o.details){const detail=document.createElement('span');detail.className='v25DrainDetails';detail.textContent=hit.o.details;$('v13MapDistance').append(detail)}v13MapCard.hidden=false;v13PaintMap()};
 atlas.onpointercancel=()=>v13MapDrag=null;atlas.onclick=null;atlas.onwheel=e=>{if(mapOpen){e.preventDefault();v13MapZoomAt(e.deltaY<0?1.17:1/1.17,e.clientX,e.clientY)}};
 window.addEventListener('resize',()=>{if(mapOpen)v13PaintMap()});
 window.addEventListener('keydown',e=>{if(mapOpen&&['Escape','KeyM','KeyL'].includes(e.code)&&(e.code==='Escape'||!e.target.closest?.('input,textarea,[contenteditable]'))){e.preventDefault();e.stopImmediatePropagation();toggleMap()}},true);
 radarDraw=function(){let k=rk,W=240,H=240,sc=3.4;k.clearRect(0,0,W,H);k.save();k.beginPath();k.arc(120,120,117,0,PI*2);k.clip();k.fillStyle='#153a49';k.fillRect(0,0,W,H);let px=flight?camera.position.x:x,pz=flight?camera.position.z:z;const project=(a,b)=>[120+(a-px)*sc,120+(b-pz)*sc];v13MapFeatures(k,project,sc,false,true);v13MapLive(k,project,sc,true);
- for(let o of v13MapPoi()){let p=project(o.a,o.b);if(p[0]<0||p[0]>240||p[1]<0||p[1]>240)continue;k.beginPath();k.arc(...p,3,0,2*PI);k.fillStyle='#ffd17c';k.fill()}
+ for(let o of v13MapPoi()){let p=project(...v25DrainMark(o));if(p[0]<0||p[0]>240||p[1]<0||p[1]>240)continue;k.beginPath();k.arc(...p,3,0,2*PI);k.fillStyle=o.feature==='drain'?'#49cbdf':'#ffd17c';k.fill()}
  if(v13Waypoint){let dx=v13Waypoint.x-px,dz=v13Waypoint.z-pz,d=Math.hypot(dx,dz);if(d<5)v13Waypoint=null;else if(d*sc>94){let p=[120+dx/d*93,120+dz/d*93];k.fillStyle='#ff8294';k.beginPath();k.arc(...p,5,0,2*PI);k.fill()}else v13MapWay(k,project);}
  v13Arrow(k,[120,120],yaw,12);k.fillStyle='#f6f5e6';k.font='bold 13px system-ui';k.textAlign='center';k.fillText('N',120,15);k.restore();
 };
@@ -12154,6 +12200,18 @@ kh24DrainSwitch.addEventListener('change',()=>{
  dirty=true;
 });
 tick(()=>{if(kh24DrainRoot.visible)kh24DrainWater.uniforms.runoff.value=wetLevel;});
+
+// Map pins follow the actual centerlines; visiting uses a separate clear spot on the road.
+for(const [name,path,arrival,details] of [
+ ['Drain · Shivaji Chowk East',kh24DrainRuns[0],[16.7,-13.65,Math.PI,-.20],'East of Shivaji Maharaj Chowk, by the houses on the south side of the lane.'],
+ ['Drain · North Village Lane',kh24DrainRuns[1],[-17.8,-76.4,0,-.24],'On the northern lane, along its north shoulder.'],
+ ['Drain · Ghat River Outlet',kh24DrainOutfall,[-20.7,-101.3,0,-.25],'At the village riverbank, just beyond the northern road.']
+]){
+ if(!path?.length)continue;
+ const p=path[Math.floor(path.length/2)];
+ destination(name,...arrival);
+ Object.assign(stops.at(-1),{feature:'drain',markA:p[0],markB:p[1],details});
+}
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
 const kh21Aerial=target();
@@ -12166,38 +12224,120 @@ function kh21FlightTarget(){
  if(kh21Aerial.width!==w||kh21Aerial.height!==h)kh21Aerial.setSize(w,h);
  return kh21Aerial;
 }
-function draw(now){if(settings.open){v12MusicTick(0);v10StopAudio();v11Stop();last=now;if(!window.freeze)requestAnimationFrame(draw);return}if(mapOpen){v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;if(!window.freeze)requestAnimationFrame(draw);return}
+// One owner of the animation frame. A failed optional pass may not kill the
+// frame chain or leave renderer state attached to the wrong framebuffer.
+const kh25DisabledPasses=new Set();
+let kh25FrameID=0,kh25Errors=0,kh25NextMirror=0,kh25NextMeter=0,kh25LightGraphics=false,kh25ContextFreeze=false,kh25SavedFreeze=false;
+function kh25Optional(feature,action){
+ if(kh25DisabledPasses.has(feature))return;
+ try{action();}
+ catch(error){
+  kh25DisabledPasses.add(feature);
+  console.warn('Khakata skipped optional work:',typeof feature==='string'?feature:feature.name||'scene callback',error);
+ }
+}
+function kh25UseLighterGraphics(){
+ kh25LightGraphics=true;atmosphere.mirror.value=null;kh20Quality(2);
+}
+function kh25Schedule(){
+ if(!kh25FrameID&&!window.freeze&&!kh25ContextFreeze)kh25FrameID=requestAnimationFrame(kh25Frame);
+}
+function kh25Frame(now){
+ kh25FrameID=0;if(window.freeze||kh25ContextFreeze)return;
+ try{draw(now);kh25Errors=0;}
+ catch(error){
+  if(gl.isContextLost()){window.kh25GraphicsLost();return;}
+  console.warn('Khakata frame recovery',error);kh25Errors++;
+  if(kh25Errors===1){
+   try{renderer.resetState();renderer.setRenderTarget(null);kh25UseLighterGraphics();last=now;}
+   catch(recoveryError){console.warn('Khakata recovery setup failed',recoveryError);}
+  }else if(kh25Errors>=3){
+   window.freeze=true;window.kh24ShowError?.('The graphics frame could not recover. Try Low Graphics.');
+  }
+ }finally{kh25Schedule();}
+}
+window.kh25GraphicsLost=()=>{
+ if(kh25ContextFreeze)return;
+ kh25SavedFreeze=!!window.freeze;kh25ContextFreeze=true;keys={};
+ if(kh25FrameID){cancelAnimationFrame(kh25FrameID);kh25FrameID=0;}
+ if(!document.querySelector('.kh20RuntimeError')){
+  const status=document.createElement('div');status.id='kh25Recovering';status.className='kh20RuntimeError';status.setAttribute('role','status');
+  const line=document.createElement('span');line.textContent='Graphics paused. Waiting for the browser to recover…';
+  const low=document.createElement('button');low.textContent='Open Low Graphics';low.onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics','low');location.assign(u.href);};
+  status.append(line,low);document.body.append(status);
+ }
+};
+window.kh25GraphicsRestored=()=>{
+ if(!kh25ContextFreeze||gl.isContextLost())return;
+ try{
+  renderer.setRenderTarget(null);kh25UseLighterGraphics();
+  kh25NextMirror=kh25NextMeter=0;kh25Errors=0;last=performance.now();
+  kh25ContextFreeze=false;window.freeze=kh25SavedFreeze;
+  document.getElementById('kh25Recovering')?.remove();kh25Schedule();
+ }catch(error){
+  console.warn('Khakata graphics restore failed',error);
+  document.querySelector('#kh25Recovering span')?.replaceChildren('Graphics could not resume. Open Low Graphics to keep playing.');
+ }
+};
+function draw(now){if(settings.open){v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
  // Let the HUD paint on the preserved ground frame before any cold aerial shader work.
- if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;requestAnimationFrame(draw);return;}
- let dt=Math.min((now-last)*.001,.125);last=now;
-if(inside){v12MusicTick(dt);v10StopAudio();v11Stop();v7Weather(dt);window.silenceFalls?.();stopVendorVoice();for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);if($('photos').hidden)houseFrame(dt);if(!window.freeze)requestAnimationFrame(draw);return}
-$('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)fn(dt);v7Traffic(dt);v8FallTick(dt);v8Yield(dt);let oldX=x,oldZ=z;walk(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;updateFullNPCs(dt);v8FallVisual(dt);crowdTick(dt);v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
+ if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;return;}
+ let dt=Math.max(0,Math.min((now-last)*.001,.125));last=now;
+if(inside){v12MusicTick(dt);v10StopAudio();v11Stop();v7Weather(dt);window.silenceFalls?.();stopVendorVoice();for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);if($('photos').hidden)houseFrame(dt);return}
+$('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)kh25Optional(fn,()=>fn(dt));v7Traffic(dt);v8FallTick(dt);v8Yield(dt);let oldX=x,oldZ=z;walk(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;updateFullNPCs(dt);v8FallVisual(dt);crowdTick(dt);v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
  if(!mode&&frames>12){
  slow=dt>.041?slow+1:Math.max(0,slow-1);fast=dt<.018?fast+1:0
  if(slow>25&&scale>.61){scale=Math.max(.6,scale*.82);slow=0;resize()}
  if(fast>200&&scale<1){scale=Math.min(1,scale+.07);fast=0;resize()}
  }
  exposure.value+=(goal-exposure.value)*(1-Math.exp(-dt*1.45));time.value=life;atmosphere.t.value=life
- if(!kh23Safe&&atmosphere.rainRoad.value&&!flight&&(dirty||!mirrorPose.equals(camera.matrixWorld))){
- dirty=false;mirrorPose.copy(camera.matrixWorld)
- reverse.projectionMatrix.copy(camera.projectionMatrix);reverse.projectionMatrixInverse.copy(camera.projectionMatrixInverse)
- reverse.matrixWorld.multiplyMatrices(flip,camera.matrixWorld).multiply(horizontal).decompose(reverse.position,reverse.quaternion,reverse.scale)
- wet.forEach(a=>a.visible=false);atmosphere.mirror.value=null
- renderer.setRenderTarget(reflection);renderer.render(street,reverse)
- wet.forEach(a=>a.visible=true);atmosphere.mirror.value=reflection.texture
+ const dew=atmosphere.rainRoad.value;
+ if(!kh23Safe&&!kh25LightGraphics&&dew>.01&&!flight&&now>=kh25NextMirror&&(dirty||!mirrorPose.equals(camera.matrixWorld))){
+  kh25NextMirror=now+138;
+  kh25Optional('road reflection',()=>{
+   dirty=false;mirrorPose.copy(camera.matrixWorld);
+   reverse.projectionMatrix.copy(camera.projectionMatrix);reverse.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+   reverse.matrixWorld.multiplyMatrices(flip,camera.matrixWorld).multiply(horizontal).decompose(reverse.position,reverse.quaternion,reverse.scale);
+   const shadowUpdate=renderer.shadowMap.autoUpdate,prior=wet.map(a=>a.visible);
+   try{
+    for(const a of wet)a.visible=false;
+    atmosphere.mirror.value=null;renderer.shadowMap.autoUpdate=false;
+    renderer.setRenderTarget(reflection);renderer.render(street,reverse);
+    atmosphere.mirror.value=reflection.texture;
+   }finally{
+    wet.forEach((a,i)=>{a.visible=prior[i];});renderer.shadowMap.autoUpdate=shadowUpdate;
+    renderer.setRenderTarget(null);
+   }
+  });
  }
- if(mounted&&(!kh23Safe||!thirdPerson)&&life-rearTime>(kh23Safe?.38:.15)){
- rearTime=life;rearCam.position.copy(camera.position);rearCam.rotation.set(-.04,yaw+PI,0,'YXZ')
- renderer.setRenderTarget(rearRT);renderer.render(street,rearCam)}
+ if(mounted&&!thirdPerson&&life-rearTime>((kh23Safe||kh25LightGraphics) ? .38 : .24)){
+  rearTime=life;
+  kh25Optional('rear mirror',()=>{
+   rearCam.position.copy(camera.position);rearCam.rotation.set(-.04,yaw+PI,0,'YXZ');
+   const shadowUpdate=renderer.shadowMap.autoUpdate;
+   try{renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(rearRT);renderer.render(street,rearCam);}
+   finally{renderer.shadowMap.autoUpdate=shadowUpdate;renderer.setRenderTarget(null);}
+  });
+ }
  let nearPlane=flight?Math.max(.5,camera.position.y*.025):.045;if(camera.near!==nearPlane){camera.near=nearPlane;camera.updateProjectionMatrix();}post.uniforms.nearPlane.value=nearPlane;
  const target=kh21FlightTarget();
  post.uniforms.pic.value=target.texture;post.uniforms.depthMap.value=target.depthTexture;
  post.uniforms.pix.value=flight?kh21Pixels.set(target.width,target.height):atmosphere.screenSize.value;
  renderer.setRenderTarget(target);renderer.render(street,camera);if(mounted&&!thirdPerson&&!avatar.r.visible)showBars()
- if(hdr&&!flight&&frames>=36&&frames%18===0){measuring.value=true;renderer.setRenderTarget(meter);renderer.render(screen,ortho);renderer.readRenderTargetPixels(meter,0,0,1,1,out);measuring.value=false;goal=clamp(.116/Math.max(.01,(out[0]/255)**2),.73,1.29)}
+ // Avoid synchronizing the GPU while the wet-road pass is active.
+ if(hdr&&!kh25LightGraphics&&!flight&&dew<=.01&&frames>=36&&now>=kh25NextMeter){
+  kh25NextMeter=now+1500;
+  kh25Optional('exposure readback',()=>{
+   measuring.value=true;
+   try{
+    renderer.setRenderTarget(meter);renderer.render(screen,ortho);renderer.readRenderTargetPixels(meter,0,0,1,1,out);
+    goal=clamp(.116/Math.max(.01,(out[0]/255)**2),.73,1.29);
+   }finally{measuring.value=false;renderer.setRenderTarget(null);}
+  });
+ }
  renderer.setRenderTarget(null);renderer.render(screen,ortho)
  
- badgeTick();frames++;if(!window.freeze)requestAnimationFrame(draw)
+ badgeTick();frames++;
 }
 window.review={get tractors(){return tractorStatus()},tractorStep(seconds){for(let i=0;i<Math.ceil(seconds/.1);i++)tractorsStep(.1,true);return tractorStatus()},get market(){return marketUpdate},get power(){return villagePower},get traffic(){let b=villageTraffic.bus,v=villageTraffic.vendor;const info=f=>({position:[f.u,f.v],heading:f.heading,progress:f.i,routeLength:f.route.length,stops:f.data.stops.length,stopped:f.wait,stop:f.stop,visited:f.visited,laps:f.laps,speed:f.speed,signs:f.signs});return {bus:info(b),vendor:info(v),stall:villageTraffic.stall,audio:v.audio()}},trafficStep(seconds){for(let i=0;i<Math.ceil(seconds*8);i++){life+=.125;villageTraffic.bus.testStep(.125);villageTraffic.vendor.testStep(.125)}},get vehicleAssets(){return {autos:autoModels.map(n=>({position:n.position.toArray(),model:n.userData.vehicleAsset})),bikes:rides.filter(n=>!n.scoot&&n.model.userData.vehicleAsset).map(n=>({name:n.name,position:n.model.position.toArray(),model:n.model.userData.vehicleAsset,visible:n.model.visible})),panipuri:paniInfo}},get lifeNPC(){return mintPeople.map(n=>({name:n.name,id:n.id,pos:n.root.position.toArray(),route:n.route?.targets.length,target:n.route?.targets[n.route.index]?.kind,visited:n.route?.visited,waiting:n.route?.wait,phase:n.gait,walking:n.route?.moving,fail:n.route?.failures}))},get homes(){return houseDoors},get homeApproach(){return homes.map(h=>{let id=snap(h.point);return {house:[h.x,h.z],wanted:h.point,actual:id>=0?coords(id):null,distance:id>=0?Math.hypot(coords(id)[0]-h.point[0],coords(id)[1]-h.point[1]):null}})},get roadway(){return roadWorkInfo},npcStep(seconds){for(let i=0;i<Math.ceil(seconds*20);i++){life+=.05;lifeWalkTick(.05)}},npcAt(i){let n=mintPeople[i];x=n.root.position.x+Math.sin(n.root.rotation.y)*3.2;z=n.root.position.z+Math.cos(n.root.rotation.y)*3.2;yaw=n.root.rotation.y;pitch=-.12;sway=0},get mint(){return mintInstances.map(n=>({id:n.id,name:n.name,pos:n.root.position.toArray(),angle:n.angle,height:n.height,foot:n.foot,visible:n.model.visible,triangles:n.model.geometry.index.count/3,prop:n.prop}))},mintView(i,dist=2.5){const n=mintInstances[i],a=n.root.rotation.y;x=n.root.position.x+Math.sin(a)*dist;z=n.root.position.z+Math.cos(a)*dist;yaw=a;pitch=Math.atan2(n.height*.54-1.65,dist);sway=0},get nearbyMint(){return nearestPerson()?.name},get cattle(){return [...companions.values()].filter(a=>a.realistic).map(a=>({name:a.name,position:a.root.position.toArray(),heading:a.root.rotation.y,visible:a.realistic.model.visible,triangles:a.realistic.model.geometry.index.count/3,feed:a.fed,phase:a.phase}))},get room(){return [inside,px,pz]},toggleMap,get keys(){return keys},hillRoad,sites,outskirts,ridgeHeight,clearAt,blocks,stops,travel,get control(){return controlled?.name},get active(){return valOf(nearestAct()?.label)},get voice(){return [!!speechBuffer,!!speaker,spoken]},visitTick,get visit(){return visit},get hour(){return hour},get crowd(){return folk.map(n=>[n.name,n.root.position.x,n.root.position.z])},get ride(){return [mounted?.name,velocity,rides.map(b=>[b.x,b.z,b.model.visible])]},walk,draw,camera,get state(){return [x,z,yaw,pitch,goal,frames,out[0]]},pose(u,v,w,h){x=center(v)+u;z=v;yaw=w;pitch=h;sway=0},move(code,n){keys[code]=true;for(let i=0;i<n;i++){life+=1/60;walk(1/60);crowdTick(1/60)};keys[code]=false}}
 
@@ -12214,7 +12354,7 @@ await new Promise(r=>setTimeout(r,180));
 if(gl.isContextLost())throw Error('Graphics connection lost during startup. Close other tabs and retry.');
 $('loader').remove();window.ready=true;window.freeze=requestedFreeze;
 if(!requestedFreeze){
- requestAnimationFrame(draw);
+ kh25Schedule();
  // Run the original lighting calculation after the player can move.
  setTimeout(kh24StartLights,700);
 }

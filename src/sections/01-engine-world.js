@@ -109,10 +109,11 @@ window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,profi
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR · Low graphics';
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();window.freeze=true;
- window.kh24ShowError?.('Graphics connection lost. Restart Khakata; if it repeats, try Low or update the graphics driver.');
+ e.preventDefault();
+ if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
+ else{window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and try Low Graphics.');}
 });
-canvas.addEventListener('webglcontextrestored',()=>window.kh24ShowError?.('Graphics recovered. Choose Reload to start a clean session.'));
+canvas.addEventListener('webglcontextrestored',()=>{if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
 const tex=async url=>{let t=await new T.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 const solids=new Map,geos=new Map,lights=[],unit=new T.BoxGeometry()

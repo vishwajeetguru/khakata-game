@@ -151,7 +151,34 @@ function v7NextTime(){let i=(v7Period(gameMinutes)+1)%4;gameMinutes=[7*60,13*60,
 v7Clock.onclick=v7NextTime;
 let lastRoster=-10;let rainActors=new Map(),v7UmbrellaColors=[0x602938,0x24595e,0x354862,0xd49a35,0x424140];
 function v7Umbrella(i){let root=group(street);cyl(root,v7UmbrellaColors[i%5],0,2.03,0,.08,.58,.24,12);rod3(root,0x454746,.11,1.12,0,.11,2.04,0,.013);root.visible=false;return root}
-function v7RainRoster(){const list=[...folk.filter(p=>p!==anjali&&!p.mintReplacement&&!p.tea&&!p.cartVendor),...mintPeople.filter(p=>p.route)];for(let [i,p] of list.entries()){if(p.v8Fallen)continue;let v=p.root.position;if(Math.hypot(v.x-x,v.z-z)>48&&!flight)continue;if(rainActors.has(p))continue;let s={i,p,path:null,n:0,hidden:false,umbrella:null,home:[v.x,v.z]};if(i%3===0){let h=homes.reduce((a,b)=>Math.hypot(b.point[0]-v.x,b.point[1]-v.z)<Math.hypot(a.point[0]-v.x,a.point[1]-v.z)?b:a,homes[0]);if(h&&Math.hypot(h.point[0]-v.x,h.point[1]-v.z)<28)s.path=navPath([v.x,v.z],h.point);if(!s.path?.length)s.path=null}if(!s.path)s.umbrella=v7Umbrella(i);rainActors.set(p,s)}}
+// Queue nearby NPC rain reactions instead of routing an entire crowd on one frame.
+const v25RainQueue=new Map();
+function v25RainNear(p){
+ const v=p.root?.position;if(!v)return false;
+ if(!flight)return Math.hypot(v.x-x,v.z-z)<=48;
+ return camera.position.y-ridgeHeight(camera.position.x,camera.position.z)<65&&Math.hypot(v.x-camera.position.x,v.z-camera.position.z)<=48;
+}
+function v7RainRoster(){
+ const list=[...folk.filter(p=>p!==anjali&&!p.mintReplacement&&!p.tea&&!p.cartVendor),...mintPeople.filter(p=>p.route)];
+ for(const [i,p] of list.entries())if(!p.v8Fallen&&!rainActors.has(p)&&!v25RainQueue.has(p)&&v25RainNear(p))v25RainQueue.set(p,i);
+}
+function v25RainStepRoster(){
+ let registered=0;
+ for(const [p,i] of v25RainQueue){
+  v25RainQueue.delete(p);
+  if(p.v8Fallen||rainActors.has(p)||!v25RainNear(p))continue;
+  const v=p.root.position,s={i,p,path:null,n:0,hidden:false,umbrella:null,home:[v.x,v.z]};
+  let searched=false;
+  if(i%3===0){
+   let door=null,best=28;
+   for(const h of homes){const d=Math.hypot(h.point[0]-v.x,h.point[1]-v.z);if(d<best){best=d;door=h;}}
+   if(door){searched=true;s.path=navPath([v.x,v.z],door.point,2400);}
+  }
+  if(!s.path?.length){s.path=null;s.umbrella=v7Umbrella(i);}
+  rainActors.set(p,s);
+  if(++registered>=2||searched)break;
+ }
+}
 // Rain particles appear immediately; roads only start collecting water after sustained rain.
 function kh24AdvanceWetness(wet,age,rain,dt){
  const time=Math.max(0,dt),delay=3.5;
@@ -169,7 +196,7 @@ function kh24ManualRoad(){kh24RoadOverride=wetLevel>.5?0:1;kh24SetRoadWetness(kh
 function v7Weather(dt){
  if(autoClock){gameMinutes=(gameMinutes+dt)%1440;let p=v7Period(gameMinutes);if(p!==hour)setClock(p)}v7TimeLabel();
  if(autoWeather){weatherLeft-=dt;if(weatherLeft<=0){toggleRain();weatherLeft=raining?37:100}}
- if(raining&&!wasRain){v7RainRoster()}if(raining&&life-lastRoster>2){lastRoster=life;v7RainRoster()}
+ if(raining){if(!wasRain||life-lastRoster>2){lastRoster=life;v7RainRoster()}v25RainStepRoster()}else if(v25RainQueue.size){v25RainQueue.clear()}
  if(!raining&&wasRain){for(let [p,s] of rainActors){p.khShelter=false;p.khRainHidden=false;if(s.umbrella)street.remove(s.umbrella);if(p.route){p.root.visible=true;p.route.path=null}}rainActors.clear()}
  wasRain=raining;
  kh24SetRoadWetness(kh24RoadOverride??kh24AdvanceWetness(wetLevel,kh24RainAge,raining,dt));

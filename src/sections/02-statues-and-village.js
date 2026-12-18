@@ -2026,7 +2026,9 @@ function resize(){
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  window.kh24Graphics.renderSize=[w,h];
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
- camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);reflection.setSize(kh23Safe?2:Math.max(2,Math.floor(w*.64)),kh23Safe?2:Math.max(2,Math.floor(h*.64)));atmosphere.screenSize.value.set(w,h)
+ camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);
+ const reflectScale=Math.min(.5,Math.sqrt(175000/(w*h)));
+ reflection.setSize(kh23Safe?2:Math.max(2,Math.floor(w*reflectScale)),kh23Safe?2:Math.max(2,Math.floor(h*reflectScale)));atmosphere.screenSize.value.set(w,h)
 }
 window.onresize=()=>{resize();if(mapOpen)paintMap()};resize()
 function kh20Quality(selection){
