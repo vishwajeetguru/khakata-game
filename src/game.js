@@ -16648,11 +16648,23 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  for(let i=1;i<=n;i++){const t=i/n;if(!fits(f.u+du*t,f.v+dv*t,f.heading+turn*t))return false;}
  return true;
 });
-// A dedicated, volatile QA session for fictional game gear and vehicle scenarios.
-if(kh44TestMode)(()=>{
+// Playtest actions never affect the normal save. Normal Controls launch a separate session.
+(()=>{
  const gear={KHAGUNS:[0,1,7,8],KHAPISTOL:[0],KHARIFLE:[1],KHAKATTA:[7],KHASHOTGUN:[8]};
  const tools={KHAAUTO:'Bring a parked auto',KHABIKE:'Bring a motorcycle',KHASCOOT:'Bring a scooter',KHACYCLE:'Bring a bicycle',KHABUS:'Go near the existing bus',KHACAR:'Go near an existing city car'};
- const allowed=()=>window.ready&&!inside&&!flight&&!mapOpen&&!settings.open&&!mounted&&!controlled&&!prayerActive&&!v18PhotoOn&&!window.kh29LoadoutOpen?.()&&!window.kh28WheelOpen?.();
+ const allowed=fromSettings=>window.ready&&!inside&&!flight&&!mapOpen&&(!settings.open||fromSettings)&&!mounted&&!controlled&&!prayerActive&&!v18PhotoOn&&!kh27Seat&&!window.kh29LoadoutOpen?.()&&!window.kh28WheelOpen?.();
+ const choices=[
+  ['KHAGUNS','All firearms + backpack'],['KHAPISTOL','Pistol'],['KHARIFLE','Rifle'],['KHAKATTA','Desi Katta'],['KHASHOTGUN','Shotgun'],
+  ['KHAREFILL','Refill equipped ammo'],...Object.entries(tools)
+ ];
+ const known=new Set(choices.map(([code])=>code));
+ function refill(){
+  const id=kh28Selected,p=window.kh41CombatConfig(id);
+  if(!p||!kh28Bag.has(id))return 'Equip a firearm before refilling.';
+  kh28Bag.set(id,kh29Qty(id,2*p.magSize));kh41Magazine.set(id,p.magSize);
+  window.kh41SlotChanged();kh41SaveMagazine();kh29Save();
+  return kh28Gear[id].n+' refilled for this test session';
+ }
  function loadout(ids){
   kh29HasBag=true;
   for(const [i,id] of ids.entries()){
@@ -16707,15 +16719,59 @@ if(kh44TestMode)(()=>{
   }
   return 'No safe approach found. Try again in a moment.';
  }
- function run(value){
+ function run(value,fromSettings=false){
+  if(!kh44TestMode)return 'Test mode is off';
   const code=value.trim().toUpperCase();
-  if(!allowed())return 'Close other menus and get on foot before using a cheat.';
+  if(!allowed(fromSettings))return 'Close other menus and get on foot before using a cheat.';
   if(Object.hasOwn(gear,code))return loadout(gear[code]);
+  if(code==='KHAREFILL')return refill();
   if(code==='KHAAUTO')return bringAuto();
   if(['KHABIKE','KHASCOOT','KHACYCLE'].includes(code))return bringBike(code);
   if(code==='KHABUS'||code==='KHACAR')return approach(code);
   return 'Unknown cheat code';
  }
+ function testURL(enabled,code){
+  const u=new URL(location.href);u.searchParams.set('v','V45-Controls-Cheats');
+  u.searchParams.delete('cheat');u.searchParams.delete('test');
+  if(enabled){u.searchParams.set('test','1');if(known.has(code))u.searchParams.set('cheat',code);}
+  return u.href;
+ }
+ function installMenu(){
+  const pane=settings.querySelector('[data-panel="controls"]');
+  if(!pane||pane.querySelector('#kh45Cheats'))return;
+  const box=document.createElement('section');box.id='kh45Cheats';box.setAttribute('aria-labelledby','kh45CheatsTitle');
+  const title=document.createElement('h3');title.id='kh45CheatsTitle';title.textContent='Cheat codes';
+  const info=document.createElement('p');info.textContent=kh44TestMode?'TEST MODE ON · Selecting a code applies it now. The normal save is untouched.':'TEST MODE OFF · Selecting a code starts a separate, fresh test session and applies it automatically.';
+  const actions=document.createElement('div');actions.className='kh45Actions';
+  const status=document.createElement('p');status.setAttribute('role','status');
+  function btn(parent,label,fn){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b;
+  }
+  if(kh44TestMode){
+   btn(actions,'Reset test session',()=>location.replace(testURL(true)));
+   btn(actions,'Turn off & return to normal game',()=>location.replace(testURL(false)));
+  }else btn(actions,'Enable test mode',()=>location.assign(testURL(true)));
+  const grid=document.createElement('div');grid.className='kh45Grid';
+  for(const [code,label] of choices){
+   if(!kh44TestMode&&code==='KHAREFILL')continue;
+   btn(grid,label,()=>{
+    if(!kh44TestMode){location.assign(testURL(true,code));return;}
+    const result=run(code,true);status.textContent=result;message(result);
+    if(!/^(Close|No |Equip|That )/.test(result))v7Close();
+   }).dataset.cheat=code;
+  }
+  box.append(title,info,actions,grid,status);
+  const heading=pane.querySelector('h3,h2');if(heading)heading.after(box);else pane.prepend(box);
+  const css=document.createElement('style');css.textContent='#kh45Cheats{display:grid;gap:10px;margin:10px 0 18px;padding:14px;background:#152d35;border:1px solid #749ca271;border-radius:10px}#kh45Cheats h3,#kh45Cheats p{margin:0}#kh45Cheats p{font-size:13px;line-height:1.4;color:#d9e6dd}#kh45Cheats [role=status]:empty{display:none}#kh45Cheats [role=status]{color:#ffdb8e}#kh45Cheats .kh45Actions{display:flex;gap:7px;flex-wrap:wrap}#kh45Cheats .kh45Grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:7px}#kh45Cheats button{min-height:44px;border-radius:7px;border:1px solid #8ba9a7;color:#f9efdb;background:#25454b;font:650 13px/1.2 system-ui;cursor:pointer;padding:7px 10px}#kh45Cheats .kh45Actions button{border-color:#caab65;color:#ffe5ac}#kh45Cheats button:focus-visible{outline:2px solid #ffdd87;outline-offset:2px}';document.head.append(css);
+ }
+ installMenu();
+ if(!kh44TestMode)return;
+ window.kh45ApplyInitialCheat=()=>{
+  const u=new URL(location.href),code=u.searchParams.get('cheat');
+  if(code===null)return;
+  u.searchParams.delete('cheat');history.replaceState(history.state,'',u.href);
+  if(known.has(code))message(run(code));
+ };
  const panel=document.createElement('dialog');panel.id='kh44TestPanel';panel.setAttribute('aria-labelledby','kh44TestTitle');
  panel.innerHTML='<form><h2 id="kh44TestTitle">Khakata · Playtest</h2><p>Temporary test session. Refresh clears it. Your normal game save is untouched.</p><label for="kh44Code">Cheat code</label><div class="kh44Input"><input id="kh44Code" maxlength="24" autocomplete="off" spellcheck="false" placeholder="KHAAUTO"><button type="submit">Run</button></div><div id="kh44Codes"></div><p role="status"></p><button class="kh44Close" type="button">Back to game</button></form>';
  const button=document.createElement('button');button.id='kh44TestLauncher';button.type='button';button.textContent='TEST · Cheats';button.setAttribute('aria-keyshortcuts','Shift+K');
@@ -16724,7 +16780,7 @@ if(kh44TestMode)(()=>{
  document.head.append(style);document.body.append(button,panel);
  const input=panel.querySelector('input'),status=panel.querySelector('[role=status]');
  const submit=code=>{status.textContent=run(code);message(status.textContent);};
- for(const [code,label] of Object.entries({KHAGUNS:'All four firearms',...tools})){
+ for(const [code,label] of [['KHAGUNS','All four firearms'],['KHAREFILL','Refill equipped ammo'],...Object.entries(tools)]){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.title=code;b.onclick=()=>{input.value=code;submit(code);};panel.querySelector('#kh44Codes').append(b);
  }
  let priorFreeze=false;
@@ -16903,7 +16959,7 @@ if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup
 v11Loading(100,'Ready to play','Welcome to Khakata.');
 await new Promise(r=>setTimeout(r,180));
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
-clearTimeout(kh34BootTimer);$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
+clearTimeout(kh34BootTimer);$('loader').remove();window.ready=true;window.freeze=requestedFreeze;window.kh45ApplyInitialCheat?.();
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.

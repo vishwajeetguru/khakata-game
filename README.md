@@ -1,4 +1,4 @@
-# Khakata GTA • V44 Playtest
+# Khakata GTA • V45 Controls Cheats
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V45 update
+
+- **Esc → Controls → Cheat codes** applies a chosen test action directly.
+- **Turn off & return to normal game** discards temporary test progress without changing the normal save.
+- [V45 Controls playtest](V45-PLAYTEST.md).
 
 ## V44 update
 

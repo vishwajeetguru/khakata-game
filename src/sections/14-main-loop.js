@@ -155,7 +155,7 @@ if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup
 v11Loading(100,'Ready to play','Welcome to Khakata.');
 await new Promise(r=>setTimeout(r,180));
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
-clearTimeout(kh34BootTimer);$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
+clearTimeout(kh34BootTimer);$('loader').remove();window.ready=true;window.freeze=requestedFreeze;window.kh45ApplyInitialCheat?.();
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.
