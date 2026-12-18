@@ -152,7 +152,8 @@ function toot(){
  if(!mounted||mapOpen||life-lastHorn<.6)return
  lastHorn=hornTime=life
  let c=villageSounds.wake();if(!c)return
- for(let f of [397,498]){
+ if(mounted.cycle){tone(1130,.24,.043,'sine');tone(1510,.16,.026,'sine',.026);return;}
+ for(let f of mounted.scoot?[565,735]:[397,498]){
  let o=c.createOscillator(),g=c.createGain(),t=c.currentTime
  o.type='sawtooth';o.frequency.value=f;o.frequency.setTargetAtTime(f*.97,t+.14,.03)
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.064,t+.02);g.gain.setValueAtTime(.061,t+.155);g.gain.exponentialRampToValueAtTime(.0001,t+.215)
@@ -446,9 +447,9 @@ function crowdTick(dt){
  if(p.pause>life){}else if(r<.08){if(p.end){p.toward=!p.toward;p.pause=life+1.3+(p.i%4)*.52}}
  else{vx=a/r;vz=b/r;speed=.84+.085*(p.i%5);face=Math.atan2(vx,vz)}}
  if(speed>0){
- let tryStep=(u,w)=>clearAt(u,w,.215,mounted)&&Math.hypot(u-x,w-z)>.49&&!folk.some(q=>!q.mintReplacement&&p!==q&&Math.hypot(q.root.position.x-u,q.root.position.z-w)<.505)
+ let tryStep=(u,w)=>kh27CrowdStepClear(p,u,w)
  let u=v.x+vx*speed*dt,w=v.z+vz*speed*dt
- if(tryStep(u,w)){v.x=u;v.z=w}
+ if(tryStep(u,w)){v.x=u;v.z=w}else if(kh27CrowdSidestep(p,v,vx,vz,speed*dt)){face=Math.atan2(v.x-(u-vx*speed*dt),v.z-(w-vz*speed*dt));speed*=.76;}
  else if(p.end&&!alert){p.toward=!p.toward;p.pause=life+.39;speed=0}
  else speed=0}
  if(turn)face=Math.atan2(-dx,-dz)
@@ -493,8 +494,8 @@ let rideStart=0,mounted=null,velocity=0,lean=0,motor,tipUntil=0,tip='',rearTime=
 const baseTips=$('tips').innerHTML
 function motorSound(on){
  if(!on){if(motor){motor.g.gain.setTargetAtTime(0,motor.c.currentTime,.055);motor.os.forEach(o=>o.stop(motor.c.currentTime+.4));motor=null}return}
- let c=villageSounds.wake();if(!c)return
- let g=c.createGain(),filter=c.createBiquadFilter();filter.frequency.value=300;g.gain.value=.0001;g.gain.setTargetAtTime(.059,c.currentTime,.07)
+ if(mounted?.cycle)return;let c=villageSounds.wake();if(!c)return
+ let g=c.createGain(),filter=c.createBiquadFilter();filter.frequency.value=mounted?.scoot?490:300;g.gain.value=.0001;g.gain.setTargetAtTime(.059,c.currentTime,.07)
  filter.connect(g).connect(villageSounds.bus)
  let os=[1,2.02,.51].map((r,i)=>{let o=c.createOscillator();o.type=i?'triangle':'sawtooth';o.frequency.value=55*r;o.connect(filter);o.start();return o})
  motor={g,c,os,filter}}
@@ -509,14 +510,14 @@ function slopeOK(u,v,r){
  return dx*dx+dz*dz<(r>.29?.37:.72)
 }
 function clearAt(u,v,r,ignore){
- return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
+ return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!window.kh27VehicleBlocks?.(u,v,r,ignore)&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
 function kh26SafeVehicleExit(u,v,heading,half,ride=null){
  const candidates=[];
  for(const gap of [.55,.95,1.5,2.15])for(const sign of [1,-1])for(const forward of [0,-.62,.62,-1.25,1.25]){
   const side=sign*(half+gap),px=u+Math.cos(heading)*side+Math.sin(heading)*forward,pz=v-Math.sin(heading)*side+Math.cos(heading)*forward;
   if(Math.abs(ridgeHeight(px,pz)-ridgeHeight(u,v))>.72||!clearAt(px,pz,.33,ride))continue;
-  if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
+  if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61)||mintPeople.some(n=>n.route&&!n.khRainHidden&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
   candidates.push({px,pz,score:gap+Math.abs(forward)*.4+(roadNear(px,pz,.15)?.9:0)});
  }
  candidates.sort((a,b)=>a.score-b.score);const p=candidates[0];return p?[p.px,p.pz]:null;
@@ -541,7 +542,9 @@ function hint(){
  let b=nearby(),who=nearestPerson(),msg=performance.now()<tipUntil?tip:byPump()?'F　•　हापसी / Pump water':mounted?mounted.name+'　 •　'+Math.round(Math.abs(velocity)*3.6)+' km/h'+(velocity<0?'　 R':''):b?'E　•　Ride '+b.name:who?'T　•　Talk to '+who.name:''
  let act=nearestAct()
  if(act&&performance.now()>=tipUntil)msg=act.key.replace('Key','')+'　•　'+valOf(act.label)
- rideHint.hidden=atHouse()&&visit<0&&!b&&!act||!msg||mapOpen||document.body.classList.contains('clean')
+ const vehicleHint=performance.now()>=tipUntil?window.kh27VehicleHint?.():null;
+ if(vehicleHint)msg=vehicleHint;
+ rideHint.hidden=!vehicleHint&&atHouse()&&visit<0&&!b&&!act||!msg||mapOpen||document.body.classList.contains('clean')
  rideHint.style.bottom=mounted?'auto':'77px';rideHint.style.top=mounted?'76px':'auto';rideHint.style.left=mounted?'18px':'50%';rideHint.style.transform=mounted?'none':'translateX(-50%)';if(rideHint.textContent!==msg){
  rideHint.textContent=msg
  if(msg.startsWith('निवासी  •')){let icon=document.createElement('img');icon.src=faceTile;icon.style.cssText='width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 62%;vertical-align:middle;margin-right:12px;border:2px solid #f9c476';rideHint.prepend(icon)}

@@ -1,17 +1,26 @@
-# Khakata GTA • V26 Player Edition
+# Khakata GTA • V27 Player Fixes
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
-**V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. It does not use the V25–V27 playtest changes. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, bundled voice recordings and the jukebox music, as in the previous public editions.
+**V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, bundled voice recordings and the jukebox music, as in the previous public editions.
 
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
 
+## V27 update
+- [Step-by-step player fixes test](PLAYER-PLAYTEST.md).
+- Keeps the original player model and saved profile settings. The default name is **VISHWAJWET**.
+- Removes the optional Village Errands objectives while keeping shops, buses and the existing world.
+- The chase camera adjusts around obstacles and avoids the player during the vault.
+- Road-vehicle footprints prevent walking through autos and traffic. Use **F** to choose Passenger or Driver where supported, and **F** to get out once stopped and beside clear ground.
+- Audio distinguishes autos and buses, including a separate auto horn. A camera HUD icon opens Photo Mode; scroll to zoom.
+- Nearby pedestrians leave more space. Gamcha and rainwear follow the original skinned model.
+
 ## V26 update
 - Player Edition retains the original model. The default name is **VISHWAJWET** and can be changed in **Avatar**.
 - Includes progressive walk/jog/sprint, analog touch movement, jump/landing, a practice vault, camera clearance, vehicle entry/contact poses, and safe exits.
-- Adds focused actions, weatherwear, sound/splash feedback, three optional village errands, safe return, photo poses and opt-in stamina.
+- Added focused actions, weatherwear, sound/splash feedback, safe return, photo poses and opt-in stamina.
 - [Step-by-step player playtest](PLAYER-PLAYTEST.md).
 
 ## V25 update

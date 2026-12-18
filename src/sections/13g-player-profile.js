@@ -4,7 +4,7 @@ function kh26CleanName(value){
  return Array.from(String(value??'').normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/gu,' ').trim()).slice(0,24).join('').trim();
 }
 let kh26Name=kh26DefaultName;
-try{kh26Name=kh26CleanName(localStorage.getItem(kh26ProfileKey))||kh26DefaultName;}catch{}
+try{const saved=kh26CleanName(localStorage.getItem(kh26ProfileKey));if(/^(veer|[व]ीर)$/iu.test(saved)){localStorage.removeItem(kh26ProfileKey);}else if(saved){kh26Name=saved;}}catch{}
 window.kh26GetPlayerName=()=>kh26Name;
 const kh26AvatarHeading=v13AvatarPanel.querySelector('h2');
 const kh26NameRow=document.createElement('div');kh26NameRow.className='kh21OptionRow kh26NameRow';
@@ -31,7 +31,6 @@ function kh26SaveName(raw){
 kh26NameSave.onclick=()=>kh26SaveName(kh26NameInput.value);
 kh26NameReset.onclick=()=>kh26SaveName(kh26DefaultName);
 window.addEventListener('keydown',e=>{if(e.target===kh26NameInput&&e.key==='Enter'){e.preventDefault();e.stopPropagation();kh26NameSave.click();}},true);
-for(const [,entries] of v13Guide)for(const entry of entries)entry[1]=entry[1].replaceAll('वीर का मोबाइल','अपना इन-गेम मोबाइल');
 v13RenderGuide();
 kh26SyncName();
 
@@ -51,7 +50,7 @@ const kh26PracticeVault=(()=>{
  g.name='Farmhouse vault practice';
  for(const p of [-.82,.82]){box(g,0x6a432a,p,.31,0,.105,.62,.15);box(g,0xc39254,p,.59,0,.15,.08,.18);}
  box(g,0xa77a48,0,.43,0,1.69,.145,.115);
- const collider=[x,z,.91,.095];blocks.push(collider);
+ const collider=[x,z,.91,.095];collider.kh27CameraBand=[h,h+.65];blocks.push(collider);
  destination('Vault Practice · Farmhouse',x,z+1.95,0,-.16);
  return {x,z,collider};
 })();

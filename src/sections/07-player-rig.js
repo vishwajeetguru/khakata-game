@@ -83,7 +83,7 @@ function kh26FirstPerson(tilt=0,walking=false){
  headBone.scale.setScalar(.001);
  camera.position.copy(eye).add(new T.Vector3(-Math.sin(yaw)*.15,.09,-Math.cos(yaw)*.15));
  camera.rotation.set(pitch,yaw,tilt,'YXZ');camera.updateMatrixWorld(true);
- if(walking&&!kh26RideExitPose(false)&&!window.kh26PoseLocked?.()){
+ if(walking&&!kh26Locomotion.air&&!kh26Locomotion.landing&&!kh26RideExitPose(false)&&!window.kh26PoseLocked?.()){
   const stride=Math.min(1,Math.hypot(x-lastPX,z-lastPZ)*24);
   for(const [name,side] of [['Left',-1],['Right',1]]){
    const bob=Math.sin(life*13+(side>0?Math.PI:0))*.05*stride;
@@ -93,8 +93,55 @@ function kh26FirstPerson(tilt=0,walking=false){
   avatar.r.updateMatrixWorld(true);
  }
 }
+const kh27FootCamera=new WeakMap();
+const kh27FootOptions=[[0,0],[0,.72],[-.55,0],[.55,0],[-1.02,.20],[1.02,.20],[0,-.75],[-.55,-.68],[.55,-.68],[0,1.48],[-.55,1.14],[.55,1.14],[-1.38,.35],[1.38,.35],[-1.10,-.66],[1.10,-.66]];
+const kh27Overhead=[Object.assign([-26,259,5.2,1.375],{kh27CameraBand:[2.75,2.99]}),Object.assign([-25,343,16.5,1.65],{kh27CameraBand:[3.08,3.43]})];
+function kh27FootArm(u,y,v,dx,dy,dz,near,bus){
+ let safe=1;
+ for(const b of near){
+  const [X,Z,w,l]=b,pad=.22,band=b.kh27CameraBand;
+  let enter=0,leave=1;
+  const axes=[[u,dx,X-w-pad,X+w+pad],[v,dz,Z-l-pad,Z+l+pad]];
+  if(band)axes.push([y,dy,band[0]-.17,band[1]+.17]);
+  for(const [pos,velocity,low,high] of axes){
+   if(Math.abs(velocity)<.00001){if(pos<low||pos>high){leave=-1;break;}}
+   else{const a=(low-pos)/velocity,c=(high-pos)/velocity;enter=Math.max(enter,Math.min(a,c));leave=Math.min(leave,Math.max(a,c));}
+   if(enter>leave)break;
+  }
+  if(enter<=leave&&enter<safe&&!(enter<.01&&leave<.11))safe=Math.max(.012,enter-.035);
+ }
+ const n=Math.max(2,Math.ceil(Math.hypot(dx,dz)/.21));
+ const inspectBus=bus&&Math.hypot(u-bus.u,v-bus.v)<24,roof=inspectBus?ridgeHeight(bus.u,bus.v)+3.3:0;
+ for(let i=1;i<=n&&i/n<=safe;i++){
+  const t=i/n,a=u+dx*t,b=v+dz*t,h=y+dy*t;
+  if(h<ridgeHeight(a,b)+.21||(inspectBus&&h<roof&&bus.blocksPoint?.(a,b,.23))){safe=Math.max(.012,(i-1)/n-.013);break;}
+ }
+ return safe;
+}
+function kh27GroundChase(cam,u,v,h,dt){
+ const pivot=h+1.02,d=4.2,near=[];
+ for(const source of [blocks,kh27Overhead])for(const b of source){if(b.kh23BusProxy||window.v13SkipBlock?.(b,u,v)||Math.abs(b[0]-u)>b[2]+d+.4||Math.abs(b[1]-v)>b[3]+d+.4)continue;near.push(b);}
+ const bus=villageTraffic.bus,old=kh27FootCamera.get(cam);
+ let chosen=null;
+ for(let i=0;i<kh27FootOptions.length;i++){
+  const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d,dz=Math.cos(yaw+turn)*d,dy=1.33+lift;
+  const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
+  const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)+(i===old?.option? .09:0);
+  if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i};
+  if(i===0&&clear>.999)break;
+ }
+ let {dx,dy,dz}=chosen;
+ if(old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
+  const a=1-Math.exp(-Math.min(.125,Math.max(0,dt))*11),X=old.dx+(dx-old.dx)*a,Y=old.dy+(dy-old.dy)*a,Z=old.dz+(dz-old.dz)*a;
+  const clear=kh27FootArm(u,pivot,v,X,Y,Z,near,bus);
+  if(Math.hypot(X,Y,Z)*clear>Math.min(1.17,Math.hypot(dx,dy,dz)*.72)){dx=X*clear;dy=Y*clear;dz=Z*clear;}
+ }
+ kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,option:chosen.option});
+ cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u,pivot,v);cam.rotateX(pitch);cam.updateMatrixWorld(true);
+ return Math.hypot(dx,dy,dz)>1.04;
+}
 function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=ridgeHeight(x,z)+v12SalonFloor(x,z)+(x>HX-1.88&&x<HX+1.85&&z>=HZ?.68*Math.max(0,1-(z-HZ)/(x>HX+.74?1.3:2.7)):0);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h);
- if(thirdPerson){avatar.r.updateMatrixWorld(true);chase(camera,x,z,avatar.r.position.y,false,dt);}
+ if(thirdPerson){avatar.r.updateMatrixWorld(true);avatar.r.visible=kh27GroundChase(camera,x,z,avatar.r.position.y,dt);}
  else{avatar.r.rotation.y=yaw+PI;kh26FirstPerson(0,true);}
  }lastPX=x;lastPZ=z;
 }

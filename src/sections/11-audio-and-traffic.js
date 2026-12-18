@@ -125,7 +125,7 @@ async function v11Voice(key,px,pz,range=13,force=false){
 }
 function v11SoundTick(){if(!v11Allowed()){if(v11VoiceSource||v11Native||v11Pending||v11HornNodes.size)v11Stop();return}if(v11VoiceInfo){let {px,pz,range}=v11VoiceInfo,dist=Math.hypot(x-px,z-pz);if(dist>range+1||v10ImpactSource){v11ClearVoice();return}if(v11VoiceSource){let t=villageSounds.wake().currentTime;v11VoiceGain.gain.setTargetAtTime(.85*Math.max(0,1-dist/range),t,.10);v11VoicePan.pan.setTargetAtTime(v10AudioPan(px,pz),t,.1)}}}
 function v11Horn(f,spec){if(!v11Allowed())return false;let ctx=villageSounds.wake(),dist=Math.hypot(x-f.u,z-f.v);if(dist>16)return false;let gain=.115*Math.max(.22,1-dist/19),now=ctx.currentTime,pan=ctx.createStereoPanner();pan.pan.value=v10AudioPan(f.u,f.v);pan.connect(villageSounds.bus);
- let freq=spec.kind==='bus'||spec.kind==='truck'?[335,415]:spec.kind==='tractor'?[380,475]:[490,605],total=0;
+ let freq=spec.kind==='bus'||spec.kind==='truck'?[335,415]:spec.kind==='tractor'?[380,475]:spec.kind==='auto'?[655,835]:[490,605],total=0;
  for(let delay of [0,.31])for(let hz of freq){let a=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter(),t=now+delay;a.type='sawtooth';a.frequency.setValueAtTime(hz,t);lp.type='lowpass';lp.frequency.value=hz*3.4;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain,t+.025);g.gain.setValueAtTime(gain*.85,t+.12);g.gain.exponentialRampToValueAtTime(.0001,t+.23);a.connect(lp).connect(g).connect(pan);v11HornNodes.add(a);total++;a.onended=()=>{v11HornNodes.delete(a);a.disconnect();g.disconnect();lp.disconnect();if(!--total)pan.disconnect()};a.start(t);a.stop(t+.24)}
  v11Horns++;v11HornEvents.push({kind:spec.kind,time:life,px:f.u,pz:f.v});if(v11HornEvents.length>35)v11HornEvents.shift();return true;
 }
@@ -134,7 +134,7 @@ function v11Register(f,kind,front,half,enabled=()=>true){v11TrafficSpecs.set(f,{
 v11Register(busLife,'bus',3.96,1.22);v11Register(autoLife,'auto',1.32,.79);v11Register(garbage,'truck',2.15,1.06);v11Register(mountainTractor,'tractor',1.7,.9);v11Register(fieldTractor,'tractor',1.45,.8);
 for(const o of parkedAutoFleet)v11Register(o.f,'auto',1.3,.78,()=>o.f.active);
 function v11InFront(f,spec){
- if(!spec||!spec.enabled()||flight||inside||mapOpen||settings.open||f.manual||controlled?.vehicle?.f===f)return false;
+ if(!spec||!spec.enabled()||flight||inside||mapOpen||settings.open||f.manual||controlled?.vehicle?.f===f||Math.abs(ridgeHeight(x,z)-ridgeHeight(f.u,f.v))>2.05)return false;
  let dx=x-f.u,dz=z-f.v,front=dx*Math.sin(f.heading)+dz*Math.cos(f.heading),cross=dx*Math.cos(f.heading)-dz*Math.sin(f.heading),pad=mounted||controlled?.vehicle?1.0:.36;
  return front>Math.max(.22,spec.front-.45)&&front<spec.front+3.0+pad&&Math.abs(cross)<spec.half+pad;
 }

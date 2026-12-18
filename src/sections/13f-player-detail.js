@@ -29,7 +29,7 @@ function kh26Interaction(){
 hint=function(){
  if(!kh26FreeFeet()||performance.now()<tipUntil){kh26Focus=null;return kh26OldHint();}
  const p=kh26Focus=kh26Interaction();
- if(!p)return kh26OldHint();
+ if(!p||window.kh27VehicleHint?.())return kh26OldHint();
  const label='F · '+p.label.replace(/\s*[·•]\s*[FIUTE]$/,'');
  rideHint.hidden=document.body.classList.contains('clean');
  Object.assign(rideHint.style,{bottom:'77px',top:'auto',left:'50%',transform:'translateX(-50%)'});
@@ -38,6 +38,7 @@ hint=function(){
 window.addEventListener('keydown',e=>{
  if(e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
  if(e.code==='Escape'&&!kh26LifeMenu.hidden){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);return;}
+ if(!mapOpen&&!settings.open&&!v18PhotoOn&&!v12Mode&&window.kh27VehicleKey?.(e.code)){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);return;}
  if(!kh26FreeFeet())return;
  if(e.code==='KeyZ'){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(kh26LifeMenu.hidden);}
  if(e.code==='KeyF'){const f=kh26Interaction();if(f){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);f.run();}}
@@ -63,22 +64,52 @@ for(const [id,label] of [['none','None'],['gamcha','Gamcha'],['coat','Raincoat (
 }
 (kh26Wardrobe||v13AvatarPanel).insertBefore(kh26Layer,kh26Wardrobe?.querySelector('.v13AvatarButtons')||null);kh26WearUI();
 const kh26Mat=(color,roughness)=>new T.MeshStandardMaterial({color,roughness});
-const kh26Scarf=kh26Mat(0xe2b272,.9),kh26Stripe=kh26Mat(0xa54d30,.88),kh26Jacket=kh26Mat(0x566e4e,.48),kh26Zip=kh26Mat(0x35432f,.63),kh26Tin=kh26Mat(0xe8e1c8,.46);
+const kh26Tin=kh26Mat(0xe8e1c8,.46);
+function kh27FabricMaterial(original,kind){
+ const m=original.clone();
+ if(kind==='coat'){m.map=null;m.color.setHex(0x627454);m.roughness=.47;}
+ m.customProgramCacheKey=()=>`kh27-weatherwear-${kind}`;
+ m.onBeforeCompile=(shader)=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;').replace('#include <begin_vertex>','#include <begin_vertex>\nkh27Bind = position;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;');
+  const art=kind==='coat'?`vec3 p = kh27Bind;
+   float isFront=smoothstep(.05,.108,p.z), zip=(1.-smoothstep(.006,.013,abs(p.x)))*isFront;
+   float teeth=.86+.14*sin(p.y*660.);
+   float stormFlap=smoothstep(.012,.018,abs(p.x))*(1.-smoothstep(.021,.031,abs(p.x)))*isFront;
+   float pocketLine=(1.-smoothstep(.005,.012,abs(p.y-(1.055+abs(p.x)*.16))))*smoothstep(.068,.095,abs(p.x))*(1.-smoothstep(.126,.166,abs(p.x)))*isFront;
+   float hem=1.-smoothstep(.858,.892,p.y);
+   diffuseColor.rgb*=1.-hem*.16-stormFlap*.1-pocketLine*.31;
+   diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.10,.12,.078)*teeth, zip*.83);`
+  :`vec3 p = kh27Bind;
+   float drapeX = .135 + .035 * clamp((1.42-p.y)*2.1,0.,1.);
+   float edge = abs(p.x-drapeX);
+   float drape=(1.-smoothstep(.052,.057,edge))*smoothstep(1.012,1.032,p.y)*smoothstep(.018,.07,p.z);
+   float stripe=max(smoothstep(.040,.048,edge),(1.-smoothstep(.063,.10,abs(sin((p.y-1.018)*125.))))*.72);
+   vec3 cloth=mix(vec3(.72,.40,.145),vec3(.31,.078,.033),stripe);
+   float weave=.94+.06*sin(p.y*290.)*sin(p.x*450.);
+   diffuseColor.rgb=mix(diffuseColor.rgb,cloth*weave,drape);`;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+art);
+ };
+ return m;
+}
 function kh26GetWear(rig){
  let w=kh26WetArt.get(rig);if(w)return w;
  const neck=rig.nodes.find(n=>n.name==='Neck'),spine=rig.nodes.find(n=>n.name==='Spine2'),hand=rig.nodes.find(n=>n.name==='RightHand');if(!neck||!spine||!hand)return null;
  const scarf=group(neck),coat=group(spine),cup=group(hand,.045,.09,.015);
- box(scarf,kh26Scarf,0,-.014,.014,.22,.055,.20);
- for(const x of [-.075,.082]){box(scarf,kh26Scarf,x,-.157,.107,.072,.218,.016,0,0,x*.3);for(let i=0;i<4;i++)box(scarf,kh26Stripe,x,-.226+i*.024,.117,.073,.007,.006);}
- for(const x of [-.088,.088])box(coat,kh26Jacket,x,.016,.092,.172,.32,.068,0,0,-x*.25);
- box(coat,kh26Jacket,0,.012,-.115,.352,.33,.105);for(const x of [-.171,.171])box(coat,kh26Jacket,x,.022,-.014,.065,.32,.18);
- box(coat,kh26Zip,0,.013,.135,.022,.307,.015);cyl(cup,kh26Tin,0,0,0,.039,.032,.075,12);cyl(cup,0x794c31,0,.038,0,.035,.035,.003,10);
+ cyl(cup,kh26Tin,0,0,0,.039,.032,.075,12);cyl(cup,0x794c31,0,.038,0,.035,.035,.003,10);
  const cloth=(v13PlayerMaterialCache.get(rig)||[]).filter(({i})=>i>=8&&i<=13);
- w={scarf,coat,cup,cloth,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};cup.visible=false;kh26WetArt.set(rig,w);return w;
+ const shirts=[];let meshIndex=0;
+ rig.model.traverse(o=>{if(!o.isSkinnedMesh)return;const i=meshIndex++;if(i===12||i===13)shirts.push({o,original:o.material,coat:kh27FabricMaterial(o.material,'coat'),gamcha:kh27FabricMaterial(o.material,'gamcha')});});
+ w={scarf,coat,cup,cloth,shirts,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};cup.visible=false;kh26WetArt.set(rig,w);return w;
 }
 function kh26UpdateWear(rig){
  if(!rig)return;const w=kh26GetWear(rig);if(!w)return;
  w.scarf.visible=kh26Wear==='gamcha';w.coat.visible=kh26Wear==='coat'&&(rig===v13PreviewRig||(raining&&!inside&&!controlled&&!mounted));
+ for(const s of w.shirts){
+  const next=w.coat.visible?s.coat:w.scarf.visible?s.gamcha:s.original;
+  if(next===s.gamcha){if(next.map!==s.original.map){next.map=s.original.map;next.needsUpdate=true;}next.color.copy(s.original.color);next.roughness=s.original.roughness;}
+  if(s.o.material!==next)s.o.material=next;
+ }
 }
 const kh26AvatarApply=v13ApplyAvatar;
 v13ApplyAvatar=function(rig){

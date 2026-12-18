@@ -99,7 +99,7 @@ function lifePlace(name,u,v,w=0){destination(name,u,v,w);point(u,v,name);iconTyp
 function safeNear(u,v,r=1){for(let d=0;d<22;d+=1.5)for(let i=0;i<16;i++){let a=i*PI/8,X=u+d*Math.sin(a),Z=v+d*Math.cos(a);if(clearAt(X,Z,r,null))return [X,Z]}return [u,v]}
 function driveLife(f,mode,model,solids=[],height=2,max=7,passenger=false){
  if(controlled||mounted)return;let vel=0,initial=[f.u,f.v,f.heading,f.i,f.wait];f.manual=!passenger;
- pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Exit':'W/S Drive • A/D Steer • Space Brake • E Exit',update(dt){
+ pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • F Get out':'W/S Drive • A/D Steer • Space Brake • F Get out',update(dt){
  if(!passenger){let throttle=+!!keys.KeyW-+!!keys.KeyS;vel+=(throttle*max-vel)*Math.min(1,dt*2.4);if(keys.Space)vel*=Math.max(0,1-dt*8);f.heading+=(+!!keys.KeyD-+!!keys.KeyA)*dt*1.05*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(f.heading)*vel*dt,v=f.v+Math.cos(f.heading)*vel*dt;let saved=solids.map(b=>b[0]);solids.forEach(b=>b[0]=99999);let ok=clearAt(u,v,.65,f);solids.forEach((b,i)=>b[0]=saved[i]);if(ok){f.u=u;f.v=v}else vel=0;f.speed=Math.abs(vel)}
  if(model){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading}
  x=f.u;z=f.v;yaw=f.heading+PI;camera.position.set(x+Math.sin(f.heading)*.9,ridgeHeight(x,z)+height,z+Math.cos(f.heading)*.9);camera.rotation.set(-.035,yaw,0,'YXZ');where(x,z,yaw)
@@ -293,9 +293,11 @@ function walk(dt){
  // the nearest walkable edge rather than trapping the player in the collider.
  if(kh26Stride.vault){
   const q=kh26Stride.vault;kh26Stride.age+=dt;
-  const t=Math.min(1,kh26Stride.age/.58),X=q.start[0]+(q.end[0]-q.start[0])*t,Z=q.start[1]+(q.end[1]-q.start[1])*t;
-  if(!q.clear(X,Z)){[x,z]=q.start;kh26Stride.height=0;kh26Stride.air=false;kh26Stride.vault=null;}
-  else{x=X;z=Z;kh26Stride.height=.77*Math.sin(Math.PI*t);if(t>=1){kh26Stride.air=false;kh26Stride.vault=null;kh26Stride.height=0;kh26Stride.land=.26;}}
+  const t=Math.min(1,kh26Stride.age/.68),ease01=n=>{const u=clamp(n,0,1);return u*u*(3-2*u);};
+  const across=ease01((t-.20)/.57),X=q.start[0]+(q.end[0]-q.start[0])*across,Z=q.start[1]+(q.end[1]-q.start[1])*across;
+  const fromX=x,fromZ=z,clear=[.25,.5,.75,1].every(f=>q.clear(fromX+(X-fromX)*f,fromZ+(Z-fromZ)*f));
+  if(!clear){const rest=[q.lastFree,q.start].find(p=>p&&free(...p));if(rest)[x,z]=rest;kh26Stride.height=0;kh26Stride.air=false;kh26Stride.vault=null;kh26Stride.land=.15;}
+  else{x=X;z=Z;if(free(X,Z))q.lastFree=[X,Z];kh26Stride.height=.91*ease01(t/.18)*(1-ease01((t-.77)/.23));if(t>=1){kh26Stride.air=false;kh26Stride.vault=null;kh26Stride.height=0;kh26Stride.land=.26;}}
  }else if(bus.penetration(x,z,.22)>0){
   const a=bus.heading,b=bus.bounds,dx=x-bus.u,dz=z-bus.v,si=Math.sin(a),co=Math.cos(a),l=dx*co-dz*si,t=dx*si+dz*co;
   const exits=[[b.left-.39,t],[b.right+.39,t],[l,b.back-.39],[l,b.front+.39]].sort((p,q)=>Math.hypot(p[0]-l,p[1]-t)-Math.hypot(q[0]-l,q[1]-t));

@@ -18,5 +18,7 @@
   "src/sections/13e-player-activities.js",
   "src/sections/13f-player-detail.js",
   "src/sections/13g-player-profile.js",
+  "src/sections/13h-crowd-spacing.js",
+  "src/sections/13i-vehicle-interaction.js",
   "src/sections/14-main-loop.js"
 ]

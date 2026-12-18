@@ -2970,7 +2970,8 @@ function toot(){
  if(!mounted||mapOpen||life-lastHorn<.6)return
  lastHorn=hornTime=life
  let c=villageSounds.wake();if(!c)return
- for(let f of [397,498]){
+ if(mounted.cycle){tone(1130,.24,.043,'sine');tone(1510,.16,.026,'sine',.026);return;}
+ for(let f of mounted.scoot?[565,735]:[397,498]){
  let o=c.createOscillator(),g=c.createGain(),t=c.currentTime
  o.type='sawtooth';o.frequency.value=f;o.frequency.setTargetAtTime(f*.97,t+.14,.03)
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.064,t+.02);g.gain.setValueAtTime(.061,t+.155);g.gain.exponentialRampToValueAtTime(.0001,t+.215)
@@ -3264,9 +3265,9 @@ function crowdTick(dt){
  if(p.pause>life){}else if(r<.08){if(p.end){p.toward=!p.toward;p.pause=life+1.3+(p.i%4)*.52}}
  else{vx=a/r;vz=b/r;speed=.84+.085*(p.i%5);face=Math.atan2(vx,vz)}}
  if(speed>0){
- let tryStep=(u,w)=>clearAt(u,w,.215,mounted)&&Math.hypot(u-x,w-z)>.49&&!folk.some(q=>!q.mintReplacement&&p!==q&&Math.hypot(q.root.position.x-u,q.root.position.z-w)<.505)
+ let tryStep=(u,w)=>kh27CrowdStepClear(p,u,w)
  let u=v.x+vx*speed*dt,w=v.z+vz*speed*dt
- if(tryStep(u,w)){v.x=u;v.z=w}
+ if(tryStep(u,w)){v.x=u;v.z=w}else if(kh27CrowdSidestep(p,v,vx,vz,speed*dt)){face=Math.atan2(v.x-(u-vx*speed*dt),v.z-(w-vz*speed*dt));speed*=.76;}
  else if(p.end&&!alert){p.toward=!p.toward;p.pause=life+.39;speed=0}
  else speed=0}
  if(turn)face=Math.atan2(-dx,-dz)
@@ -3311,8 +3312,8 @@ let rideStart=0,mounted=null,velocity=0,lean=0,motor,tipUntil=0,tip='',rearTime=
 const baseTips=$('tips').innerHTML
 function motorSound(on){
  if(!on){if(motor){motor.g.gain.setTargetAtTime(0,motor.c.currentTime,.055);motor.os.forEach(o=>o.stop(motor.c.currentTime+.4));motor=null}return}
- let c=villageSounds.wake();if(!c)return
- let g=c.createGain(),filter=c.createBiquadFilter();filter.frequency.value=300;g.gain.value=.0001;g.gain.setTargetAtTime(.059,c.currentTime,.07)
+ if(mounted?.cycle)return;let c=villageSounds.wake();if(!c)return
+ let g=c.createGain(),filter=c.createBiquadFilter();filter.frequency.value=mounted?.scoot?490:300;g.gain.value=.0001;g.gain.setTargetAtTime(.059,c.currentTime,.07)
  filter.connect(g).connect(villageSounds.bus)
  let os=[1,2.02,.51].map((r,i)=>{let o=c.createOscillator();o.type=i?'triangle':'sawtooth';o.frequency.value=55*r;o.connect(filter);o.start();return o})
  motor={g,c,os,filter}}
@@ -3327,14 +3328,14 @@ function slopeOK(u,v,r){
  return dx*dx+dz*dz<(r>.29?.37:.72)
 }
 function clearAt(u,v,r,ignore){
- return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
+ return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!window.kh27VehicleBlocks?.(u,v,r,ignore)&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
 function kh26SafeVehicleExit(u,v,heading,half,ride=null){
  const candidates=[];
  for(const gap of [.55,.95,1.5,2.15])for(const sign of [1,-1])for(const forward of [0,-.62,.62,-1.25,1.25]){
   const side=sign*(half+gap),px=u+Math.cos(heading)*side+Math.sin(heading)*forward,pz=v-Math.sin(heading)*side+Math.cos(heading)*forward;
   if(Math.abs(ridgeHeight(px,pz)-ridgeHeight(u,v))>.72||!clearAt(px,pz,.33,ride))continue;
-  if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
+  if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61)||mintPeople.some(n=>n.route&&!n.khRainHidden&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
   candidates.push({px,pz,score:gap+Math.abs(forward)*.4+(roadNear(px,pz,.15)?.9:0)});
  }
  candidates.sort((a,b)=>a.score-b.score);const p=candidates[0];return p?[p.px,p.pz]:null;
@@ -3359,7 +3360,9 @@ function hint(){
  let b=nearby(),who=nearestPerson(),msg=performance.now()<tipUntil?tip:byPump()?'F　•　हापसी / Pump water':mounted?mounted.name+'　 •　'+Math.round(Math.abs(velocity)*3.6)+' km/h'+(velocity<0?'　 R':''):b?'E　•　Ride '+b.name:who?'T　•　Talk to '+who.name:''
  let act=nearestAct()
  if(act&&performance.now()>=tipUntil)msg=act.key.replace('Key','')+'　•　'+valOf(act.label)
- rideHint.hidden=atHouse()&&visit<0&&!b&&!act||!msg||mapOpen||document.body.classList.contains('clean')
+ const vehicleHint=performance.now()>=tipUntil?window.kh27VehicleHint?.():null;
+ if(vehicleHint)msg=vehicleHint;
+ rideHint.hidden=!vehicleHint&&atHouse()&&visit<0&&!b&&!act||!msg||mapOpen||document.body.classList.contains('clean')
  rideHint.style.bottom=mounted?'auto':'77px';rideHint.style.top=mounted?'76px':'auto';rideHint.style.left=mounted?'18px':'50%';rideHint.style.transform=mounted?'none':'translateX(-50%)';if(rideHint.textContent!==msg){
  rideHint.textContent=msg
  if(msg.startsWith('निवासी  •')){let icon=document.createElement('img');icon.src=faceTile;icon.style.cssText='width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 62%;vertical-align:middle;margin-right:12px;border:2px solid #f9c476';rideHint.prepend(icon)}
@@ -5252,7 +5255,7 @@ function lifePlace(name,u,v,w=0){destination(name,u,v,w);point(u,v,name);iconTyp
 function safeNear(u,v,r=1){for(let d=0;d<22;d+=1.5)for(let i=0;i<16;i++){let a=i*PI/8,X=u+d*Math.sin(a),Z=v+d*Math.cos(a);if(clearAt(X,Z,r,null))return [X,Z]}return [u,v]}
 function driveLife(f,mode,model,solids=[],height=2,max=7,passenger=false){
  if(controlled||mounted)return;let vel=0,initial=[f.u,f.v,f.heading,f.i,f.wait];f.manual=!passenger;
- pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Exit':'W/S Drive • A/D Steer • Space Brake • E Exit',update(dt){
+ pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • F Get out':'W/S Drive • A/D Steer • Space Brake • F Get out',update(dt){
  if(!passenger){let throttle=+!!keys.KeyW-+!!keys.KeyS;vel+=(throttle*max-vel)*Math.min(1,dt*2.4);if(keys.Space)vel*=Math.max(0,1-dt*8);f.heading+=(+!!keys.KeyD-+!!keys.KeyA)*dt*1.05*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(f.heading)*vel*dt,v=f.v+Math.cos(f.heading)*vel*dt;let saved=solids.map(b=>b[0]);solids.forEach(b=>b[0]=99999);let ok=clearAt(u,v,.65,f);solids.forEach((b,i)=>b[0]=saved[i]);if(ok){f.u=u;f.v=v}else vel=0;f.speed=Math.abs(vel)}
  if(model){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading}
  x=f.u;z=f.v;yaw=f.heading+PI;camera.position.set(x+Math.sin(f.heading)*.9,ridgeHeight(x,z)+height,z+Math.cos(f.heading)*.9);camera.rotation.set(-.035,yaw,0,'YXZ');where(x,z,yaw)
@@ -5446,9 +5449,11 @@ function walk(dt){
  // the nearest walkable edge rather than trapping the player in the collider.
  if(kh26Stride.vault){
   const q=kh26Stride.vault;kh26Stride.age+=dt;
-  const t=Math.min(1,kh26Stride.age/.58),X=q.start[0]+(q.end[0]-q.start[0])*t,Z=q.start[1]+(q.end[1]-q.start[1])*t;
-  if(!q.clear(X,Z)){[x,z]=q.start;kh26Stride.height=0;kh26Stride.air=false;kh26Stride.vault=null;}
-  else{x=X;z=Z;kh26Stride.height=.77*Math.sin(Math.PI*t);if(t>=1){kh26Stride.air=false;kh26Stride.vault=null;kh26Stride.height=0;kh26Stride.land=.26;}}
+  const t=Math.min(1,kh26Stride.age/.68),ease01=n=>{const u=clamp(n,0,1);return u*u*(3-2*u);};
+  const across=ease01((t-.20)/.57),X=q.start[0]+(q.end[0]-q.start[0])*across,Z=q.start[1]+(q.end[1]-q.start[1])*across;
+  const fromX=x,fromZ=z,clear=[.25,.5,.75,1].every(f=>q.clear(fromX+(X-fromX)*f,fromZ+(Z-fromZ)*f));
+  if(!clear){const rest=[q.lastFree,q.start].find(p=>p&&free(...p));if(rest)[x,z]=rest;kh26Stride.height=0;kh26Stride.air=false;kh26Stride.vault=null;kh26Stride.land=.15;}
+  else{x=X;z=Z;if(free(X,Z))q.lastFree=[X,Z];kh26Stride.height=.91*ease01(t/.18)*(1-ease01((t-.77)/.23));if(t>=1){kh26Stride.air=false;kh26Stride.vault=null;kh26Stride.height=0;kh26Stride.land=.26;}}
  }else if(bus.penetration(x,z,.22)>0){
   const a=bus.heading,b=bus.bounds,dx=x-bus.u,dz=z-bus.v,si=Math.sin(a),co=Math.cos(a),l=dx*co-dz*si,t=dx*si+dz*co;
   const exits=[[b.left-.39,t],[b.right+.39,t],[l,b.back-.39],[l,b.front+.39]].sort((p,q)=>Math.hypot(p[0]-l,p[1]-t)-Math.hypot(q[0]-l,q[1]-t));
@@ -5566,7 +5571,7 @@ function kh26FirstPerson(tilt=0,walking=false){
  headBone.scale.setScalar(.001);
  camera.position.copy(eye).add(new T.Vector3(-Math.sin(yaw)*.15,.09,-Math.cos(yaw)*.15));
  camera.rotation.set(pitch,yaw,tilt,'YXZ');camera.updateMatrixWorld(true);
- if(walking&&!kh26RideExitPose(false)&&!window.kh26PoseLocked?.()){
+ if(walking&&!kh26Locomotion.air&&!kh26Locomotion.landing&&!kh26RideExitPose(false)&&!window.kh26PoseLocked?.()){
   const stride=Math.min(1,Math.hypot(x-lastPX,z-lastPZ)*24);
   for(const [name,side] of [['Left',-1],['Right',1]]){
    const bob=Math.sin(life*13+(side>0?Math.PI:0))*.05*stride;
@@ -5576,8 +5581,55 @@ function kh26FirstPerson(tilt=0,walking=false){
   avatar.r.updateMatrixWorld(true);
  }
 }
+const kh27FootCamera=new WeakMap();
+const kh27FootOptions=[[0,0],[0,.72],[-.55,0],[.55,0],[-1.02,.20],[1.02,.20],[0,-.75],[-.55,-.68],[.55,-.68],[0,1.48],[-.55,1.14],[.55,1.14],[-1.38,.35],[1.38,.35],[-1.10,-.66],[1.10,-.66]];
+const kh27Overhead=[Object.assign([-26,259,5.2,1.375],{kh27CameraBand:[2.75,2.99]}),Object.assign([-25,343,16.5,1.65],{kh27CameraBand:[3.08,3.43]})];
+function kh27FootArm(u,y,v,dx,dy,dz,near,bus){
+ let safe=1;
+ for(const b of near){
+  const [X,Z,w,l]=b,pad=.22,band=b.kh27CameraBand;
+  let enter=0,leave=1;
+  const axes=[[u,dx,X-w-pad,X+w+pad],[v,dz,Z-l-pad,Z+l+pad]];
+  if(band)axes.push([y,dy,band[0]-.17,band[1]+.17]);
+  for(const [pos,velocity,low,high] of axes){
+   if(Math.abs(velocity)<.00001){if(pos<low||pos>high){leave=-1;break;}}
+   else{const a=(low-pos)/velocity,c=(high-pos)/velocity;enter=Math.max(enter,Math.min(a,c));leave=Math.min(leave,Math.max(a,c));}
+   if(enter>leave)break;
+  }
+  if(enter<=leave&&enter<safe&&!(enter<.01&&leave<.11))safe=Math.max(.012,enter-.035);
+ }
+ const n=Math.max(2,Math.ceil(Math.hypot(dx,dz)/.21));
+ const inspectBus=bus&&Math.hypot(u-bus.u,v-bus.v)<24,roof=inspectBus?ridgeHeight(bus.u,bus.v)+3.3:0;
+ for(let i=1;i<=n&&i/n<=safe;i++){
+  const t=i/n,a=u+dx*t,b=v+dz*t,h=y+dy*t;
+  if(h<ridgeHeight(a,b)+.21||(inspectBus&&h<roof&&bus.blocksPoint?.(a,b,.23))){safe=Math.max(.012,(i-1)/n-.013);break;}
+ }
+ return safe;
+}
+function kh27GroundChase(cam,u,v,h,dt){
+ const pivot=h+1.02,d=4.2,near=[];
+ for(const source of [blocks,kh27Overhead])for(const b of source){if(b.kh23BusProxy||window.v13SkipBlock?.(b,u,v)||Math.abs(b[0]-u)>b[2]+d+.4||Math.abs(b[1]-v)>b[3]+d+.4)continue;near.push(b);}
+ const bus=villageTraffic.bus,old=kh27FootCamera.get(cam);
+ let chosen=null;
+ for(let i=0;i<kh27FootOptions.length;i++){
+  const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d,dz=Math.cos(yaw+turn)*d,dy=1.33+lift;
+  const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
+  const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)+(i===old?.option? .09:0);
+  if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i};
+  if(i===0&&clear>.999)break;
+ }
+ let {dx,dy,dz}=chosen;
+ if(old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
+  const a=1-Math.exp(-Math.min(.125,Math.max(0,dt))*11),X=old.dx+(dx-old.dx)*a,Y=old.dy+(dy-old.dy)*a,Z=old.dz+(dz-old.dz)*a;
+  const clear=kh27FootArm(u,pivot,v,X,Y,Z,near,bus);
+  if(Math.hypot(X,Y,Z)*clear>Math.min(1.17,Math.hypot(dx,dy,dz)*.72)){dx=X*clear;dy=Y*clear;dz=Z*clear;}
+ }
+ kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,option:chosen.option});
+ cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u,pivot,v);cam.rotateX(pitch);cam.updateMatrixWorld(true);
+ return Math.hypot(dx,dy,dz)>1.04;
+}
 function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=ridgeHeight(x,z)+v12SalonFloor(x,z)+(x>HX-1.88&&x<HX+1.85&&z>=HZ?.68*Math.max(0,1-(z-HZ)/(x>HX+.74?1.3:2.7)):0);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h);
- if(thirdPerson){avatar.r.updateMatrixWorld(true);chase(camera,x,z,avatar.r.position.y,false,dt);}
+ if(thirdPerson){avatar.r.updateMatrixWorld(true);avatar.r.visible=kh27GroundChase(camera,x,z,avatar.r.position.y,dt);}
  else{avatar.r.rotation.y=yaw+PI;kh26FirstPerson(0,true);}
  }lastPX=x;lastPZ=z;
 }
@@ -5764,7 +5816,7 @@ let truckWhite=0xe0bc7d,truckRust=0x91513a,truckDark=0x292c2c;box(cargoModel,tru
 const cargoRig=makeAvatar(street,true);let cargoSolid=[[v7Truck.u,v7Truck.v,1.05,1.05],[v7Truck.u,v7Truck.v,1.05,1.05]];blocks.push(...cargoSolid);
 function v7TruckTick(dt){cargoModel.visible=false;cargoRig.r.visible=false;cargoSolid.forEach(b=>b[0]=99999);v7Truck.u=99999;v7Truck.v=99999;return;const f=v7Truck;let d=Math.hypot(f.u-x,f.v-z),ahead=(x-f.u)*Math.sin(f.heading)+(z-f.v)*Math.cos(f.heading),cross=(x-f.u)*Math.cos(f.heading)-(z-f.v)*Math.sin(f.heading);f.step(dt,(!flight&&d<5&&ahead>0&&Math.abs(cross)<1.5)||[busLife,autoLife,...parkedAutoFleet.filter(a=>a.f.active||a.f.manual).map(a=>a.f)].some(o=>Math.hypot(o.u-f.u,o.v-f.v)<7&&Math.abs((o.u-f.u)*Math.cos(f.heading)-(o.v-f.v)*Math.sin(f.heading))<1.9&&((o.u-f.u)*Math.sin(f.heading)+(o.v-f.v)*Math.cos(f.heading))>0));cargoModel.position.set(f.u,ridgeHeight(f.u,f.v),f.v);cargoModel.rotation.y=f.heading;cargoSolid.forEach((b,i)=>{let k=i?1.18:-1.18;b[0]=f.u+Math.sin(f.heading)*k;b[1]=f.v+Math.cos(f.heading)*k});cargoRig.r.visible=d<50||flight;if(cargoRig.r.visible)v7Sit(cargoRig,cargoModel,[-.56,1.20,1.57],dt)}
 // Auto dispatch and drive collision handling. Reuse the existing parked collisions.
-function v7OwnClear(f,u,v,r=.55){let s=f.solids||[],save=s.map(b=>b[0]);try{s.forEach(b=>b[0]=1e6);return clearAt(u,v,r,null)}finally{s.forEach((b,i)=>b[0]=save[i])}}
+function v7OwnClear(f,u,v,r=.55){let s=f.solids||[],save=s.map(b=>b[0]);try{s.forEach(b=>b[0]=1e6);return clearAt(u,v,r,f)}finally{s.forEach((b,i)=>b[0]=save[i])}}
 function v7AutoPose(f,model){model.position.set(f.u,ridgeHeight(f.u,f.v)+.015,f.v);model.rotation.y=f.heading;for(let b of f.solids||[]){b[0]=f.u;b[1]=f.v}}
 function v7Connect(f){let route=trafficRoutes.bus.path,choices=route.map((p,i)=>({i,p,d:Math.hypot(p[0]-f.u,p[1]-f.v)})).sort((a,b)=>a.d-b.d),target;
  for(let o of choices.filter((o,j)=>j%4===0).slice(0,12)){let path=navPath([f.u,f.v],o.p);if(path&&path.length>0){target={...o,path};break}}
@@ -5783,7 +5835,7 @@ driveLife=function(f,mode,model,solids=[],height=2,max=7,passenger=false){
  let parked=parkedAutoFleet.some(o=>o.f===f);
  if(passenger&&parked&&!f.active){if(!v7Connect(f)){message('No clear road — use I to drive');return}}
  let vel=0;f.manual=!passenger;if(!passenger)f.speed=0;
- pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Exit':'W/S Drive • A/D Steer • Space Brake • E Exit',update(dt){
+ pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • F Get out':'W/S Drive • A/D Steer • Space Brake • F Get out',update(dt){
  if(!passenger){if(f.v8Brake){vel*=.55;f.v8Brake=false}let throttle=+!!keys.KeyW-+!!keys.KeyS;vel+=(throttle*max-vel)*Math.min(1,dt*3);if(keys.Space)vel*=Math.max(0,1-dt*12);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(bus?.65:1.15)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;let fits=(bus?[-2.4,0,2.4]:[-.64,0,.64]).every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,bus?.83:.39));if(fits){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);if(bus){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading;f.solids.forEach((b,i)=>{let k=(i-1)*2.15;b[0]=f.u+Math.sin(a)*k;b[1]=f.v+Math.cos(a)*k})}else v7AutoPose(f,model)}
  x=f.u;z=f.v;yaw=f.heading+PI;where(x,z,yaw);
  },exit(){f.manual=false;f.speed=0;let a=f.heading,landing;for(let d of [2.0,-2.0,2.9,-2.9,4,-4]){let u=f.u+Math.cos(a)*d,v=f.v-Math.sin(a)*d;if(clearAt(u,v,.3,null)){landing=[u,v];break}}[x,z]=landing||safeNear(f.u+Math.cos(a)*3.4,f.v-Math.sin(a)*3.4,.35);if(!passenger){if(parked){f.active=false;f.connector=null;f.runner=null}else if(f.route){let best=0,d=Infinity;f.route.forEach((p,i)=>{let q=Math.hypot(p[0]-f.u,p[1]-f.v);if(q<d){d=q;best=i}});f.i=Math.max(0,best-1);f.wait=1.5}}yaw=a+PI;pitch=0}})
@@ -5852,7 +5904,7 @@ function v7Weather(dt){
 for(let shop of marketUpdate.shops.filter(s=>s.label.includes('पान'))){person(shop.x-Math.sin(shop.a)*.12,shop.z-Math.cos(shop.a)*.12,shop.a,null,null,'पानवाला',true);let p=folk.at(-1);p.cartVendor=true;p.angle=shop.a;p.root.rotation.y=shop.a}
 // Full-screen game pause/settings UI, preserving the existing live world.
 settings.innerHTML=`<div class="v7setting"><div class="v7wordmark"><small>खाकटा गाउँ</small><strong>KHAKATA</strong><span>VILLAGE OPEN WORLD</span></div><div class="v7pause">Ⅱ &nbsp; GAME PAUSED</div><button id="khClose" class="v7resume">▶ &nbsp; RESUME GAME <span>ESC</span></button><nav id="v7Tabs"><button data-tab="visual" class="active">Graphics</button><button data-tab="game">Game</button><button data-tab="controls">Controls</button><button data-tab="audio">Audio</button></nav><div class="v7panel" data-panel="visual"><h2>Graphics & camera</h2><label>Quality<select id="v7Quality"><option value="0">Automatic</option><option value="1">High</option><option value="2">Low</option></select></label><label>Camera<select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><button id="v7Full">Toggle fullscreen</button></div><div class="v7panel" data-panel="game" hidden><h2>Village settings</h2><label>Automatic clock<input type="checkbox" id="v7AutoTime" checked></label><label>Time<button id="v7Time">Morning</button></label><label>Automatic weather<input type="checkbox" id="v7AutoRain" checked></label><label>Rain<button id="v7Rain">Toggle rain</button></label><button id="v7Wet">Wet / dry road</button><div class="v7row"><button id="v7Home">Home</button><button id="v7Map">Village map</button></div></div><div class="v7panel" data-panel="controls" hidden><h2>Controls</h2><label>On-screen controls<input id="v7Pad" type="checkbox"></label><label>Look sensitivity<select id="v7Look"><option value=".6">Low</option><option value="1" selected>Normal</option><option value="1.5">High</option></select></label><div class="v7controls"><span><kbd>W A S D</kbd> Walk / drive</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>E</kbd> Ride / exit</span><span><kbd>I</kbd> Drive bus / auto</span><span><kbd>U</kbd> Passenger</span><span><kbd>C</kbd> Camera</span><span><kbd>Q</kbd> Eagle view</span><span><kbd>M</kbd> Map</span><span><kbd>F</kbd> Interact</span><span><kbd>Y</kbd> Rain</span><span><kbd>B</kbd> Horn</span><span><kbd>N</kbd> Time</span></div><div class="v7row"><button id="v7Ride">Ride / passenger</button><button id="v7Drive">Drive nearby</button></div></div><div class="v7panel" data-panel="audio" hidden><h2>Audio</h2><label>Village sound<button id="v7Sound">Toggle sound</button></label></div><footer>V13 &nbsp; • &nbsp; KHAKATA / NAGAR</footer></div>`;
-function v7Open(){if(settings.open)return;keys={};$('v7Quality').value=mode;$('v7Quality').disabled=!hdr;$('v7Quality').title=hdr?'':'Low (SDR) is required on this device';$('v7Quality').options[2].textContent=hdr?'Low':'Low (SDR)';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
+function v7Open(){if(settings.open)return;window.kh27SeatClose?.();keys={};$('v7Quality').value=mode;$('v7Quality').disabled=!hdr;$('v7Quality').title=hdr?'':'Low (SDR) is required on this device';$('v7Quality').options[2].textContent=hdr?'Low':'Low (SDR)';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
 function v7Close(){settings.close();keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
 $('khGear').onclick=v7Open;$('khClose').onclick=v7Close;settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
 settings.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{settings.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));settings.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab)});
@@ -10989,7 +11041,7 @@ async function v11Voice(key,px,pz,range=13,force=false){
 }
 function v11SoundTick(){if(!v11Allowed()){if(v11VoiceSource||v11Native||v11Pending||v11HornNodes.size)v11Stop();return}if(v11VoiceInfo){let {px,pz,range}=v11VoiceInfo,dist=Math.hypot(x-px,z-pz);if(dist>range+1||v10ImpactSource){v11ClearVoice();return}if(v11VoiceSource){let t=villageSounds.wake().currentTime;v11VoiceGain.gain.setTargetAtTime(.85*Math.max(0,1-dist/range),t,.10);v11VoicePan.pan.setTargetAtTime(v10AudioPan(px,pz),t,.1)}}}
 function v11Horn(f,spec){if(!v11Allowed())return false;let ctx=villageSounds.wake(),dist=Math.hypot(x-f.u,z-f.v);if(dist>16)return false;let gain=.115*Math.max(.22,1-dist/19),now=ctx.currentTime,pan=ctx.createStereoPanner();pan.pan.value=v10AudioPan(f.u,f.v);pan.connect(villageSounds.bus);
- let freq=spec.kind==='bus'||spec.kind==='truck'?[335,415]:spec.kind==='tractor'?[380,475]:[490,605],total=0;
+ let freq=spec.kind==='bus'||spec.kind==='truck'?[335,415]:spec.kind==='tractor'?[380,475]:spec.kind==='auto'?[655,835]:[490,605],total=0;
  for(let delay of [0,.31])for(let hz of freq){let a=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter(),t=now+delay;a.type='sawtooth';a.frequency.setValueAtTime(hz,t);lp.type='lowpass';lp.frequency.value=hz*3.4;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain,t+.025);g.gain.setValueAtTime(gain*.85,t+.12);g.gain.exponentialRampToValueAtTime(.0001,t+.23);a.connect(lp).connect(g).connect(pan);v11HornNodes.add(a);total++;a.onended=()=>{v11HornNodes.delete(a);a.disconnect();g.disconnect();lp.disconnect();if(!--total)pan.disconnect()};a.start(t);a.stop(t+.24)}
  v11Horns++;v11HornEvents.push({kind:spec.kind,time:life,px:f.u,pz:f.v});if(v11HornEvents.length>35)v11HornEvents.shift();return true;
 }
@@ -10998,7 +11050,7 @@ function v11Register(f,kind,front,half,enabled=()=>true){v11TrafficSpecs.set(f,{
 v11Register(busLife,'bus',3.96,1.22);v11Register(autoLife,'auto',1.32,.79);v11Register(garbage,'truck',2.15,1.06);v11Register(mountainTractor,'tractor',1.7,.9);v11Register(fieldTractor,'tractor',1.45,.8);
 for(const o of parkedAutoFleet)v11Register(o.f,'auto',1.3,.78,()=>o.f.active);
 function v11InFront(f,spec){
- if(!spec||!spec.enabled()||flight||inside||mapOpen||settings.open||f.manual||controlled?.vehicle?.f===f)return false;
+ if(!spec||!spec.enabled()||flight||inside||mapOpen||settings.open||f.manual||controlled?.vehicle?.f===f||Math.abs(ridgeHeight(x,z)-ridgeHeight(f.u,f.v))>2.05)return false;
  let dx=x-f.u,dz=z-f.v,front=dx*Math.sin(f.heading)+dz*Math.cos(f.heading),cross=dx*Math.cos(f.heading)-dz*Math.sin(f.heading),pad=mounted||controlled?.vehicle?1.0:.36;
  return front>Math.max(.22,spec.front-.45)&&front<spec.front+3.0+pad&&Math.abs(cross)<spec.half+pad;
 }
@@ -11557,7 +11609,7 @@ function v15Drive(o,passenger){
  if(controlled||mounted)return;let {f,model,data}=o,vel=0;f.manual=!passenger;
  // Joining a parked AI vehicle resumes the closest valid point on its route.
  if(passenger&&o.parked){let n=f.route.reduce((best,p,i)=>Math.hypot(p[0]-f.u,p[1]-f.v)<Math.hypot(f.route[best][0]-f.u,f.route[best][1]-f.v)?i:best,0);if(Math.hypot(f.route[n][0]-f.u,f.route[n][1]-f.v)<4){f.i=n;o.parked=false}}
- pilot({name:data.name,vehicle:{f,model,height:data.size[1],passenger,v13Kind:'car',v15Seat:[passenger?-data.seat[0]:data.seat[0],data.seat[1],data.seat[2]]},help:passenger?'Passenger • E Exit':'W/S Drive • A/D Steer • Space Brake • E Exit',update(dt){
+ pilot({name:data.name,vehicle:{f,model,height:data.size[1],passenger,v13Kind:'car',v15Seat:[passenger?-data.seat[0]:data.seat[0],data.seat[1],data.seat[2]]},help:passenger?'Passenger • F Get out':'W/S Drive • A/D Steer • Space Brake • F Get out',update(dt){
    if(!passenger){let t=+!!keys.KeyW-+!!keys.KeyS;vel+=(t*(data.large?8.6:14)-vel)*Math.min(1,dt*3);if(keys.Space)vel*=Math.max(0,1-dt*10);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(data.long?.68:1.25)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1),u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;
     let half=data.size[2]*.42,rr=data.size[0]*.44,fit=true;
     let count=Math.ceil(data.size[2]/1.3);fit=true;for(let i=0;i<count;i++){let q=-half+2*half*i/Math.max(1,count-1);if(!v7OwnClear(f,u+Math.sin(a)*q,v+Math.cos(a)*q,rr)){fit=false;break}}
@@ -11597,7 +11649,7 @@ v14SpawnPeople();
 const v13OriginalRidge=ridgeSample;ridgeSample=(u,v)=>Math.abs(u)<5.25&&v>=320&&v<=386?v13FlyHeight(v):Math.abs(u)<5.25&&v>=129&&v<=209?v15BridgeHeight(v):v13OriginalRidge(u,v);
 function v13Update(dt){
  const aerialCity=flight&&(kh21Lift>=.42||z>65);let near=flight?aerialCity:z>65;v13CityRoot.visible=near;
- v13Train.visible=near;let t=v13TrainState;if(t.wait>0)t.wait=Math.max(0,t.wait-dt);else{t.u+=t.dir*dt*8;if(!t.served&&Math.abs(t.u+18)<1.4){t.wait=8;t.served=true}if(t.u>88||t.u< -88){t.dir*=-1;t.served=false;}}
+ v13Train.visible=near;let t=v13TrainState;if(t.wait>0)t.wait=Math.max(0,t.wait-dt);else{const next=t.u+t.dir*dt*8;if(!window.kh27TrainClear||window.kh27TrainClear(t,next))t.u=next;if(!t.served&&Math.abs(t.u+18)<1.4){t.wait=8;t.served=true}if(t.u>88||t.u< -88){t.dir*=-1;t.served=false;}}
  v13Train.position.x=t.u;v13Train.rotation.y=0;for(let i=0;i<4;i++){let b=t.solids[i];b[0]=t.u+(1.5-i)*8.7;b[1]=350;}
  // The elevated flyover is right above the railway; do not apply train collision on its deck.
  v14TrafficTick(dt);
@@ -11895,7 +11947,7 @@ radarDraw=function(){let k=rk,W=240,H=240,sc=3.4;k.clearRect(0,0,W,H);k.save();k
  v13Arrow(k,[120,120],yaw,12);k.fillStyle='#f6f5e6';k.font='bold 13px system-ui';k.textAlign='center';k.fillText('N',120,15);k.restore();
 };
 
-// Veer wardrobe customizer. Only player materials are cloned; NPCs retain their existing materials.
+// Player wardrobe customizer. Only player materials are cloned; NPCs retain their existing materials.
 const v13DefaultAvatar={preset:'original',skin:'original',shirt:'#d0d0d0',pants:'#344d69',shoe:'#d9d5c9',hair:'#282423',style:'plain',accessory:'none'};
 const v13Presets={original:{...v13DefaultAvatar},casual:{skin:'original',shirt:'#456f92',pants:'#30374c',shoe:'#e5e2d9',hair:'#211d1b',style:'plain',accessory:'none'},village:{skin:'original',shirt:'#e5d3ad',pants:'#70614b',shoe:'#4a3e36',hair:'#292421',style:'stripe',accessory:'none'},sport:{skin:'original',shirt:'#ad4c35',pants:'#252d35',shoe:'#e8e9e5',hair:'#1d1d1b',style:'contrast',accessory:'cap'},street:{skin:'original',shirt:'#293a38',pants:'#5f635c',shoe:'#a39586',hair:'#2c241e',style:'plain',accessory:'glasses'}};
 let v13AvatarConfig={...v13DefaultAvatar};try{let x=JSON.parse(localStorage.getItem('khAvatarV13')||'null');if(x&&typeof x==='object')v13AvatarConfig={...v13DefaultAvatar,...x}}catch(e){}
@@ -11915,16 +11967,17 @@ function v13ApplyAvatar(rig){if(!rig)return;let data=v13PlayerMaterialCache.get(
 const v13PatternTextures=new Map();function v13StripeTexture(c){if(v13PatternTextures.has(c))return v13PatternTextures.get(c);let cn=document.createElement('canvas');cn.width=cn.height=256;let k=cn.getContext('2d');k.fillStyle=c;k.fillRect(0,0,256,256);k.fillStyle='#ffffff38';for(let y=12;y<256;y+=36)k.fillRect(0,y,256,8);let t=new T.CanvasTexture(cn);t.colorSpace=T.SRGBColorSpace;t.flipY=false;v13PatternTextures.set(c,t);return t;}
 const v13Nav=$('v7Tabs');const v13AvatarTab=document.createElement('button');v13AvatarTab.dataset.tab='avatar';v13AvatarTab.textContent='Avatar';v13Nav.append(v13AvatarTab);const v13FeatureTab=document.createElement('button');v13FeatureTab.dataset.tab='features';v13FeatureTab.textContent='Features / फीचर्स';v13Nav.append(v13FeatureTab);
 const v13AvatarPanel=document.createElement('div');v13AvatarPanel.className='v7panel v13AvatarPanel';v13AvatarPanel.dataset.panel='avatar';v13AvatarPanel.hidden=true;
-v13AvatarPanel.innerHTML='<h2>वीर · Avatar studio</h2><div class="v13AvatarLayout"><div class="v13Preview"><canvas id="v13AvatarCanvas"></canvas><div><button id="v13TurnLeft" title="Rotate left">↶</button><span>LIVE PREVIEW</span><button id="v13TurnRight" title="Rotate right">↷</button></div></div><div class="v13Wardrobe"><label>Outfit<select id="v13Preset"><option value="original">Original Veer</option><option value="casual">Casual</option><option value="village">Village</option><option value="sport">Sport</option><option value="street">Street</option><option value="custom">Custom</option></select></label><div class="v13Skin"><span>Skin tone</span><div id="v13SkinSwatches"></div></div><label>T-shirt <input type="color" id="v13Shirt"></label><label>Jeans <input type="color" id="v13Pants"></label><label>Shoes <input type="color" id="v13Shoe"></label><label>Hair <input type="color" id="v13Hair"></label><label>Shirt style<select id="v13Style"><option value="plain">Plain</option><option value="stripe">Striped</option><option value="contrast">Contrast collar</option></select></label><label>Accessory<select id="v13Accessory"><option value="none">None</option><option value="cap">Cap</option><option value="glasses">Sunglasses</option></select></label><div class="v13AvatarButtons"><button id="v13ResetAvatar">Reset</button><button id="v13SaveAvatar">✓ Apply &amp; Save</button></div></div></div><small id="v13AvatarStatus">Changes appear on your player. Clothing uses Veer’s existing rig and garment meshes.</small>';
+v13AvatarPanel.innerHTML='<h2>VISHWAJWET · Avatar studio</h2><div class="v13AvatarLayout"><div class="v13Preview"><canvas id="v13AvatarCanvas"></canvas><div><button id="v13TurnLeft" title="Rotate left">↶</button><span>LIVE PREVIEW</span><button id="v13TurnRight" title="Rotate right">↷</button></div></div><div class="v13Wardrobe"><label>Outfit<select id="v13Preset"><option value="original">Original outfit</option><option value="casual">Casual</option><option value="village">Village</option><option value="sport">Sport</option><option value="street">Street</option><option value="custom">Custom</option></select></label><div class="v13Skin"><span>Skin tone</span><div id="v13SkinSwatches"></div></div><label>T-shirt <input type="color" id="v13Shirt"></label><label>Jeans <input type="color" id="v13Pants"></label><label>Shoes <input type="color" id="v13Shoe"></label><label>Hair <input type="color" id="v13Hair"></label><label>Shirt style<select id="v13Style"><option value="plain">Plain</option><option value="stripe">Striped</option><option value="contrast">Contrast collar</option></select></label><label>Accessory<select id="v13Accessory"><option value="none">None</option><option value="cap">Cap</option><option value="glasses">Sunglasses</option></select></label><div class="v13AvatarButtons"><button id="v13ResetAvatar">Reset</button><button id="v13SaveAvatar">✓ Apply &amp; Save</button></div></div></div><small id="v13AvatarStatus">Changes appear on your player. Clothing uses the existing player model.</small>';
 settings.querySelector('.v7setting').insertBefore(v13AvatarPanel,settings.querySelector('footer'));
 const v13Guide=[
- ['खेलना और कैमरा',[['W A S D','चलें या वाहन चलाएँ। दिशा कैमरे के अनुसार बदलती है।'],['Shift','दौड़ें।'],['माउस खींचें / Arrow keys','दृश्य और दिशा बदलें।'],['C','पहले व्यक्ति और तीसरे व्यक्ति का कैमरा बदलें। तीसरे व्यक्ति में वीर का पूरा शरीर दिखता है।'],['Q','ईगल व्यू खोलें। WASD से उड़ें, Space ऊपर, C नीचे, Shift तेज़; Q से वापस।'],['H','HUD छिपाएँ या वापस दिखाएँ।'],['R','खेल की वर्तमान स्थिति रीसेट करें।']]],
+ ['खेलना और कैमरा',[['W A S D','चलें या वाहन चलाएँ। दिशा कैमरे के अनुसार बदलती है।'],['Shift','दौड़ें।'],['माउस खींचें / Arrow keys','दृश्य और दिशा बदलें।'],['C','पहले व्यक्ति और तीसरे व्यक्ति का कैमरा बदलें। तीसरे व्यक्ति में खिलाड़ी का पूरा शरीर दिखता है।'],['Q','ईगल व्यू खोलें। WASD से उड़ें, Space ऊपर, C नीचे, Shift तेज़; Q से वापस।'],['H','HUD छिपाएँ या वापस दिखाएँ।'],['R','खेल की वर्तमान स्थिति रीसेट करें।']]],
  ['नक्शा और यात्रा',[['M','सटीक विश्व नक्शा खोलें। गाँव, शहर, वास्तविक सड़कें, रेलवे, खिलाड़ी, वाहन और प्रमुख जगहें दिखती हैं।'],['नक्शे पर ड्रैग / स्क्रोल','नक्शा खिसकाएँ और ज़ूम करें। Village / City से क्षेत्र चुनें।'],['स्थान चुनें','Set waypoint से लक्ष्य बनता है; Visit place से वहाँ जाएँ। मिनीमैप पर गुलाबी बिंदु लक्ष्य दिखाता है।'],['गाँव का गेट','मुख्य सड़क पर गाँव से बाहर सीधे पुल पार करें। नया अकोला शहर सड़क से जुड़ा है।']]],
  ['वाहन और ट्रैफिक',[['E','पास खड़ी बाइक, स्कूटी या साइकिल पर बैठें / उतरें।'],['I','पास खड़े या रुके ऑटो, कार अथवा बस को चलाएँ।'],['U','ऑटो / बस / शहर के वाहन में यात्री बनकर बैठें।'],['W / S / A / D','गति बढ़ाएँ, ब्रेक / पीछे जाएँ, मोड़ें। Space वाहन रोकता है।'],['B','हॉर्न या साइकिल की घंटी बजाएँ।'],['बस स्टैंड','बस स्टेशन और मार्ग के स्टॉप पर रुकती है; गाँव में यात्री चढ़ते और उतरते हैं।'],['शहर और रेलवे','शहर की कारें, ऑटो और बस सड़क के मार्ग पर चलती हैं। रेलवे स्टेशन पर ट्रेन रुकती है, फ्लाईओवर से रेल के ऊपर जाएँ।'],['ट्रैक्टर, घोड़ा, नाव','इनके पास स्क्रीन पर दिखने वाला interaction key दबाएँ; अलग वाहन/सवारी उपलब्ध होने पर उसका नियंत्रण लें।'],['सड़क पर NPC','लोग रास्ते से हटने की कोशिश करते हैं; वाहन की टक्कर पर गिरने की प्रतिक्रिया होती है।']]],
- ['गाँव के लोग और जगहें',[['T','पास वाले NPC से बात करें; उसकी स्थानीय प्रतिक्रिया सुनें/देखें।'],['F','स्क्रीन पर दिखने वाले काम से संपर्क करें: दुकानदार, पानी, फसल, मंदिर और अन्य स्थान।'],['बाजार','फल, सब्जी, पान, चाय, किराना, दर्जी और रिपेयर दुकान पर जाएँ; संकेत मिलने पर F दबाएँ।'],['घर','घर के पास F से घंटी दबाएँ; J से उपलब्ध होने पर अंदर/बाहर जाएँ।'],['घर का कुत्ता','गेट पर कोई आए तो भौंकता है, बाहर देखकर वापस जाता है।'],['जानवर','गाँव में कुत्ते, बिल्ली, मुर्गी व दूसरे जानवर अपने व्यवहार में घूमते हैं। खिलाड़ी केवल वीर को नियंत्रित करता है।'],['खेती और पहाड़','Gawarguru Farms, नदी घाट, पहाड़ी मंदिर और झील तक सड़क से जाएँ।']]],
- ['संगीत और मोबाइल',[['K','सलून के पास रेडियो खोलें। पास आते ही बाहरी MP3 अपने आप बजती है।'],['O','वीर का मोबाइल खोलें। Play दबाने से earphones पर संगीत चलता है।'],['Space / ← / →','Music panel खुला हो तो Play/Pause या पिछला/अगला track।'],['Playlist / Volume / Seek','गाना चुनें, आवाज कम/ज्यादा करें, समय बदलें। Track markers अनुमानित हैं।'],['सलून के पास जाएँ','Earphones बंद होते हैं, वही गाना सलून के speaker पर जारी रहता है। व्यक्तिगत mode चालू हो तो बाहर फिर earphones से चलता है।'],['V','पूरे गेम का sound चालू/बंद करें; यदि MP3 नहीं मिली तो Choose MP3 से file चुनें।']]],
+ ['गाँव के लोग और जगहें',[['T','पास वाले NPC से बात करें; उसकी स्थानीय प्रतिक्रिया सुनें/देखें।'],['F','स्क्रीन पर दिखने वाले काम से संपर्क करें: दुकानदार, पानी, फसल, मंदिर और अन्य स्थान।'],['बाजार','फल, सब्जी, पान, चाय, किराना, दर्जी और रिपेयर दुकान पर जाएँ; संकेत मिलने पर F दबाएँ।'],['घर','घर के पास F से घंटी दबाएँ; J से उपलब्ध होने पर अंदर/बाहर जाएँ।'],['घर का कुत्ता','गेट पर कोई आए तो भौंकता है, बाहर देखकर वापस जाता है।'],['जानवर','गाँव में कुत्ते, बिल्ली, मुर्गी व दूसरे जानवर अपने व्यवहार में घूमते हैं। आप केवल अपने खिलाड़ी को नियंत्रित करते हैं।'],['खेती और पहाड़','Gawarguru Farms, नदी घाट, पहाड़ी मंदिर और झील तक सड़क से जाएँ।']]],
+ ['संगीत और मोबाइल',[['K','सलून के पास रेडियो खोलें। पास आते ही बाहरी MP3 अपने आप बजती है।'],['O','अपना इन-गेम मोबाइल खोलें। Play दबाने से earphones पर संगीत चलता है।'],['Space / ← / →','Music panel खुला हो तो Play/Pause या पिछला/अगला track।'],['Playlist / Volume / Seek','गाना चुनें, आवाज कम/ज्यादा करें, समय बदलें। Track markers अनुमानित हैं।'],['सलून के पास जाएँ','Earphones बंद होते हैं, वही गाना सलून के speaker पर जारी रहता है। व्यक्तिगत mode चालू हो तो बाहर फिर earphones से चलता है।'],['V','पूरे गेम का sound चालू/बंद करें; यदि MP3 नहीं मिली तो Choose MP3 से file चुनें।']]],
  ['मौसम और समय',[['N / घड़ी','सुबह, दोपहर, शाम और रात का समय बदलें।'],['Y','बारिश चालू या बंद करें; बारिश में सड़कें गीली और NPC छाते/आश्रय का उपयोग करते हैं।'],['Settings → Game','Automatic clock, automatic weather, बारिश तथा गीली सड़क के विकल्प बदलें।'],['रात','गली, पहाड़ और शहर में लैंप जलते हैं; वाहनों के head और tail lights दिखाई देते हैं।']]],
- ['सेटिंग और अवतार',[['Esc / ⚙','गेम का pause और settings menu खोलें; Esc से खेल में लौटें।'],['Graphics','Quality और first/third-person camera समायोजित करें।'],['Controls','माउस की sensitivity और स्क्रीन पर controls बदलें।'],['Avatar','वीर का skin tone, shirt, jeans, shoes, hair color, style और accessory चुनें। लाइव preview घुमाएँ और Apply & Save करें।'],['Audio','गेम की आवाज चालू या बंद करें।'],['Features / फीचर्स','इस हिंदी सूची से किसी भी उपलब्ध सुविधा को समझें।']]]
+ ['वाहन और फोटो',[['F','ऑटो, बस या शहर की गाड़ी के पास सीट चुनें। जहाँ दोनों सीटें हैं, Passenger या Driver चुनें।'],['F · Get out','गाड़ी रुकी हो तो उतरें। रास्ता बंद हो तो दूसरी जगह रुकें।'],['📷 · Photo Mode','फ़ोन के पास कैमरा दबाएँ; फोटो मोड में माउस व्हील से ज़ूम करें।']]],
+ ['सेटिंग और अवतार',[['Esc / ⚙','गेम का pause और settings menu खोलें; Esc से खेल में लौटें।'],['Graphics','Quality और first/third-person camera समायोजित करें।'],['Controls','माउस की sensitivity और स्क्रीन पर controls बदलें।'],['Avatar','खिलाड़ी का skin tone, shirt, jeans, shoes, hair color, style और accessory चुनें। लाइव preview घुमाएँ और Apply & Save करें।'],['Audio','गेम की आवाज चालू या बंद करें।'],['Features / फीचर्स','इस हिंदी सूची से किसी भी उपलब्ध सुविधा को समझें।']]]
 ];
 v13Guide.push(['अकोला शहर V16',[['बस','गाँव की लाल बस नए पुल से अकोला बस डेपो तक जाती है।'],['I / U','शहर में दिए हुए 23 अलग-अलग कार, SUV, वैन, पिकअप और ट्रक के मॉडल चलते हैं। I से ड्राइव करें, U से यात्री बनें, E से उतरें।'],['ट्रैफिक','लाल और पीली बत्ती पर AI वाहन रुकते हैं; हरी बत्ती पर चलते हैं। पैदल यात्री होने पर हॉर्न देते हैं।'],['M','अकोला Clock Tower, दोनों मॉल, बस डेपो और दूसरे शहर के स्थान नक्शे पर देखें।']]]);
 const v13FeaturePanel=document.createElement('div');v13FeaturePanel.className='v7panel v13FeaturePanel';v13FeaturePanel.dataset.panel='features';v13FeaturePanel.hidden=true;v13FeaturePanel.innerHTML='<h2>सभी फीचर्स और कैसे खेलें</h2><label class="v13Search">फीचर खोजें<input id="v13FeatureSearch" type="search" placeholder="जैसे: बस, मोबाइल, नक्शा"></label><div id="v13Guide"></div>';settings.querySelector('.v7setting').insertBefore(v13FeaturePanel,settings.querySelector('footer'));
@@ -12375,131 +12428,42 @@ for(const [name,path,arrival,details] of [
  destination(name,...arrival);
  Object.assign(stops.at(-1),{feature:'drain',markA:p[0],markB:p[1],details});
 }
-// V26: optional errands, safe checkpoints, portrait poses and stamina. No campaign state.
-const kh26Activities=(()=>{
+// V27 player tools: safe checkpoints, photo poses and opt-in stamina.
+const kh27PlayerTools=(()=>{
  const finitePose=p=>p&&[p.a,p.b,p.w,p.h].every(Number.isFinite)&&Math.abs(p.a)<500&&p.b>=-175&&p.b<=389.7;
  const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('kh26.'+key))??fallback}catch{return fallback}};
  const save=(key,value)=>{try{localStorage.setItem('kh26.'+key,JSON.stringify(value))}catch{}};
  let saved=get('checkpoint',null),points=finitePose(saved)?[saved]:[],nextCheckpoint=0,nextStore=0;
  let staminaOn=get('stamina',false)===true,stamina=100,winded=false;
- let job=null,done=new Set(),toast='',toastUntil=0,tracked=null,poseName='',poseHeading=0;
+ let poseName='',poseHeading=0;
 
  const ownButton=(id,txt,fn)=>{
   const b=document.createElement('button');b.id=id;b.type='button';b.textContent=txt;b.addEventListener('click',fn);return b;
  };
  const layer=document.createElement('style');layer.textContent=[
- '#kh26Errand,#kh26Stamina{position:fixed;z-index:17;left:50%;transform:translateX(-50%);color:#f4f4ed;border:1px solid #8caea695;background:#112c36ed;border-radius:10px;padding:7px 10px;box-shadow:0 4px 17px #00111565;font:12px system-ui;}',
- '#kh26Errand{bottom:17px;width:min(360px,calc(100vw - 22px));display:grid;gap:4px;box-sizing:border-box;}',
- '#kh26Errand h2{font:800 12px system-ui;line-height:1.15;margin:0;color:#ffe2a0}#kh26Errand p{margin:0;color:#dceadc;line-height:1.25}',
- '#kh26Errand .kh26Actions{display:flex;gap:5px;margin-top:2px}#kh26Errand .kh26Actions[hidden]{display:none!important}',
- '#kh26Errand button,#kh26PhotoModes button{background:#203c45;color:#f5f0de;border:1px solid #a6c5bc70;border-radius:6px;padding:4px 8px;cursor:pointer;font:650 11px system-ui}',
- '#kh26Stamina{bottom:10px;display:flex;align-items:center;gap:7px;width:128px;padding:4px 7px;font-size:10px;pointer-events:none}',
- '#kh26Stamina meter{width:84px;accent-color:#a8ca9b}body.kh26ErrandOpen #kh26Stamina{bottom:116px}',
- '#kh26Errand[hidden],#kh26Stamina[hidden],body.mapOn #kh26Errand,body.mapOn #kh26Stamina,body.indoors #kh26Errand,body.indoors #kh26Stamina,body.clean #kh26Errand,body.clean #kh26Stamina,body.kh26TakingPhoto #kh26Errand,body.kh26TakingPhoto #kh26Stamina{display:none!important}',
- 'body:has(#khSettings[open]) #kh26Errand,body:has(#khSettings[open]) #kh26Stamina,body:has(#v12MusicPanel:not([hidden])) #kh26Errand{display:none!important}',
+ '#kh26PhotoModes button{background:#203c45;color:#f5f0de;border:1px solid #a6c5bc70;border-radius:6px;padding:4px 8px;cursor:pointer;font:650 11px system-ui}',
+ '#kh26Stamina{position:fixed;z-index:17;left:50%;bottom:10px;transform:translateX(-50%);color:#f4f4ed;border:1px solid #8caea695;background:#112c36ed;border-radius:10px;box-shadow:0 4px 17px #00111565;font:10px system-ui;display:flex;align-items:center;gap:7px;width:128px;padding:4px 7px;pointer-events:none}',
+ '#kh26Stamina meter{width:84px;accent-color:#a8ca9b}',
+ '#kh26Stamina[hidden],body.mapOn #kh26Stamina,body.indoors #kh26Stamina,body.clean #kh26Stamina,body.kh26TakingPhoto #kh26Stamina,body:has(#khSettings[open]) #kh26Stamina,body.indoors #kh27PhotoHUD{display:none!important}',
+ '#v12MusicHUD #kh27PhotoHUD svg{width:21px;height:21px}',
  '#kh26PhotoModes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;max-width:min(350px,calc(100vw - 36px));margin-top:8px;pointer-events:auto}',
  '#kh26PhotoModes button[aria-pressed=true]{background:#cfb977;color:#182620;border-color:#f6e4ac}#v18Photo button{pointer-events:auto}',
  '#kh26ActivitiesPanel{display:grid;gap:4px;margin-top:11px}#kh26ActivitiesPanel h3{margin:6px 0 1px;font:750 14px system-ui}#kh26ActivitiesPanel .v7row{margin:0}',
- '@media(pointer:coarse),(max-width:620px){#kh26Errand{bottom:auto;top:clamp(89px,17dvh,125px);width:min(255px,calc(100vw - 36px));font-size:11px}#kh26Stamina,body.kh26ErrandOpen #kh26Stamina{bottom:12px}}',
  ].join('\n');document.head.append(layer);
 
- const hud=document.createElement('section');hud.id='kh26Errand';hud.hidden=true;hud.setAttribute('aria-label','Village errand');
- const heading=document.createElement('h2'),desc=document.createElement('p'),hudButtons=document.createElement('div');hudButtons.className='kh26Actions';desc.setAttribute('role','status');
- const actButton=ownButton('kh26DoErrand','Interact',()=>act()),trackButton=ownButton('kh26TrackErrand','Set waypoint',()=>track());
- hudButtons.append(actButton,trackButton);hud.append(heading,desc,hudButtons);document.body.append(hud);
  const bar=document.createElement('div');bar.id='kh26Stamina';bar.hidden=true;
  const meter=document.createElement('meter');meter.max=100;meter.value=100;meter.setAttribute('aria-label','Player stamina');
  bar.append('Stamina ',meter);document.body.append(bar);
 
- const data={
-  shop:{title:'Shop pickup',site:'Market',label:'Pick up the order',target:/Market$/i,fallback:{a:8.15,b:-6.41,w:.34,h:-.19}},
-  parcel:{title:'Parcel delivery',site:'Gram Panchayat',label:'Deliver the parcel',target:/^Gram Panchayat$/i,fallback:{a:1.65,b:-24.86,w:1.36,h:.247}},
-  pickup:{title:'Parcel delivery',site:'Market',label:'Pick up the parcel',target:/Market$/i,fallback:{a:8.15,b:-6.41,w:.34,h:-.19}},
-  bus:{title:'Ride to Akola'}
- };
  const home=()=>stops.find(o=>o.name==='Home')||{a:74,b:-15.1,w:0,h:.113};
- const findSite=q=>stops.find(o=>q.target.test(o.name))||q.fallback;
  const repl=(e,str)=>{if(e.textContent!==str)e.textContent=str};
- const notify=s=>{toast=s;toastUntil=performance.now()+3300;message(s);refresh()};
+ const notify=message;
  const walking=()=>!inside&&!flight&&!mounted&&!controlled;
  function occupied(u,v){
   return folk.some(q=>!q.mintReplacement&&!q.khRainHidden&&q.root.position.distanceToSquared({x:u,y:q.root.position.y,z:v})<.40)||
    mintPeople.some(q=>q.route&&Math.hypot(q.root.position.x-u,q.root.position.z-v)<.52);
  }
  function ground(u,v,r=.33){return Number.isFinite(u)&&Number.isFinite(v)&&v>=-175&&v<=389.7&&clearAt(u,v,r,null)&&!occupied(u,v)}
- function stopPick(city){
-  const stopsMap=busLife.data.stops.map(([i,name])=>{const p=busLife.route[i];return p&&{a:p[0],b:p[1],name}});
-  const available=stopsMap.filter(o=>o&&(city?o.b>=190:o.b<145));
-  if(!available.length)return city?{a:-26,b:259,name:'Akola bus stop'}:{a:0,b:122,name:'Village gate bus stop'};
-  available.sort(city?(a,b)=>b.b-a.b:(a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z));
-  return available[0];
- }
- function waypoint(){if(!job)return null;
-  if(job.kind==='bus'){
-   const o=job.boarded?stopPick(true):job.board;
-   const pt=kh20FindArrival(o.a,o.b,ground);
-   return {a:pt?.[0]??o.a,b:pt?.[1]??o.b,name:o.name};
-  }
-  const q=job.kind==='parcel'&&!job.picked?data.pickup:data[job.kind],o=findSite(q);
-  return {a:o.a,b:o.b,name:q.site};
- }
- function track(){
-  let o=waypoint();if(!o)return;
-  tracked={x:o.a,z:o.b,name:o.name};v13Waypoint=tracked;notify('Waypoint set · '+o.name);
- }
- function clearOwnWaypoint(){if(tracked&&v13Waypoint===tracked)v13Waypoint=null;tracked=null;}
- function start(kind){
-  if(!['shop','parcel','bus'].includes(kind))return false;
-  clearOwnWaypoint();toast='';toastUntil=0;
-  job={kind,picked:false,boarded:false,board:kind==='bus'?stopPick(false):null};
-  // The board goal never starts aboard an unrelated vehicle or outside the village.
-  if(kind==='bus'&&controlled?.vehicle?.f===busLife&&controlled.vehicle.passenger&&z<180)job.boarded=true;
-  refresh();return true;
- }
- function finish(){
-  if(!job)return false;
-  const title=data[job.kind].title;done.add(job.kind);job=null;clearOwnWaypoint();notify(title+' complete');return true;
- }
- function cancel(){
-  if(!job)return;job=null;clearOwnWaypoint();notify('Errand cancelled');
- }
- function act(){
-  if(!job||job.kind==='bus'||mapOpen||settings.open||v18PhotoOn||!walking())return false;
-  const q=job.kind==='parcel'&&!job.picked?data.pickup:data[job.kind],o=findSite(q);
-  if(Math.hypot(x-o.a,z-o.b)>3.7){notify('Move closer to '+q.site);return false;}
-  if(job.kind==='parcel'&&!job.picked){job.picked=true;if(tracked&&v13Waypoint===tracked)track();notify('Parcel collected · Deliver to Gram Panchayat');return true;}
-  return finish();
- }
- const actSite=()=>job&&job.kind!=='bus'?waypoint():null;
- action(()=>actSite()?.a??1e6,()=>actSite()?.b??1e6,3.7,()=>job&&job.kind!=='bus'&&!v18PhotoOn?(job.kind==='parcel'&&!job.picked?data.pickup:data[job.kind]).label:'',act,'KeyX');
- function refresh(){
-  const open=!!job||!!toast&&performance.now()<toastUntil;
-  if(hud.hidden===open)hud.hidden=!open;
-  document.body.classList.toggle('kh26ErrandOpen',open);
-  if(!open)return;
-  repl(heading,job?data[job.kind].title:'Khakata');
-  if(!job){repl(desc,toast);hudButtons.hidden=true;return;}
-  hudButtons.hidden=false;
-  let str,canAct=false;
-  if(job.kind==='bus'){
-   str=job.boarded?'2 / 2 · Stay aboard until the Akola stop.':'1 / 2 · Wait at '+job.board.name+' and board a stopped bus with U or Passenger.';
-  }else{
-   const q=job.kind==='parcel'&&!job.picked?data.pickup:data[job.kind],o=findSite(q);
-   const d=Math.round(Math.hypot(x-o.a,z-o.b));canAct=walking()&&!v18PhotoOn&&d<=4;
-   str=(job.kind==='parcel'?(job.picked?'2 / 2 · ':'1 / 2 · '):'')+q.label+' at '+q.site+' · '+d+' m'+(canAct?' · X':'');
-   repl(actButton,q.label);
-  }
-  repl(desc,str);actButton.hidden=!canAct;
- }
- function tickBus(){
-  if(job?.kind!=='bus')return;
-  const aboard=controlled?.vehicle?.f===busLife&&controlled.vehicle.passenger;
-  if(!job.boarded){if(aboard&&z<180){job.boarded=true;if(tracked&&v13Waypoint===tracked)track();}return;}
-  if(!aboard){job.boarded=false;job.board=stopPick(false);return;}
-  const town=stopPick(true);
-  if(busLife.v>=190&&busLife.wait>0&&busLife.speed<.25&&Math.hypot(busLife.u-town.a,busLife.v-town.b)<24)finish();
- }
-
  function checkpoint(dt){
   if(!walking()||v18PhotoOn||window.kh26Locomotion?.air||life<nextCheckpoint)return;
   nextCheckpoint=life+1.28;
@@ -12558,11 +12522,25 @@ const kh26Activities=(()=>{
  }
  for(const [label,name] of poses){const b=ownButton('kh26Pose'+label.replace(' ',''),label,()=>pose(name));b.dataset.pose=name;poseControls.append(b)}
  v18Photo.firstElementChild?.append(poseControls);
+ const photoButton=ownButton('kh27PhotoHUD','',()=>v18Toggle());
+ photoButton.className='kh21Icon';photoButton.title='Photo mode · ;';photoButton.setAttribute('aria-label','Photo mode');
+ photoButton.setAttribute('aria-controls','v18Photo');photoButton.setAttribute('aria-expanded','false');
+ photoButton.setAttribute('aria-keyshortcuts',';');
+ photoButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h4l1.8-2.2h6.4L17 6.5h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+ $('v12PhoneButton')?.after(photoButton);
+ // A real wheel on the scene or photo controls, not a map, menu, trackpad pinch or browser zoom.
+ window.addEventListener('wheel',e=>{
+  if(!v18PhotoOn||mapOpen||settings.open||!v12Panel.hidden||e.ctrlKey||e.metaKey||!e.deltaY)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const px=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(400,innerHeight):1);
+  camera.fov=clamp(camera.fov+clamp(px*.07,-9,9),18,85);camera.updateProjectionMatrix();
+ },{capture:true,passive:false});
  const oldPhotoToggle=v18Toggle;
  v18Toggle=function(){
   let preference=null;try{preference=localStorage.getItem('khCamera')}catch{}
   const before=v18PhotoOn;oldPhotoToggle();
   if(before!==v18PhotoOn){
+   photoButton.setAttribute('aria-expanded',String(v18PhotoOn));
    try{if(preference===null)localStorage.removeItem('khCamera');else localStorage.setItem('khCamera',preference)}catch{}
    poseName='';keys={};pointer=null;document.body.classList.toggle('kh26TakingPhoto',v18PhotoOn);syncPoses();
   }
@@ -12590,12 +12568,6 @@ const kh26Activities=(()=>{
  const box=document.createElement('section');box.id='kh26ActivitiesPanel';
  const add=(title,buttons)=>{const h=document.createElement('h3');h.textContent=title;const row=document.createElement('div');row.className='v7row';row.append(...buttons);box.append(h,row)};
  const resume=fn=>()=>{if(settings.open)v7Close();fn()};
- add('Village errands',[
-  ownButton('kh26StartShop','Shop pickup',resume(()=>start('shop'))),
-  ownButton('kh26StartParcel','Parcel delivery',resume(()=>start('parcel'))),
-  ownButton('kh26StartBus','Ride to Akola',resume(()=>start('bus'))),
-  ownButton('kh26CancelErrand','Cancel errand',resume(cancel))
- ]);
  const staminaButton=ownButton('kh26ToggleStamina','',()=>setStamina(!staminaOn));
  function setStamina(on){staminaOn=!!on;stamina=100;winded=false;bar.hidden=!staminaOn;save('stamina',staminaOn);staminaButton.setAttribute('aria-pressed',String(staminaOn));repl(staminaButton,'Stamina: '+(staminaOn?'On':'Off'));}
  setStamina(staminaOn);
@@ -12606,20 +12578,18 @@ const kh26Activities=(()=>{
   staminaButton
  ]);
  panel?.append(box);
- if(controls)for(const [key,words] of [['X','Errand interact'],['R','Last safe spot']]){
+ if(controls)for(const [key,words] of [['R','Last safe spot'],[';','Photo mode · mouse wheel to zoom']]){
   const entry=document.createElement('span'),kbd=document.createElement('kbd');kbd.textContent=key;entry.append(kbd,' '+words);controls.append(entry);
  }
  tick(dt=>{
   if(window.kh26PoseLocked()){for(const k of ['KeyW','KeyA','KeyS','KeyD','KeyE','KeyF','KeyI','KeyU','KeyJ','KeyC','KeyQ','KeyP','Space'])keys[k]=false;}
   if(inside&&v18PhotoOn)v18Toggle();
-  tickBus();checkpoint(dt);updateStamina(dt);refresh();
+  checkpoint(dt);updateStamina(dt);
  });
- refresh();
- return {start,cancel,act,track,resetTo,pose,setStamina,
-  state:()=>({position:[x,z],checkpoint:points.at(-1)||null,job:job?{...job}:null,next:waypoint(),completed:[...done],staminaOn,stamina,winded,photo:v18PhotoOn,pose:poseName,cameraThird:thirdPerson})};
+ return {resetTo,pose,setStamina,
+  state:()=>({position:[x,z],checkpoint:points.at(-1)||null,staminaOn,stamina,winded,photo:v18PhotoOn,pose:poseName,cameraThird:thirdPerson,fov:camera.fov})};
 })();
-window.kh26PlayerTest=kh26Activities;
-
+window.kh26PlayerTest=kh27PlayerTools;
 // Player life: nearby prompts, social poses, weatherwear and footsteps.
 const kh26LifePanel=document.createElement('section'),kh26LifeMenu=document.createElement('div'),kh26LifeToggle=document.createElement('button');
 kh26LifePanel.className='kh26Life';kh26LifePanel.setAttribute('aria-label','Player actions');document.body.append(kh26LifePanel);
@@ -12651,7 +12621,7 @@ function kh26Interaction(){
 hint=function(){
  if(!kh26FreeFeet()||performance.now()<tipUntil){kh26Focus=null;return kh26OldHint();}
  const p=kh26Focus=kh26Interaction();
- if(!p)return kh26OldHint();
+ if(!p||window.kh27VehicleHint?.())return kh26OldHint();
  const label='F · '+p.label.replace(/\s*[·•]\s*[FIUTE]$/,'');
  rideHint.hidden=document.body.classList.contains('clean');
  Object.assign(rideHint.style,{bottom:'77px',top:'auto',left:'50%',transform:'translateX(-50%)'});
@@ -12660,6 +12630,7 @@ hint=function(){
 window.addEventListener('keydown',e=>{
  if(e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
  if(e.code==='Escape'&&!kh26LifeMenu.hidden){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);return;}
+ if(!mapOpen&&!settings.open&&!v18PhotoOn&&!v12Mode&&window.kh27VehicleKey?.(e.code)){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);return;}
  if(!kh26FreeFeet())return;
  if(e.code==='KeyZ'){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(kh26LifeMenu.hidden);}
  if(e.code==='KeyF'){const f=kh26Interaction();if(f){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);f.run();}}
@@ -12685,22 +12656,52 @@ for(const [id,label] of [['none','None'],['gamcha','Gamcha'],['coat','Raincoat (
 }
 (kh26Wardrobe||v13AvatarPanel).insertBefore(kh26Layer,kh26Wardrobe?.querySelector('.v13AvatarButtons')||null);kh26WearUI();
 const kh26Mat=(color,roughness)=>new T.MeshStandardMaterial({color,roughness});
-const kh26Scarf=kh26Mat(0xe2b272,.9),kh26Stripe=kh26Mat(0xa54d30,.88),kh26Jacket=kh26Mat(0x566e4e,.48),kh26Zip=kh26Mat(0x35432f,.63),kh26Tin=kh26Mat(0xe8e1c8,.46);
+const kh26Tin=kh26Mat(0xe8e1c8,.46);
+function kh27FabricMaterial(original,kind){
+ const m=original.clone();
+ if(kind==='coat'){m.map=null;m.color.setHex(0x627454);m.roughness=.47;}
+ m.customProgramCacheKey=()=>`kh27-weatherwear-${kind}`;
+ m.onBeforeCompile=(shader)=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;').replace('#include <begin_vertex>','#include <begin_vertex>\nkh27Bind = position;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;');
+  const art=kind==='coat'?`vec3 p = kh27Bind;
+   float isFront=smoothstep(.05,.108,p.z), zip=(1.-smoothstep(.006,.013,abs(p.x)))*isFront;
+   float teeth=.86+.14*sin(p.y*660.);
+   float stormFlap=smoothstep(.012,.018,abs(p.x))*(1.-smoothstep(.021,.031,abs(p.x)))*isFront;
+   float pocketLine=(1.-smoothstep(.005,.012,abs(p.y-(1.055+abs(p.x)*.16))))*smoothstep(.068,.095,abs(p.x))*(1.-smoothstep(.126,.166,abs(p.x)))*isFront;
+   float hem=1.-smoothstep(.858,.892,p.y);
+   diffuseColor.rgb*=1.-hem*.16-stormFlap*.1-pocketLine*.31;
+   diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.10,.12,.078)*teeth, zip*.83);`
+  :`vec3 p = kh27Bind;
+   float drapeX = .135 + .035 * clamp((1.42-p.y)*2.1,0.,1.);
+   float edge = abs(p.x-drapeX);
+   float drape=(1.-smoothstep(.052,.057,edge))*smoothstep(1.012,1.032,p.y)*smoothstep(.018,.07,p.z);
+   float stripe=max(smoothstep(.040,.048,edge),(1.-smoothstep(.063,.10,abs(sin((p.y-1.018)*125.))))*.72);
+   vec3 cloth=mix(vec3(.72,.40,.145),vec3(.31,.078,.033),stripe);
+   float weave=.94+.06*sin(p.y*290.)*sin(p.x*450.);
+   diffuseColor.rgb=mix(diffuseColor.rgb,cloth*weave,drape);`;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+art);
+ };
+ return m;
+}
 function kh26GetWear(rig){
  let w=kh26WetArt.get(rig);if(w)return w;
  const neck=rig.nodes.find(n=>n.name==='Neck'),spine=rig.nodes.find(n=>n.name==='Spine2'),hand=rig.nodes.find(n=>n.name==='RightHand');if(!neck||!spine||!hand)return null;
  const scarf=group(neck),coat=group(spine),cup=group(hand,.045,.09,.015);
- box(scarf,kh26Scarf,0,-.014,.014,.22,.055,.20);
- for(const x of [-.075,.082]){box(scarf,kh26Scarf,x,-.157,.107,.072,.218,.016,0,0,x*.3);for(let i=0;i<4;i++)box(scarf,kh26Stripe,x,-.226+i*.024,.117,.073,.007,.006);}
- for(const x of [-.088,.088])box(coat,kh26Jacket,x,.016,.092,.172,.32,.068,0,0,-x*.25);
- box(coat,kh26Jacket,0,.012,-.115,.352,.33,.105);for(const x of [-.171,.171])box(coat,kh26Jacket,x,.022,-.014,.065,.32,.18);
- box(coat,kh26Zip,0,.013,.135,.022,.307,.015);cyl(cup,kh26Tin,0,0,0,.039,.032,.075,12);cyl(cup,0x794c31,0,.038,0,.035,.035,.003,10);
+ cyl(cup,kh26Tin,0,0,0,.039,.032,.075,12);cyl(cup,0x794c31,0,.038,0,.035,.035,.003,10);
  const cloth=(v13PlayerMaterialCache.get(rig)||[]).filter(({i})=>i>=8&&i<=13);
- w={scarf,coat,cup,cloth,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};cup.visible=false;kh26WetArt.set(rig,w);return w;
+ const shirts=[];let meshIndex=0;
+ rig.model.traverse(o=>{if(!o.isSkinnedMesh)return;const i=meshIndex++;if(i===12||i===13)shirts.push({o,original:o.material,coat:kh27FabricMaterial(o.material,'coat'),gamcha:kh27FabricMaterial(o.material,'gamcha')});});
+ w={scarf,coat,cup,cloth,shirts,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};cup.visible=false;kh26WetArt.set(rig,w);return w;
 }
 function kh26UpdateWear(rig){
  if(!rig)return;const w=kh26GetWear(rig);if(!w)return;
  w.scarf.visible=kh26Wear==='gamcha';w.coat.visible=kh26Wear==='coat'&&(rig===v13PreviewRig||(raining&&!inside&&!controlled&&!mounted));
+ for(const s of w.shirts){
+  const next=w.coat.visible?s.coat:w.scarf.visible?s.gamcha:s.original;
+  if(next===s.gamcha){if(next.map!==s.original.map){next.map=s.original.map;next.needsUpdate=true;}next.color.copy(s.original.color);next.roughness=s.original.roughness;}
+  if(s.o.material!==next)s.o.material=next;
+ }
 }
 const kh26AvatarApply=v13ApplyAvatar;
 v13ApplyAvatar=function(rig){
@@ -12761,7 +12762,7 @@ function kh26CleanName(value){
  return Array.from(String(value??'').normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/gu,' ').trim()).slice(0,24).join('').trim();
 }
 let kh26Name=kh26DefaultName;
-try{kh26Name=kh26CleanName(localStorage.getItem(kh26ProfileKey))||kh26DefaultName;}catch{}
+try{const saved=kh26CleanName(localStorage.getItem(kh26ProfileKey));if(/^(veer|[व]ीर)$/iu.test(saved)){localStorage.removeItem(kh26ProfileKey);}else if(saved){kh26Name=saved;}}catch{}
 window.kh26GetPlayerName=()=>kh26Name;
 const kh26AvatarHeading=v13AvatarPanel.querySelector('h2');
 const kh26NameRow=document.createElement('div');kh26NameRow.className='kh21OptionRow kh26NameRow';
@@ -12788,7 +12789,6 @@ function kh26SaveName(raw){
 kh26NameSave.onclick=()=>kh26SaveName(kh26NameInput.value);
 kh26NameReset.onclick=()=>kh26SaveName(kh26DefaultName);
 window.addEventListener('keydown',e=>{if(e.target===kh26NameInput&&e.key==='Enter'){e.preventDefault();e.stopPropagation();kh26NameSave.click();}},true);
-for(const [,entries] of v13Guide)for(const entry of entries)entry[1]=entry[1].replaceAll('वीर का मोबाइल','अपना इन-गेम मोबाइल');
 v13RenderGuide();
 kh26SyncName();
 
@@ -12808,7 +12808,7 @@ const kh26PracticeVault=(()=>{
  g.name='Farmhouse vault practice';
  for(const p of [-.82,.82]){box(g,0x6a432a,p,.31,0,.105,.62,.15);box(g,0xc39254,p,.59,0,.15,.08,.18);}
  box(g,0xa77a48,0,.43,0,1.69,.145,.115);
- const collider=[x,z,.91,.095];blocks.push(collider);
+ const collider=[x,z,.91,.095];collider.kh27CameraBand=[h,h+.65];blocks.push(collider);
  destination('Vault Practice · Farmhouse',x,z+1.95,0,-.16);
  return {x,z,collider};
 })();
@@ -12824,6 +12824,190 @@ window.kh26TryVault=()=>{
  const end=[x,rail.z-side*1.07],start=[x,z],clear=(px,pz)=>kh26VaultClear(px,pz,rail);
  if(![.16,.32,.48,.64,.8,1].every(t=>clear(x,z+(end[1]-z)*t)))return null;
  return {start,end,clear};
+};
+// Nearby crowd spacing for village and Akola. Never repositions mounted drivers.
+let kh27CrowdGrid=null,kh27CrowdList=[];
+const kh27CrowdCell=(u,v)=>Math.floor(u)+','+Math.floor(v);
+function kh27CrowdMovable(p){return p!==anjali&&!p.tea&&!p.cartVendor&&!p.v8Fallen&&!p.khShelter&&!(p.v8DodgeUntil>life)&&(p.route||p.limbs)&&!(p===talkTarget&&life<chatEnd);}
+function kh27CrowdSetup(){
+ const u=flight?camera.position.x:x,v=flight?camera.position.z:z;
+ kh27CrowdGrid=new Map();kh27CrowdList=[];
+ if(flight&&camera.position.y-ridgeHeight(u,v)>115)return;
+ for(const p of [...folk,...mintPeople]){
+  if(p.mintReplacement||p.khRainHidden||p.v8Fallen||!p.root?.position)continue;
+  const q=p.root.position;if(!Number.isFinite(q.x+q.z)||Math.abs(q.x-u)>57||Math.abs(q.z-v)>57)continue;
+  const k=kh27CrowdCell(q.x,q.z),row={p,q,i:kh27CrowdList.length,gu:0,gv:0,move:!!kh27CrowdMovable(p)};
+  if(!kh27CrowdGrid.has(k))kh27CrowdGrid.set(k,[]);kh27CrowdGrid.get(k).push(row);kh27CrowdList.push(row);
+ }
+}
+function kh27CrowdNear(u,v,fn){
+ const a=Math.floor(u),b=Math.floor(v);
+ for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)for(const q of kh27CrowdGrid?.get((a+dx)+','+(b+dz))||[])if(fn(q))return true;
+ return false;
+}
+function kh27CrowdStepClear(p,u,v){
+ if(!clearAt(u,v,.215,mounted)||Math.hypot(u-x,v-z)<.49)return false;
+ const o=p.root.position;
+ return !kh27CrowdNear(u,v,b=>b.p!==p&&Math.hypot(b.q.x-u,b.q.z-v)<.62&&Math.hypot(b.q.x-u,b.q.z-v)<Math.hypot(b.q.x-o.x,b.q.z-o.z)+.007);
+}
+function kh27CrowdSidestep(p,q,vx,vz,d){
+ if(d<=0||!kh27CrowdNear(q.x+vx*d,q.z+vz*d,b=>b.p!==p&&Math.hypot(b.q.x-q.x-vx*d,b.q.z-q.z-vz*d)<.72))return false;
+ const sign=((p.i||0)%2===0?1:-1);
+ for(const f of [.58*sign,-.58*sign,1.11*sign,-1.11*sign]){
+  const u=q.x+(vx*Math.cos(f)-vz*Math.sin(f))*d*.76,v=q.z+(vx*Math.sin(f)+vz*Math.cos(f))*d*.76;
+  if(kh27CrowdStepClear(p,u,v)){q.x=u;q.z=v;return true;}
+ }
+ return false;
+}
+function kh27CrowdSeparate(dt){
+ for(const a of kh27CrowdList)kh27CrowdNear(a.q.x,a.q.z,b=>{
+  if(b.i<=a.i||!a.move&&!b.move)return false;
+  let dx=a.q.x-b.q.x,dz=a.q.z-b.q.z,d=Math.hypot(dx,dz);
+  const target=.69;if(d>=target)return false;
+  if(d<1e-6){const f=(a.i*131+b.i*73)*2.399963;dx=Math.cos(f);dz=Math.sin(f);d=0;}
+  const w=(target-d)*(1-Math.exp(-dt*9))/(a.move&&b.move?2:1)/(d||1);
+  if(a.move){a.gu+=dx*w;a.gv+=dz*w;}if(b.move){b.gu-=dx*w;b.gv-=dz*w;}
+  return false;
+ });
+ for(const a of kh27CrowdList){
+  const mag=Math.hypot(a.gu,a.gv);if(!a.move||mag<1e-6)continue;
+  const ratio=Math.min(1,dt*1.28/mag),dx=a.gu*ratio,dz=a.gv*ratio,q=a.q;
+  const free=(u,v)=>clearAt(u,v,.215,mounted)&&Math.hypot(u-x,v-z)>.54;
+  if(free(q.x+dx,q.z+dz)){q.x+=dx;q.z+=dz;}
+  else if(free(q.x+dx,q.z))q.x+=dx;
+  else if(free(q.x,q.z+dz))q.z+=dz;
+ }
+}
+const kh27OldCrowdTick=crowdTick;
+crowdTick=function(dt){
+ kh27CrowdSetup();kh27OldCrowdTick(dt);
+ if(dt>0){kh27CrowdSetup();kh27CrowdSeparate(Math.min(dt,.085));}
+};
+// Oriented footprints, explicit boarding choices, and cabin sound.
+const kh27Bodies=new Map();
+function kh27Distance(body,u,v,pose=body.f){
+ const dx=u-pose.u,dz=v-pose.v,s=Math.sin(pose.heading),c=Math.cos(pose.heading);
+ const a=Math.abs(dx*c-dz*s)-body.width,b=Math.max(dx*s+dz*c-body.front,-dx*s-dz*c-body.back);
+ return Math.hypot(Math.max(0,a),Math.max(0,b))+Math.min(0,Math.max(a,b));
+}
+function kh27HitsPlayer(body,old,next=body.f){
+ if(flight||inside||mounted||controlled||!body.visible()||Math.abs(ridgeHeight(x,z)-ridgeHeight(next.u,next.v))>2.05)return false;
+ const dx=next.u-old.u,dz=next.v-old.v;
+ if(Math.hypot(next.u-x,next.v-z)>Math.max(body.front,body.back)+3+Math.hypot(dx,dz))return false;
+ const dh=Math.atan2(Math.sin(next.heading-old.heading),Math.cos(next.heading-old.heading));
+ const floor=Math.min(.36,kh27Distance(body,x,z,old)-.002);
+ const ticks=Math.hypot(dx,dz)>12?1:Math.max(1,Math.min(16,Math.ceil((Math.hypot(dx,dz)+Math.max(body.front,body.back)*Math.abs(dh))/.17)));
+ for(let i=1;i<=ticks;i++){const t=i/ticks;
+  if(kh27Distance(body,x,z,{u:old.u+t*dx,v:old.v+t*dz,heading:old.heading+t*dh})<floor)return true;
+ }
+ return false;
+}
+function kh27Body(f,kind,front,width,visible=()=>true,back=front){
+ const b={f,kind,front,back,width,visible};kh27Bodies.set(f,b);
+ const former=f.preventStep;f.preventStep=old=>!!former?.(old)||kh27HitsPlayer(b,old);
+ return b;
+}
+for(const [f,s] of v11TrafficSpecs){if(f!==busLife)kh27Body(f,s.kind,s.front,s.half,()=>!f.model||f.model.visible);}
+for(const o of v13City.traffic){const [w,,l]=o.data.size;kh27Body(o.f,o.data.large?'truck':o.kind,l*.5,w*.5,()=>o.model.visible);}
+kh27Body(villageTraffic.vendor,'cart',1.2,.72);
+window.kh27VehicleBlocks=(u,v,r,ignore)=>{
+ for(const b of kh27Bodies.values()){
+  const {f}=b,ext=Math.max(b.front,b.back,b.width)+r+1;
+  if(f===ignore||Math.abs(u-f.u)>ext||Math.abs(v-f.v)>ext||!b.visible())continue;
+  if(kh27Distance(b,u,v)<r&&Math.abs(ridgeHeight(u,v)-ridgeHeight(f.u,f.v))<2.05)return true;
+ }
+ return false;
+};
+const kh27OriginalAutoTick=v7AutoTick;
+v7AutoTick=function(f,dt){
+ if(f.manual||!f.active)return kh27OriginalAutoTick(f,dt);
+ const b=kh27Bodies.get(f),old={u:f.u,v:f.v,heading:f.heading},runner=f.runner;
+ const state=runner&&{u:runner.u,v:runner.v,heading:runner.heading,speed:runner.speed,wait:runner.wait,i:runner.i,stop:runner.stop,laps:runner.laps,visited:runner.visited};
+ const connector=f.connector,connectIndex=f.connectIndex,active=f.active;
+ kh27OriginalAutoTick(f,dt);
+ if(b&&kh27HitsPlayer(b,old)){Object.assign(f,old,{speed:0,connector,connectIndex,active});if(runner&&state)Object.assign(runner,state);}
+};
+window.kh27TrainClear=(t,next)=>{
+ if(flight||inside||mounted||controlled||v13FlyHeight(z)>3.7&&Math.abs(x)<5.25||Math.abs(z-350)>1.7)return true;
+ for(let i=0;i<4;i++){const off=(1.5-i)*8.7,a=Math.abs(x-(t.u+off)),b=Math.abs(x-(next+off));if(b<4.48&&b<a-.001)return false;}
+ return true;
+};
+const kh27Choices=[
+ {f:busLife,name:'BEST bus',options:[['Passenger',()=>driveLife(busLife,'ST Passenger',busLife.model,busLife.solids,2.65,7,true)],['Driver',()=>driveLife(busLife,'ST Driver',busLife.model,busLife.solids,2.65,8)]]},
+ ...[autoLife,...parkedAutoFleet.map(o=>o.f)].map(f=>({f,name:'Auto rickshaw',options:[['Passenger',()=>driveLife(f,'Auto Passenger',f.model,f.solids,1.65,5,true)],['Driver',()=>driveLife(f,'Auto Driver',f.model,f.solids,1.65,6)]]})),
+ ...v13City.traffic.map(o=>({f:o.f,name:o.data.name,visible:()=>o.model.visible,options:[['Passenger',()=>v15Drive(o,true)],['Driver',()=>v15Drive(o,false)]]})),
+ ...[[fieldTractor,fieldModel],[mountainTractor,transportModel]].map(([f,m])=>({f,name:'Tractor',options:[['Driver',()=>driveLife(f,'Tractor Driver',null,m.solids,2.45,5)]]}))
+];
+function kh27NearbySeat(){
+ if(inside||flight||mapOpen||settings.open||mounted||controlled||prayerActive||v18PhotoOn||v12Mode)return null;
+ let best=null,max=2.40;
+ for(const p of kh27Choices){const f=p.f;if(p.visible&&!p.visible())continue;
+  const b=kh27Bodies.get(f);
+  const dist=b?kh27Distance(b,x,z):f===busLife?kh27Distance({f,width:1.31,front:4.1,back:4.1},x,z):Math.hypot(x-f.u,z-f.v)-1.4;
+  if(dist<max&&dist>-.7&&Math.abs(ridgeHeight(x,z)-ridgeHeight(f.u,f.v))<1.7){best=p;max=dist;}
+ }
+ return best;
+}
+let kh27Seat=null;const kh27Picker=document.createElement('section');
+kh27Picker.id='kh27SeatPicker';kh27Picker.hidden=true;kh27Picker.setAttribute('role','dialog');kh27Picker.setAttribute('aria-label','Choose a vehicle seat');
+document.body.append(kh27Picker);
+function kh27PickerClose(){kh27Seat=null;kh27Picker.hidden=true;kh27Picker.replaceChildren();}
+function kh27ChooseSeat(i){
+ const p=kh27Seat;if(!p)return;
+ if(Math.abs(p.f.speed||0)>.25){message('Wait for the vehicle to stop');return;}
+ const task=p.options[i];if(!task)return;kh27PickerClose();task[1]();
+}
+function kh27PickerOpen(p){
+ kh27Seat=p;keys={};kh27Picker.hidden=false;const title=document.createElement('div');title.textContent=p.name+' · Choose a seat';kh27Picker.append(title);
+ p.options.forEach(([label],i)=>{const el=document.createElement('button');el.type='button';el.textContent=(i+1)+' · '+label;el.onclick=()=>kh27ChooseSeat(i);kh27Picker.append(el);});
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.onclick=kh27PickerClose;kh27Picker.append(cancel);
+}
+const kh27PreviousBlock=window.v11BlockCheck;
+window.v11BlockCheck=f=>f===kh27Seat?.f||!!kh27PreviousBlock?.(f);
+window.kh27VehicleHint=()=>controlled?.vehicle||mounted?'F · Get out':kh27Seat?null:kh27NearbySeat()?'F · Choose vehicle seat':null;
+window.kh27VehicleKey=code=>{
+ if(kh27Seat){
+  if(code==='Digit1'||code==='Digit2'){kh27ChooseSeat(Number(code.at(-1))-1);return true;}
+  if(['KeyF','Escape','KeyE'].includes(code)){kh27PickerClose();return true;}
+  if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(code)){keys={};return true;}
+ }
+ if(code==='KeyF'){
+  if(controlled?.vehicle){land();return true;}
+  if(mounted){interactBike();return true;}
+  const p=kh27NearbySeat();if(p){kh27PickerOpen(p);return true;}
+ }
+ if(code==='KeyB'&&controlled?.vehicle&&!controlled.vehicle.passenger){const f=controlled.vehicle.f;
+  if(f&&life-lastHorn>.6){lastHorn=life;v11Horn(f,v11TrafficSpecs.get(f)||{kind:kh27Bodies.get(f)?.kind||'car'});}return true;}
+ return false;
+};
+let kh27Engine=null;
+const kh27EngineTones={auto:[48,'triangle',2.05,460],bus:[32,'sawtooth',1.53,230],truck:[34,'sawtooth',1.48,270],tractor:[29,'square',1.93,205],car:[56,'triangle',2.1,580]};
+function kh27VehicleSound(){
+ const v=controlled?.vehicle,f=v?.f,b=f&&kh27Bodies.get(f),kind=f===busLife?'bus':b?.kind;
+ const profile=f?(kh27EngineTones[kind]||kh27EngineTones.car):null,active=profile&&villageSounds.audible&&!inside&&!flight&&!mapOpen&&!settings.open;
+ if(kh27Engine&&(!active||f!==kh27Engine.f)){
+  const n=kh27Engine;kh27Engine=null;const t=n.ctx.currentTime;n.g.gain.setTargetAtTime(.0001,t,.06);n.os.forEach(o=>o.stop(t+.26));
+ }
+ if(!active)return;
+ if(!kh27Engine){
+  const ctx=villageSounds.wake();if(!ctx)return;
+  const g=ctx.createGain(),lp=ctx.createBiquadFilter();g.gain.value=.0001;lp.type='lowpass';lp.frequency.value=profile[3];lp.connect(g).connect(villageSounds.bus);
+  const os=[0,1].map(i=>{const o=ctx.createOscillator();o.type=i?'sine':profile[1];o.connect(lp);o.start();return o;});os[1].onended=()=>{os.forEach(o=>o.disconnect());lp.disconnect();g.disconnect();};kh27Engine={f,kind,ctx,g,lp,os};
+ }
+ const {ctx,g,lp,os}=kh27Engine,t=ctx.currentTime,speed=Math.min(13,Math.abs(f.speed||0)),hz=profile[0]+speed*(kind==='auto'?5:3.6);
+ os[0].frequency.setTargetAtTime(hz,t,.065);os[1].frequency.setTargetAtTime(hz*profile[2],t,.075);lp.frequency.setTargetAtTime(profile[3]+speed*19,t,.09);g.gain.setTargetAtTime((v.passenger?.60:1)*(.012+speed*.0016),t,.12);
+}
+tick(()=>{if(kh27Seat&&(kh27NearbySeat()!==kh27Seat||Math.hypot(x-kh27Seat.f.u,z-kh27Seat.f.v)>12))kh27PickerClose();kh27VehicleSound();});
+window.kh27SeatClose=kh27PickerClose;
+window.kh27VehicleSoundTick=kh27VehicleSound;
+window.kh27ResolveVehicleContact=()=>{
+ if(inside||flight||mounted||controlled)return;
+ for(const b of kh27Bodies.values()){
+  const f=b.f;if(Math.hypot(x-f.u,z-f.v)>Math.max(b.front,b.back)+1||!b.visible()||Math.abs(ridgeHeight(x,z)-ridgeHeight(f.u,f.v))>=2.05||kh27Distance(b,x,z)>-.04)continue;
+  const exit=kh26SafeVehicleExit(f.u,f.v,f.heading,b.width);
+  if(exit){[x,z]=exit;return true;}
+ }
+ return false;
 };
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
@@ -12892,12 +13076,12 @@ window.kh25GraphicsRestored=()=>{
   document.querySelector('#kh25Recovering span')?.replaceChildren('Graphics could not resume. Open Low Graphics to keep playing.');
  }
 };
-function draw(now){if(settings.open){v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
+function draw(now){if(settings.open){window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){window.kh27SeatClose?.();window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
  // Let the HUD paint on the preserved ground frame before any cold aerial shader work.
  if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;return;}
  let dt=Math.max(0,Math.min((now-last)*.001,.125));last=now;
 if(inside){v12MusicTick(dt);v10StopAudio();v11Stop();v7Weather(dt);window.silenceFalls?.();stopVendorVoice();for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);if($('photos').hidden)houseFrame(dt);return}
-$('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)kh25Optional(fn,()=>fn(dt));v7Traffic(dt);v8FallTick(dt);v8Yield(dt);let oldX=x,oldZ=z;walk(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;updateFullNPCs(dt);v8FallVisual(dt);crowdTick(dt);v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
+$('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)kh25Optional(fn,()=>fn(dt));v7Traffic(dt);v8FallTick(dt);v8Yield(dt);window.kh27ResolveVehicleContact?.();let oldX=x,oldZ=z;walk(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;crowdTick(dt);updateFullNPCs(dt);v8FallVisual(dt);v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
  if(!mode&&frames>12){
  slow=dt>.041?slow+1:Math.max(0,slow-1);fast=dt<.018?fast+1:0
  if(slow>25&&scale>.61){scale=Math.max(.6,scale*.82);slow=0;resize()}
