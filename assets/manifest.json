@@ -1,0 +1,7 @@
+{
+  "visuals": "Original meshes and generated textures in src/public-models.js and src/public-art.js",
+  "routes": [
+    "assets/models/routes/bus.js",
+    "assets/models/routes/vendor.js"
+  ]
+}
