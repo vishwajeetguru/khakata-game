@@ -1,4 +1,4 @@
-# Khakata GTA • V30 DSLR Photo Mode
+# Khakata GTA • V31 Outfit & Grip
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V31 update
+- The transparent hood and sleeves now join a continuous coat shell that drapes outside the new slim elastic-cord backpack.
+- Backpack straps move with the avatar's pose; inventory and favorites carry forward.
+- Revised fictional two-hand item gestures, run-to-aim blend and crosshair hit checks.
+- [V31 step-by-step playtest](V31-PLAYTEST.md).
 
 ## V30 update
 - First-person 3D DSLR and hands, with breathing, walking sway and shutter motion.

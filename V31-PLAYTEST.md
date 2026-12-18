@@ -1,0 +1,9 @@
+# Khakata V31 · Outfit & Grip
+
+[Play the latest build](https://vishwajeetguru.github.io/khakata-game/?v=V31-Fit)
+
+1. **Test the bag without the coat.** In third person, open the same browser where you picked up the school backpack, or collect it again at School in a fresh browser. Turn rain off and walk, turn and jog. The bag should sit high and close to the back; its dark shoulder straps and zigzag elastic front stay with it. V29 inventory and favorites carry forward.
+2. **Check the coat over the bag.** Choose Raincoat in **Settings → Avatar**, return to the game and toggle rain with **Y**. Look from front, side and behind. The hood meets the collar; the semitransparent shell and sleeves follow the outfit and cover the backpack instead of letting it protrude. Turn rain off and the backpack stays. Check that neither bag nor straps appear in first-person, while driving, or in DSLR Photo Mode.
+3. **Check grip and movement.** Equip the in-game pistol or rifle from your backpack. Run, hold the right mouse button to aim and turn the camera. Movement slows and the avatar turns with the crosshair. Watch the right grip and left supporting hand. Release right mouse to return to normal movement. On touch, use **Aim** and **Use item**.
+4. **Check hit feedback in the game.** With an eligible roaming adult NPC in view, hold right mouse and click left. The reticle gives hit feedback and the actor falls after enough hits. An obstruction should prevent the hit. An eligible fallen actor clears after about 12 seconds of gameplay; protected characters are still excluded. Blood effects remain optional under **World & Weather → Impact effects**.
+5. **Regression.** Open the backpack, emote wheel and DSLR Photo Mode (**M**) separately. The normal game should not fire while any of these overlays is open. **Shift+M** still opens the map.

@@ -34,21 +34,115 @@ const kh29SVG=s=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" st
 const kh29El=(tag,cls='',txt='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e;};
 const kh29Button=(label,fn,cls='')=>{const b=kh29El('button',cls,label);b.type='button';b.onclick=fn;return b;};
 const kh29Mat=(c,roughness=.75)=>new T.MeshStandardMaterial({color:c,roughness});
-const kh29CanvasCloth=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const k=c.getContext('2d');k.fillStyle='#84917b';k.fillRect(0,0,64,64);k.fillStyle='#8f9c86';for(let i=0;i<64;i+=4){k.fillRect(i,0,1,64);k.fillRect(0,i,64,1);}let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m;})();
+const kh29CanvasCloth=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const k=c.getContext('2d');k.fillStyle='#9b9d8f';k.fillRect(0,0,64,64);k.fillStyle='#abb09e';
+ for(let i=0;i<64;i+=4){k.fillRect(i,0,1,64);k.fillRect(0,i,64,1);}
+ const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=2;return m;
+})();
+const kh31BagCenter=new T.Vector3(0,1.235,-.155);
 function kh29MakeBag(){
- const g=new T.Group(),body=kh29Mat(0x618064),edge=kh29Mat(0x26352c),trim=kh29Mat(0xdbb871),metal=kh29Mat(0x58656a,.35);
- body.map=kh29CanvasCloth;
+ const g=new T.Group(),cloth=kh29Mat(0x535f45,.92),back=kh29Mat(0x252b24,.95),tape=kh29Mat(0x394034,.89),cord=kh29Mat(0xcabc94,.86),zinc=kh29Mat(0x77705a,.5);
+ cloth.map=kh29CanvasCloth;tape.map=kh29CanvasCloth;
  const solid=(m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
- const soft=(m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.SphereGeometry(1,12,8),m);o.position.set(x,y,z);o.scale.set(w,h,d);g.add(o);return o;};
- soft(edge,0,.015,0,.205,.244,.103);soft(body,0,.025,-.037,.197,.238,.119);
- soft(edge,0,-.076,-.126,.156,.122,.066);soft(body,0,-.072,-.145,.15,.114,.058);
- solid(trim,0,-.041,-.195,.222,.009,.007);solid(metal,.103,-.055,-.201,.014,.029,.013);
- solid(trim,0,.079,-.148,.065,.033,.014);solid(edge,0,.243,-.01,.104,.026,.029);
- for(const s of [-1,1]){solid(edge,s*.143,.207,.032,.027,.098,.018);solid(edge,s*.164,-.12,.074,.028,.163,.018).rotation.z=s*.18;}
+ function panel(mat,w,h,depth,rear,b=.010){
+  const s=new T.Shape(),lo=-h*.51,hi=h*.49;
+  s.moveTo(-w*.40,lo);s.quadraticCurveTo(-w*.50,lo,-w*.50,lo+.026);
+  s.quadraticCurveTo(-w*.51,-h*.12,-w*.47,h*.23);s.quadraticCurveTo(-w*.43,hi,-w*.26,hi);
+  s.quadraticCurveTo(0,hi+.013,w*.26,hi);s.quadraticCurveTo(w*.43,hi,w*.47,h*.23);
+  s.quadraticCurveTo(w*.51,-h*.12,w*.50,lo+.026);s.quadraticCurveTo(w*.5,lo,w*.40,lo);
+  s.lineTo(-w*.40,lo);
+  const m=new T.Mesh(new T.ExtrudeGeometry(s,{depth,curveSegments:6,steps:1,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2}),mat);
+  m.position.z=rear;m.castShadow=true;g.add(m);return m;
+ }
+ function seam(mat,coords,r=.0033){
+  const path=new T.CatmullRomCurve3(coords.map(c=>new T.Vector3(...c)));
+  const o=new T.Mesh(new T.TubeGeometry(path,Math.max(8,coords.length*3),r,5,false),mat);g.add(o);return o;
+ }
+ panel(back,.299,.343,.033,-.018,.008);
+ panel(cloth,.290,.340,.075,-.088,.010);
+ panel(tape,.248,.154,.013,-.092,.007).position.y=-.065;
+ seam(back,[[-.128,-.163,-.085],[-.147,-.127,-.081],[-.142,.081,-.082],[-.113,.151,-.088],[0,.164,-.090],[.113,.151,-.088],[.142,.081,-.082],[.147,-.127,-.081],[.128,-.163,-.085]],.0037);
+ seam(cord,[[-.102,-.115,-.106],[-.110,-.086,-.106],[-.110,-.015,-.106],[-.072,.012,-.106],[.044,.014,-.106],[.109,-.005,-.106]],.0023);
+ for(const side of [-1,1]){
+  for(let i=0;i<4;i++)solid(tape,side*.086,.100-i*.052,-.105,.025,.015,.009);
+  seam(cord,[[side*.087,.102,-.112],[-side*.082,.051,-.118],[side*.083,.001,-.118],[-side*.083,-.052,-.117]],.0034);
+ }
+ solid(tape,0,-.054,-.116,.023,.014,.007);solid(zinc,.091,-.011,-.111,.012,.018,.007).rotation.z=-.32;
+ seam(back,[[-.047,.158,-.010],[-.038,.193,-.027],[.035,.193,-.027],[.046,.158,-.010]],.0069);
+ solid(cord,-.079,.131,-.102,.046,.016,.004);
  return g;
 }
-const kh29School=[-76,39.14],kh29SchoolRoot=new T.Group(),kh29WorldBag=kh29MakeBag(),kh29Worn=kh29MakeBag(),kh29BagPeg=new T.Vector3(),kh29BagLook=new T.Vector3();
+const kh29School=[-76,39.14],kh29SchoolRoot=new T.Group(),kh29WorldBag=kh29MakeBag(),kh29Worn=kh29MakeBag();
 kh29SchoolRoot.add(kh29WorldBag);street.add(kh29SchoolRoot,kh29Worn);kh29SchoolRoot.visible=kh29Worn.visible=false;
+const kh31Rest=new Map(),kh31Spine=avatar.nodes.find(n=>n.name==='Spine2');
+function kh31BindNode(i){
+ const data=khPlayerModelData.nodes[i],m=new T.Matrix4();
+ if(data.matrix)m.fromArray(data.matrix);else m.compose(new T.Vector3(...(data.translation||[0,0,0])),new T.Quaternion(...(data.rotation||[0,0,0,1])),new T.Vector3(...(data.scale||[1,1,1])));
+ const parent=khPlayerModelData.nodes.findIndex(n=>n.children?.includes(i));
+ if(parent>=0)m.premultiply(kh31BindNode(parent));
+ return m;
+}
+function kh31Joint(name){
+ const node=avatar.nodes.find(n=>n.name===name);
+ if(!node)return null;
+ let q=kh31Rest.get(node);
+ if(!q){q={node,inv:kh31BindNode(avatar.nodes.indexOf(node)).invert(),form:new T.Matrix4()};kh31Rest.set(node,q);}
+ return q;
+}
+const kh31Chest=kh31Joint('Spine2'),kh31Tmp=new T.Matrix4(),kh31LocalRoot=new T.Matrix4(),kh31BagM=new T.Matrix4(),kh31Shift=new T.Matrix4().makeTranslation(...kh31BagCenter.toArray());
+const kh31BagBounds=new T.Box3(new T.Vector3(-.160,-.184,-.123),new T.Vector3(.160,.202,.024)),kh31TempBounds=new T.Box3();
+function kh31PlaceTransform(){
+ if(!kh31Spine)return false;
+ kh31Spine.updateWorldMatrix(true,false);kh31Chest.form.multiplyMatrices(kh31Spine.matrixWorld,kh31Chest.inv);
+ kh31BagM.multiplyMatrices(kh31Chest.form,kh31Shift);return true;
+}
+window.kh31BackpackBounds=rig=>{
+ if(!kh29HasBag||rig!==avatar||!kh31PlaceTransform())return null;
+ kh31LocalRoot.copy(avatar.r.matrixWorld).invert();kh31Tmp.multiplyMatrices(kh31LocalRoot,kh31BagM);
+ return kh31TempBounds.copy(kh31BagBounds).applyMatrix4(kh31Tmp);
+};
+const kh31StrapMat=kh29Mat(0x282e23,.91);kh31StrapMat.side=T.DoubleSide;
+const kh31StrapEdge=kh29Mat(0xc4ab78,.90);
+const kh31StrapSegments=24,kh31StrapWidth=[-1,-.79,0,.79,1],kh31StrapUp=new T.Vector3(1,0,0),kh31StrapA=new T.Vector3(),kh31StrapB=new T.Vector3(),kh31StrapC=new T.Vector3(),kh31StrapTan=new T.Vector3();
+const kh31Straps=[-1,1].map(sign=>{
+ const top=kh31Joint(sign<0?'RightShoulder':'LeftShoulder'),lo=kh31Joint('Spine1');
+ const anchors=[
+  [.110,1.390,-.159,0], [.123,1.435,-.116,.45], [.134,1.461,-.021,.84],
+  [.138,1.457,.063,.83], [.146,1.405,.148,.35], [.148,1.318,.176,0],
+  [.164,1.227,.156,0], [.179,1.145,.110,0], [.174,1.098,.041,0], [.140,1.087,-.139,0]
+ ].map(([x,y,z,w],i)=>({v:new T.Vector3(x*sign,y,z),weight:w,low:i>6,p:new T.Vector3()}));
+ const pts=new Float32Array((kh31StrapSegments+1)*5*3),geo=new T.BufferGeometry(),middle=[],edges=[];
+ const coords=new T.BufferAttribute(pts,3);coords.setUsage(T.DynamicDrawUsage);geo.setAttribute('position',coords);
+ for(let i=0;i<kh31StrapSegments;i++)for(let k=0;k<4;k++){
+  const v=i*5+k;(k===0||k===3?edges:middle).push(v,v+5,v+1,v+1,v+5,v+6);
+ }
+ geo.setIndex(middle.concat(edges));geo.addGroup(0,middle.length,0);geo.addGroup(middle.length,edges.length,1);const render=new T.Mesh(geo,[kh31StrapMat,kh31StrapEdge]);render.frustumCulled=false;render.visible=false;street.add(render);
+ return {anchors,top,lo,geo,render,path:new T.CatmullRomCurve3(anchors.map(a=>a.p))};
+});
+function kh31UpdateBackpack(){
+ const show=kh29HasBag&&thirdPerson&&avatar.r.visible&&!flight&&!inside&&!controlled&&!mounted&&!prayerActive&&!v18PhotoOn&&!window.kh30PhotoActive?.();
+ kh29Worn.visible=show&&kh31PlaceTransform();
+ for(const strap of kh31Straps)strap.render.visible=kh29Worn.visible;
+ if(!kh29Worn.visible)return;
+ kh31BagM.decompose(kh29Worn.position,kh29Worn.quaternion,kh29Worn.scale);
+ // Blend near-shoulder anchors toward their own clavicle, with lower loops on the lower spine.
+ for(const strap of kh31Straps){
+  for(const j of [strap.top,strap.lo])if(j){j.node.updateWorldMatrix(true,false);j.form.multiplyMatrices(j.node.matrixWorld,j.inv);}
+  for(const a of strap.anchors){
+   a.p.copy(a.v).applyMatrix4(a.low&&strap.lo?strap.lo.form:kh31Chest.form);
+   if(a.weight&&strap.top)a.p.lerp(kh31StrapA.copy(a.v).applyMatrix4(strap.top.form),a.weight);
+  }
+  const a=strap.geo.attributes.position;
+  for(let i=0;i<=kh31StrapSegments;i++){
+   const t=i/kh31StrapSegments,p=strap.path.getPoint(t,kh31StrapB),d=strap.path.getTangent(t,kh31StrapTan);
+   kh31StrapC.copy(kh31StrapUp).transformDirection(kh31Chest.form).addScaledVector(d,-d.dot(kh31StrapC)).normalize().multiplyScalar(.016*(t>.72?.78:1));
+   for(let j=0;j<5;j++){const n=kh31StrapWidth[j];a.setXYZ(i*5+j,p.x+kh31StrapC.x*n,p.y+kh31StrapC.y*n,p.z+kh31StrapC.z*n);}
+  }
+  a.needsUpdate=true;strap.geo.computeVertexNormals();
+ }
+}
+window.kh31BagPose=kh31UpdateBackpack;
 const kh29Halo=new T.Mesh(new T.RingGeometry(.31,.342,40),new T.MeshBasicMaterial({color:0xffd17a,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));
 kh29Halo.rotation.x=-Math.PI/2;kh29SchoolRoot.add(kh29Halo);
 const kh29Glint=new T.Mesh(new T.OctahedronGeometry(.085),new T.MeshBasicMaterial({color:0xffe4a1}));kh29SchoolRoot.add(kh29Glint);
@@ -179,14 +273,7 @@ function kh29Frame(){
   kh29WorldBag.position.y=.30+.045*Math.sin(life*3.1);kh29WorldBag.rotation.y=life*.67;
   kh29Glint.position.y=.78+Math.sin(life*3.1)*.056;kh29Glint.rotation.y=life*1.7;kh29Halo.material.opacity=.58+.22*Math.sin(life*3.1);
  }
- kh29Worn.visible=kh29HasBag&&thirdPerson&&avatar.r.visible&&!flight&&!inside&&!controlled&&!mounted&&!prayerActive;
- if(kh29Worn.visible){
-  const spine=avatar.nodes.find(n=>n.name==='Spine2');avatar.r.updateMatrixWorld(true);
-  if(spine){spine.getWorldPosition(kh29BagPeg);kh29BagPeg.y-=.17;}
-  else kh29BagPeg.copy(avatar.r.localToWorld(kh29BagLook.set(0,1.22,0)));
-  kh29BagLook.set(-Math.sin(avatar.r.rotation.y)*.19,0,-Math.cos(avatar.r.rotation.y)*.19);
-  kh29Worn.position.copy(kh29BagPeg).add(kh29BagLook);kh29Worn.rotation.set(0,avatar.r.rotation.y,0,'YXZ');
- }
+ kh31UpdateBackpack();
 }
 const kh29BareHand=new T.Group(),kh29Skin=kh29Mat(0xad765b,.84),kh29Sleeve=kh29Mat(0x64363b,.85);
 kh29BareHand.visible=false;street.add(kh29BareHand);
