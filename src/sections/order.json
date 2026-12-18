@@ -24,5 +24,7 @@
   "src/sections/13j-combat.js",
   "src/sections/13k-combat-presentation.js",
   "src/sections/13m-backpack.js",
+  "src/sections/13n-dslr-model.js",
+  "src/sections/13o-dslr-mode.js",
   "src/sections/14-main-loop.js"
 ]

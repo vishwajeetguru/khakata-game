@@ -102,7 +102,7 @@ const kh27PlayerTools=(()=>{
  $('v12PhoneButton')?.after(photoButton);
  // A real wheel on the scene or photo controls, not a map, menu, trackpad pinch or browser zoom.
  window.addEventListener('wheel',e=>{
-  if(!v18PhotoOn||mapOpen||settings.open||!v12Panel.hidden||e.ctrlKey||e.metaKey||!e.deltaY)return;
+  if(window.kh30PhotoActive?.()||!v18PhotoOn||mapOpen||settings.open||!v12Panel.hidden||e.ctrlKey||e.metaKey||!e.deltaY)return;
   e.preventDefault();e.stopImmediatePropagation();
   const px=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(400,innerHeight):1);
   camera.fov=clamp(camera.fov+clamp(px*.07,-9,9),18,85);camera.updateProjectionMatrix();
@@ -119,7 +119,7 @@ const kh27PlayerTools=(()=>{
  }
  const stopDrag=e=>{if(orbitDrag&&(!e||e.pointerId===orbitDrag.id)){const id=orbitDrag.id;orbitDrag=null;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}};
  window.addEventListener('pointerdown',e=>{
-  if(!v18PhotoOn||e.target!==canvas)return;
+  if(window.kh30PhotoActive?.()||!v18PhotoOn||e.target!==canvas)return;
   if(orbitOn()){
    e.preventDefault();e.stopImmediatePropagation();
    if(orbitDrag||e.button!==0)return;
@@ -168,7 +168,7 @@ const kh27PlayerTools=(()=>{
   lastPX=x;lastPZ=z;
  };
  window.addEventListener('keydown',e=>{
-  if(!window.ready||settings.open||mapOpen||!v12Panel.hidden||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(window.kh30PhotoActive?.()||!window.ready||settings.open||mapOpen||!v12Panel.hidden||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(e.code==='KeyR'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();resetTo('safe');return;}
   if(v18PhotoOn&&e.code==='KeyH'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();cleanPhoto(!photoClean);return;}
   if(v18PhotoOn&&['KeyF','KeyE','KeyI','KeyU','KeyJ','KeyC','KeyQ','KeyP','KeyZ'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();return;}
@@ -189,7 +189,7 @@ const kh27PlayerTools=(()=>{
   staminaButton
  ]);
  panel?.append(box);
- if(controls)for(const [key,words] of [['R','Last safe spot'],[';','Photo mode · drag to orbit · scroll to zoom · H hides controls']]){
+ if(controls)for(const [key,words] of [['R','Last safe spot'],['M','DSLR Photo Mode'],['Shift + M','World map']]){
   const entry=document.createElement('span'),kbd=document.createElement('kbd');kbd.textContent=key;entry.append(kbd,' '+words);controls.append(entry);
  }
  tick(dt=>{

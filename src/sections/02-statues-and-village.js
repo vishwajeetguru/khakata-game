@@ -1976,12 +1976,12 @@ scene.clear();batches.clear();geos.clear();solids.clear()
 frame.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
 const reverse=camera.clone(),screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const exposure={value:1.14},time={value:0},meter=new T.WebGLRenderTarget(1,1),measuring={value:false},out=new Uint8Array(4)
-const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phase19:atmosphere.period,rain19:atmosphere.rainRoad,nearPlane:{value:.045},depthMap:{value:frame.depthTexture},pix:{value:atmosphere.screenSize.value},pic:{value:frame.texture},time,exposure,measuring},
+const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phase19:atmosphere.period,rain19:atmosphere.rainRoad,nearPlane:{value:.045},depthMap:{value:frame.depthTexture},pix:{value:atmosphere.screenSize.value},pic:{value:frame.texture},time,exposure,measuring,kh30Gain:{value:1},kh30Focus:{value:0},kh30Filter:{value:0}},
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`varying vec2 v;
  uniform float phase19,rain19;uniform vec2 pix;uniform sampler2D depthMap;uniform float nearPlane;
  float zAt(vec2 uv){return nearPlane/(1.-texture2D(depthMap,uv).x*(1.-nearPlane/620.));}
- uniform sampler2D pic;uniform float exposure,time;uniform bool measuring;
+ uniform sampler2D pic;uniform float exposure,time,kh30Gain,kh30Focus,kh30Filter;uniform bool measuring;
  #include <tonemapping_pars_fragment>
  void main(){
  if(measuring){float y=0.;for(int i=0;i<6;i++)for(int j=0;j<4;j++){vec3 s=textureLod(pic,vec2(.16+float(i)*.136,.16+float(j)*.215),5.).rgb;y+=log(.012+dot(s,vec3(.21,.72,.07)));}gl_FragColor=vec4(vec3(sqrt(exp(y/24.))),1.);return;}
@@ -1994,6 +1994,15 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float edge=length(c-av)/(.034+length(c+av));
  c=mix(c,av,.25*smoothstep(.09,.56,edge));
  float depth=zAt(p);
+ if(kh30Focus>0.){
+  float b=clamp(abs(1./max(depth,.38)-1./max(kh30Focus,.55))*12.+abs(log(max(depth,.5)/kh30Focus))*.13,0.,3.15);
+  if(b>.16){
+   vec2 tap=(.0022+b*.0033)*vec2(1.,pix.x/pix.y);
+   vec3 dof=textureLod(pic,p+vec2(tap.x,0.),min(3.5,b)).rgb+textureLod(pic,p-vec2(tap.x,0.),min(3.5,b)).rgb;
+   dof+=textureLod(pic,p+vec2(0.,tap.y),min(3.5,b)).rgb+textureLod(pic,p-vec2(0.,tap.y),min(3.5,b)).rgb;
+   c=mix(c,dof*.25,smoothstep(.14,1.2,b)*.85);
+  }
+ }
  if(depth<32.){
  float ao=0.;
  for(int i=0;i<7;i++){
@@ -2013,7 +2022,10 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  c+=clamp(c-av,vec3(-.024),vec3(.024))*.24*(1.-smoothstep(.05,.28,edge));
  c*=1.-.85*r;
  c*=mix(vec3(.92,.99,1.07),vec3(1.02,1.01,.976),smoothstep(.02,.52,dot(c,vec3(.21,.72,.07))));
- c=ACESFilmicToneMapping(c*exposure);
+ if(kh30Filter>.5&&kh30Filter<1.5)c*=vec3(1.12,1.01,.87);
+ if(kh30Filter>1.5&&kh30Filter<2.5)c*=vec3(.87,1.01,1.14);
+ if(kh30Filter>2.5)c=vec3(dot(c,vec3(.2126,.7152,.0722)));
+ c=ACESFilmicToneMapping(c*exposure*kh30Gain);
  c=pow(c,vec3(.454545));
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})

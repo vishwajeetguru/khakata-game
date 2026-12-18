@@ -1,0 +1,117 @@
+#v18Photo.kh30PhotoRoot{--p-fg:#f7fbff;--p-tint:#c9d7e0;--p-glass:#111d27b8;--p-line:#b9dce23d;--p-gold:#f3cea0;--p-green:#96f9aa;box-sizing:border-box;border:0!important;pointer-events:none;color:var(--p-fg)}
+.kh30Viewfinder{position:absolute;inset:0;container-type:size;isolation:isolate;font:600 12px/1.25 Inter,system-ui,sans-serif;pointer-events:none;color:var(--p-fg);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.kh30Viewfinder[hidden],#v18Photo.kh30PhotoRoot #kh28PhotoRestore[hidden],.kh30Thumbnail[hidden]{display:none!important}
+.kh30Viewfinder svg{width:19px;height:19px;flex:none}
+.kh30Glass{border:1px solid var(--p-line);border-radius:13px;background:var(--p-glass);box-shadow:0 9px 30px #0005,inset 0 1px 0 #f7ffff14;backdrop-filter:blur(14px) saturate(.95);-webkit-backdrop-filter:blur(14px) saturate(.95)}
+.kh30Top,.kh30Left,.kh30Right,.kh30Bottom{position:absolute;z-index:2}
+.kh30Top{top:max(14px,env(safe-area-inset-top));left:max(17px,env(safe-area-inset-left));right:max(17px,env(safe-area-inset-right));display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:12px}
+.kh30Top>*{padding:9px 11px;min-width:0}
+.kh30Identity{justify-self:start}
+.kh30Topline,.kh30Readout,.kh30Lens,.kh30TopRight{display:flex;align-items:center;gap:9px}
+.kh30Topline{white-space:nowrap;font-size:10px;font-weight:650;color:var(--p-tint)}
+.kh30Topline strong{font-size:13px;font-weight:850;color:var(--p-fg);letter-spacing:.1em}
+.kh30Topline kbd,.kh30Format{font:750 9px/1 system-ui;color:#eaf3f6;padding:3px 4px;border:1px solid #d2e7e455;border-radius:4px}
+.kh30StatBattery{display:inline-flex;align-items:center;gap:4px}
+.kh30StatBattery svg{width:14px;height:14px}
+.kh30Readout{gap:0;margin-top:8px;padding-top:6px;border-top:1px solid #e2f7fb29}
+.kh30Readout>span,.kh30Lens>span{display:grid;gap:2px;white-space:nowrap;padding:0 8px;border-right:1px solid #e2f7fb29;text-align:center}
+.kh30Readout>span:first-child,.kh30Lens>span:first-child{padding-left:0}
+.kh30Readout>span:last-child,.kh30Lens>span:last-child{padding-right:0;border:0}
+.kh30Top small{font-size:8px;color:var(--p-tint);letter-spacing:.06em}
+.kh30Top b[data-value]{font-size:11px}
+.kh30Lens{white-space:nowrap;margin-inline:auto}
+.kh30TopRight{justify-self:end;white-space:nowrap;padding:5px 6px 5px 10px}
+.kh30TopRight [data-value=time]:empty{display:none}
+#v18Photo.kh30PhotoRoot .kh30Viewfinder button,#v18Photo.kh30PhotoRoot #kh28PhotoRestore{
+ color:var(--p-fg);appearance:none;background:#25405494;border:1px solid #c4dcec43;border-radius:8px;box-shadow:inset 0 1px 0 #fff1;min-width:36px;min-height:36px;padding:5px;font:inherit;letter-spacing:inherit;cursor:pointer;display:inline-grid;place-items:center;gap:2px;pointer-events:auto;touch-action:manipulation
+}
+#v18Photo.kh30PhotoRoot .kh30Viewfinder button:hover,#v18Photo.kh30PhotoRoot .kh30Viewfinder button[aria-pressed=true]{background:#557468b8;border-color:#c2eecc9e}
+#v18Photo.kh30PhotoRoot .kh30Viewfinder button:focus-visible,#v18Photo.kh30PhotoRoot #kh28PhotoRestore:focus-visible{outline:2px solid #fce0a9;outline-offset:2px}
+#v18Photo.kh30PhotoRoot .kh30Viewfinder button:disabled{opacity:.45;cursor:not-allowed}
+.kh30TopRight button span,.kh30Step button span,.kh30Exposure button span,.kh30Shutter span,.kh30Bottom>button span{display:none}
+.kh30Frame{position:absolute;inset:clamp(90px,14%,128px) clamp(153px,19%,268px) clamp(70px,14%,126px);z-index:1;pointer-events:none}
+.kh30Frame>i{position:absolute;width:clamp(17px,2.2vw,33px);height:clamp(17px,2.2vw,33px);border:2px solid #fafffdf4;filter:drop-shadow(0 1px 2px #000a)}
+.kh30Frame>i:nth-child(1){left:0;top:0;border-bottom:0;border-right:0}
+.kh30Frame>i:nth-child(2){right:0;top:0;border-bottom:0;border-left:0}
+.kh30Frame>i:nth-child(3){left:0;bottom:0;border-top:0;border-right:0}
+.kh30Frame>i:nth-child(4){right:0;bottom:0;border-top:0;border-left:0}
+.kh30Grid{position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.33% - .5px),#fff6 33.33%,transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),#fff6 66.66%,transparent calc(66.66% + .5px)),linear-gradient(transparent calc(33.33% - .5px),#fff6 33.33%,transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),#fff6 66.66%,transparent calc(66.66% + .5px));opacity:.78}
+.kh30Cross::before,.kh30Cross::after{position:absolute;font:500 18px/1 system-ui;top:3px;color:#fff9}.kh30Cross::before{content:"[";left:-9px}.kh30Cross::after{content:"]";right:-9px}
+.kh30Cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:25px;height:25px;color:white;font:700 21px/1 system-ui;text-shadow:0 1px 4px #000}
+.kh30AF{position:absolute;left:50%;top:calc(50% + 20px);transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:3px 6px;border-radius:3px;background:#0d241cb0;white-space:nowrap;color:var(--p-green);font-size:8px;letter-spacing:.08em}
+.kh30AF>span{width:5px;height:5px;background:currentColor;border-radius:50%;box-shadow:0 0 5px currentColor}
+[data-af=search] .kh30AF{color:#f7d28b}
+.kh30Horizon{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);display:grid;place-items:center;gap:4px}
+.kh30Horizon b{font-size:9px;text-shadow:0 1px 3px #000;color:var(--p-green)}
+.kh30Bubble{width:clamp(54px,9vw,134px);height:12px;border-radius:8px;border:1px solid #d2fae288;display:flex;align-items:center;justify-content:space-between;padding-inline:5px;background:#1e392c4a;color:var(--p-green)}
+.kh30Bubble>i{display:block;width:1px;height:6px;background:currentColor}.kh30Bubble>i:nth-child(2){width:19px;border-radius:4px;background:#a9ff9abb}
+[data-grid="0"] .kh30Grid,[data-level="0"] .kh30Horizon{display:none}
+.kh30Left,.kh30Right{top:50%;transform:translateY(-50%);width:clamp(125px,16vw,193px);padding:10px;max-height:calc(100% - 168px);overflow:auto;pointer-events:auto;box-sizing:border-box;scrollbar-width:thin}
+.kh30Left{left:max(17px,env(safe-area-inset-left))}
+.kh30Right{right:max(17px,env(safe-area-inset-right));display:grid;gap:7px;justify-items:stretch;text-align:center;width:clamp(108px,13vw,152px)}
+.kh30Group{margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #d9e9ee2d}
+.kh30Group h2{margin:0 0 5px;color:var(--p-tint);font-size:9px;letter-spacing:.1em;font-weight:900}
+.kh30Zoom,.kh30Choice,.kh30Step,.kh30SmallTools,.kh30Toggles,.kh30Modes,.kh30Exposure{display:grid;gap:4px}
+.kh30Zoom,.kh30SmallTools,.kh30Toggles,.kh30Step{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kh30Zoom button:last-child{grid-column:1/-1;grid-auto-flow:column;justify-content:center}
+.kh30Zoom b{font-size:13px}.kh30Zoom small,.kh30RangeLabels{color:var(--p-tint);font-size:8px}
+.kh30Step{margin-top:4px}
+.kh30Choice,.kh30Exposure,.kh30Modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kh30Exposure output{display:grid;place-items:center;justify-self:stretch;font-weight:800;color:#f7e1ba}
+#v18Photo.kh30PhotoRoot .kh30Choice button{min-width:0;padding-inline:1px;font-size:9px}
+.kh30RangeLabels{display:flex;justify-content:space-between;margin-top:4px}
+.kh30Group input{display:block;box-sizing:border-box;width:100%;accent-color:var(--p-gold);pointer-events:auto}
+.kh30Toggles button span,.kh30SmallTools button span,.kh30Modes button span,.kh30Right>button:not(.kh30Shutter) span{font-size:9px}
+.kh30SmallTools button span{white-space:normal}
+#v18Photo.kh30PhotoRoot .kh30Viewfinder button.kh30Shutter{aspect-ratio:1;width:65px;height:auto;margin-inline:auto;border-radius:50%;background:linear-gradient(150deg,#f5dfb7,#ba8847);color:#222821;border:3px double #fff2c6;box-shadow:0 0 0 3px #d8af7280,0 5px 16px #0006}
+.kh30Shutter svg{width:27px;height:27px}
+#v18Photo.kh30PhotoRoot .kh30Record{grid-auto-flow:column;justify-content:center}
+[data-recording="1"] .kh30Record svg,[data-recording="1"] .kh30CaptureNote{color:#ff9892}
+.kh30CaptureNote{color:var(--p-tint)}
+.kh30ShutterLabel{font:800 9px system-ui;letter-spacing:.08em;text-align:center;color:#fbdda5}
+.kh30CaptureNote{font:800 10px system-ui}.kh30CaptureNote:empty{display:none}
+#v18Photo.kh30PhotoRoot .kh30Modes button{min-width:0;padding:3px 0}
+.kh30Modes svg{width:14px;height:14px}.kh30Modes button span{font-size:7px}
+.kh30Recent{grid-auto-flow:column;justify-content:center}
+.kh30Thumbnail{width:100%;height:34px;object-fit:cover;border-radius:4px}
+.kh30Bottom{bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:5px 6px 5px 9px;white-space:nowrap;max-width:calc(100% - 28px);font-size:10px;color:var(--p-tint)}
+.kh30Bottom kbd{font:800 9px system-ui;color:var(--p-fg);border:1px solid #e1f4ff61;border-radius:3px;padding:1px 3px;margin-inline:4px 1px}
+.kh30TouchHint{display:none}
+#v18Photo.kh30PhotoRoot #kh28PhotoRestore{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:44px;padding:8px 13px;pointer-events:auto}
+@media(max-width:800px),(max-height:540px){
+ .kh30Top{gap:4px;right:max(7px,env(safe-area-inset-right));left:max(7px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top))}
+ .kh30Top>*{padding:4px 5px;border-radius:8px}
+ .kh30Topline,.kh30Lens,.kh30TopRight{gap:4px}.kh30Topline strong{font-size:10px}.kh30Topline,.kh30Top b[data-value]{font-size:9px}
+ .kh30Readout{margin-top:4px;padding-top:3px}.kh30Readout>span,.kh30Lens>span{padding-inline:4px}.kh30Top small{font-size:7px}
+ .kh30Left,.kh30Right{max-height:calc(100% - 104px);padding:5px;border-radius:8px}.kh30Left{left:max(7px,env(safe-area-inset-left));width:clamp(99px,18vw,145px)}.kh30Right{right:max(7px,env(safe-area-inset-right));width:clamp(83px,15vw,121px);gap:4px}
+ .kh30Frame{inset:clamp(59px,19%,96px) clamp(120px,22%,182px) clamp(50px,17%,99px)}
+ .kh30Group{margin-bottom:4px;padding-bottom:4px}.kh30Group h2{font-size:8px;margin-bottom:2px}
+ #v18Photo.kh30PhotoRoot .kh30Viewfinder button{min-width:28px;min-height:31px;padding:2px}
+ #v18Photo.kh30PhotoRoot .kh30Viewfinder button.kh30Shutter{width:48px}.kh30Shutter svg{width:19px;height:19px}
+ #v18Photo.kh30PhotoRoot .kh30Choice button,#v18Photo.kh30PhotoRoot .kh30Modes button{min-width:0;padding:1px}
+ .kh30Zoom b{font-size:10px}.kh30Viewfinder svg{width:15px;height:15px}
+ .kh30Toggles button span,.kh30SmallTools button span,.kh30Right>button:not(.kh30Shutter) span{font-size:8px}
+ .kh30Modes button span{font-size:6.5px}.kh30Bottom{bottom:max(5px,env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse){
+ .kh30Bottom>div:first-child{display:none}.kh30TouchHint{display:block;font-size:8px}
+}
+@media(max-width:525px) and (orientation:portrait){
+ .kh30Top{grid-template-columns:1fr auto}.kh30Lens{grid-row:2;grid-column:1/-1;justify-self:start;margin:0}.kh30TopRight{grid-column:2;grid-row:1}
+ .kh30Left{top:101px;transform:none;max-height:min(42%,330px)}.kh30Right{top:auto;transform:none;bottom:49px;max-height:min(40%,295px)}.kh30Frame{inset:112px 16px 61px}.kh30Crop{display:none}
+ .kh30Topline strong{font-size:10px}.kh30Topline kbd,.kh30Topline .kh30Format{font-size:8px}
+}
+@media(max-height:370px) and (orientation:landscape){
+ .kh30Left,.kh30Right{max-height:calc(100% - 88px)}.kh30Frame{inset-block:51px 37px}.kh30Bottom{padding-block:2px}.kh30Topline span{font-size:8px}
+}
+.kh30CameraOptions{position:absolute;z-index:4;top:max(70px,calc(env(safe-area-inset-top) + 58px));right:max(17px,env(safe-area-inset-right));padding:.5rem;display:grid;gap:.35rem;pointer-events:auto}
+.kh30CameraOptions[hidden]{display:none!important}
+#v18Photo.kh30PhotoRoot .kh30CameraOptions button{justify-items:start;padding-inline:.65rem}
+#v18Photo.kh30Flashed:after{content:'';position:absolute;inset:0;background:white;opacity:.2;pointer-events:none;animation:kh30FlashFade 180ms ease-out forwards}
+@keyframes kh30FlashFade{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#v18Photo.kh30Flashed:after{display:none}}
+@media(min-width:850px){.kh30Horizon{bottom:auto;top:calc(50% + 5px);opacity:.85}.kh30AF{top:calc(50% + 35px)}}
+@media(max-height:540px) and (orientation:landscape){
+ .kh30Left{top:max(69px,calc(env(safe-area-inset-top) + 63px));transform:none;max-height:calc(100% - max(117px,calc(env(safe-area-inset-top) + 111px)))}
+}
+body.kh30CameraOn>canvas{touch-action:none}

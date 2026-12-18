@@ -1,12 +1,18 @@
-# Khakata GTA • V29 Backpack
+# Khakata GTA • V30 DSLR Photo Mode
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
 **V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, bundled voice recordings and the jukebox music, as in the previous public editions.
 
-- **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
+- **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V30 update
+- First-person 3D DSLR and hands, with breathing, walking sway and shutter motion.
+- Glass viewfinder, real 24–105 mm projection presets, exposure compensation, depth-based focus, rolling spirit level, lens filters and separate Free Lens.
+- Clean PNG screenshots, browser-dependent silent video and stitched three-view panoramas. No HUD or DSLR geometry is included in exports.
+- [V30 step-by-step playtest](V30-PLAYTEST.md).
 
 ## V29 update
 - Find the animated backpack inside Seth Bansidhar Vidyalaya. Use it to assign quick slots, drop and recover gear, or store gear at Home.
