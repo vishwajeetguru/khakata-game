@@ -56,7 +56,7 @@
 
    const jumpOrBrake=actions.querySelector('[data-action=brake]'),interact=actions.querySelector('[data-action=interact]');let groundAction='',interactAction='';
    function frame(now){const action=api.vehicle?.()?'Get out':window.kh27VehicleHint?.()?'Choose seat':'Interact';if(action!==interactAction){interactAction=action;interact.querySelector('span').textContent=action;interact.title=action;interact.setAttribute('aria-label',action);}const nextAction=api.vehicle?.()?'Brake':'Jump';if(nextAction!==groundAction){groundAction=nextAction;jumpOrBrake.innerHTML=icon(nextAction.toLowerCase())+'<span>'+nextAction+'</span>';jumpOrBrake.title=nextAction;jumpOrBrake.setAttribute('aria-label',nextAction);}const dt=Math.min(2,Math.max(0,(now-prev)/16.67));prev=now;const next=api.flight?.()??document.body.classList.contains('kh21Flying');if(next!==flight){clear();flight=next;root.classList.toggle('kh22Flight',flight);}const show=!document.hidden&&(api.enabled?.()??true)&&!api.blocked?.()&&!document.body.classList.contains('clean');if(!show&&!root.hidden)clear();root.hidden=!show;document.body.classList.toggle('khTouchActive',show);if(show){
-      const status=window.kh28CombatStatus?.()||{},onFoot=!api.vehicle?.()&&!flight,gestureOwnsUI=!!window.kh28WheelOpen?.();
+      const status=window.kh28CombatStatus?.()||{},onFoot=!api.vehicle?.()&&!flight,gestureOwnsUI=!!(window.kh28WheelOpen?.()||window.kh29LoadoutOpen?.());
       extras.hidden=!onFoot||gestureOwnsUI;
       wheel.hidden=false;
       shoulder.hidden=!window.kh28Shoulder;center.hidden=!window.kh28CameraRecenter;

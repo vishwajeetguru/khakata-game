@@ -1,0 +1,156 @@
+// V29 original arcade presentation only. No real-world weapon models or recordings.
+(()=>{
+ const material=(color,roughness=.55)=>new T.MeshStandardMaterial({color,roughness});
+ const basalt=material(0x182d3d),wood=material(0x61432b),cream=material(0xe4e6d3),teal=material(0x45aeb2),copper=material(0xa65632),rose=material(0xd24b64);
+ const softGlow=new T.MeshBasicMaterial({color:0xffcd74});
+ function shape(parent,geo,mat,x,y,z){
+  const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;
+ }
+ const sphere=new T.IcosahedronGeometry(1,0),round=new T.SphereGeometry(1,12,8);
+ const orb=(p,m,x,y,z,a,b,c)=>{const o=shape(p,round,m,x,y,z);o.scale.set(a,b,c);return o;};
+ const crystal=(p,m,x,y,z,a,b,c)=>{const o=shape(p,sphere,m,x,y,z);o.scale.set(a,b,c);return o;};
+ function ring(p,m,y,z,r,t){return shape(p,new T.TorusGeometry(r,t,5,12),m,0,y,z);}
+ const hues=[0xffb946,0x79dcf4,0xc18a50,0xbdd6f5,0x9ba5da,0xff7470,0xff9450];
+ window.kh29GearArt=(i,g,color)=>{
+  if(i<0||i>=hues.length)return false;
+  const tint=material(hues[i]||color);
+  // The two sci-fi blasters have a luminous crystal, solid faces and blocky profiles, not a replicable mechanism.
+  if(i<2){
+   crystal(g,tint,0,.062,i===0?.062:.147,.067,.066,i===0?.20:.35);
+   box(g,basalt,0,-.047,-.028,.073,.137,.092);
+   box(g,cream,0,.115,.034,.102,.014,.092);
+   orb(g,softGlow,0,.056,i===0?.232:.43,.03,.029,.032);
+   for(const q of [-1,1])box(g,copper,.053*q,.037,.095,.014,.035,i===0?.12:.22);
+   if(i===1){
+    crystal(g,basalt,0,.044,-.28,.069,.081,.18);
+    box(g,teal,0,.075,-.08,.075,.056,.142);
+    ring(g,basalt,.055,.26,.059,.009);
+   }
+  }else if(i===2){
+   crystal(g,wood,0,.01,.17,.062,.064,.43);
+   crystal(g,tint,0,.01,.42,.071,.073,.17);
+   for(let j=0;j<4;j++){let r=ring(g,j%2?cream:basalt,.008,-.057+j*.034,.054,.012);r.scale.y=.87;}
+  }else if(i===3){
+   crystal(g,tint,0,.028,.14,.014,.075,.23);
+   crystal(g,cream,.013,.037,.21,.017,.037,.131);
+   box(g,basalt,0,.017,-.074,.055,.053,.147);
+   box(g,copper,0,.014,.016,.092,.066,.023);
+  }else if(i===4){
+   orb(g,tint,0,.04,.045,.084,.101,.071);
+   ring(g,cream,.081,.045,.081,.008).rotation.x=PI/2;
+   for(let j=-1;j<=1;j++)crystal(g,basalt,.04*j,.112,.045,.019,.039,.027);
+  }else if(i===5){
+   crystal(g,tint,0,.039,.03,.09,.097,.09);
+   crystal(g,basalt,0,.048,.035,.081,.103,.07).rotation.y=.75;
+   crystal(g,softGlow,0,.129,.029,.034,.038,.034);
+   ring(g,rose,.04,.03,.076,.012).rotation.x=1.1;
+  }else{
+   orb(g,tint,0,.038,.033,.052,.103,.055);
+   orb(g,copper,0,.126,.033,.027,.072,.026);
+   crystal(g,softGlow,0,.186,.033,.026,.031,.026);
+   ring(g,cream,.041,.036,.052,.008).rotation.x=PI/2;
+  }
+  return true;
+ };
+ // 13j has initialized the display roots. Override existing geometry without touching inventory.
+ if(typeof kh28Shapes!=='undefined')kh28Shapes.forEach((group,i)=>{
+  const original=group.children.slice();group.clear();
+  if(!window.kh29GearArt(i,group,kh28Gear[i].c))group.add(...original);
+ });
+ const sound=[
+  // Waveform + dimensionless arcade pitch sweep and filtered noise; no source samples.
+  ['triangle',720,420,.14,2100,.035],['square',390,160,.16,830,.03],
+  ['sine',180,74,.20,560,.044],['triangle',920,400,.13,2900,.030],
+  ['sine',650,270,.36,1200,.064],['triangle',170,42,.46,390,.078],
+  ['sawtooth',250,105,.33,740,.043]
+ ];
+ let noiseCtx=null,noiseClip=null,kh29ImpulseAt=-99,kh29ImpulseId=-1;
+ window.kh29GameCue=id=>{
+  if(!sound[id])return false;
+  kh29ImpulseAt=life;kh29ImpulseId=id;
+  if(villageSounds.muted||villageSounds.audible===false)return true;
+  try{
+   const a=villageSounds.wake(),out=villageSounds.bus;if(!a||!out)return true;
+   if(noiseCtx!==a){noiseCtx=a;noiseClip=a.createBuffer(1,Math.round(a.sampleRate*.5),a.sampleRate);const s=noiseClip.getChannelData(0);let seed=81493;for(let i=0;i<s.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;s[i]=seed/2147483648-1;}}
+   const [kind,hi,lo,sec,filter,vol]=sound[id],at=a.currentTime+.008;
+   const o=a.createOscillator(),ng=a.createGain(),n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+   o.type=kind;o.frequency.setValueAtTime(hi,at);o.frequency.exponentialRampToValueAtTime(lo,at+sec*.9);
+   f.type='bandpass';f.frequency.setValueAtTime(filter,at);f.frequency.exponentialRampToValueAtTime(filter*.48,at+sec);f.Q.value=id===4?.55:1.1;
+   n.buffer=noiseClip;n.connect(f).connect(ng).connect(out);o.connect(g).connect(out);
+   for(const [node,peak,decay] of [[g,vol*.67,sec],[ng,vol,sec*(id===4?.98:.67)]]){
+    node.gain.setValueAtTime(.0001,at);node.gain.exponentialRampToValueAtTime(peak,at+(id===4?.044:.008));node.gain.exponentialRampToValueAtTime(.0001,at+decay);
+   }
+   o.onended=()=>{o.disconnect();g.disconnect()};n.onended=()=>{n.disconnect();f.disconnect();ng.disconnect();};
+   o.start(at);o.stop(at+sec+.016);n.start(at);n.stop(at+sec+.014);
+  }catch{}
+  return true;
+ };
+ let blood=false;
+ try{blood=localStorage.getItem('kh29.impactColor')==='red';}catch{}
+ const display=document.createElement('div'),text=document.createElement('span'),button=document.createElement('button');
+ display.className='v7row';text.textContent='Impact effects';button.type='button';button.id='kh29BloodToggle';button.title='Optional brief stylized red impact particles. No persistent decals.';
+ const sync=()=>{button.textContent=blood?'Blood on':'Blood off · sparks';button.setAttribute('aria-pressed',String(blood));};
+ window.kh29SetBlood=on=>{blood=!!on;try{localStorage.setItem('kh29.impactColor',blood?'red':'light')}catch{}sync();return blood;};
+ button.onclick=()=>window.kh29SetBlood(!blood);sync();display.append(text,button);settings.querySelector('[data-panel="game"]')?.append(display);
+ window.kh29Impact=(point,final)=>{
+  const color=blood?0x9b3648:0xffcf8e,edge=blood?0x602436:0xc4efff;
+  kh28Puff(point,color,final?.39:.23,.26,blood?.56:.76);
+  for(let i=0;i<3;i++){
+   const phase=i*2.094+.5,p=point.clone();
+   p.x+=Math.sin(phase)*.17;p.z+=Math.cos(phase)*.17;p.y+=.045+i*.045;
+   kh28Puff(p,edge,.12,.13+i*.027,blood?.39:.71);
+  }
+  return true;
+ };
+ const axis=new T.Vector3(),side=new T.Vector3(),handGoal=new T.Vector3();
+ window.kh29HeldPose=(aim,id,held,hand)=>{
+  const age=life-kh29ImpulseAt,flash=id===kh29ImpulseId&&age<.27?Math.sin(Math.PI*Math.max(0,age)/.27):0;
+  if(thirdPerson&&hand&&avatar.r.visible){
+   if(aim){
+    handGoal.set(-.22,1.23-(flash*.055),.39-(flash*.09));avatar.r.localToWorld(handGoal);
+    v12Reach(avatar,['RightArm','RightForeArm','RightHand'],handGoal);
+    if(id===1){handGoal.set(-.050,1.29-(flash*.055),.57-(flash*.09));avatar.r.localToWorld(handGoal);v12Reach(avatar,['LeftArm','LeftForeArm','LeftHand'],handGoal);}
+    hand.getWorldPosition(held.position);
+    // Align with the view vertically without rolling the player root.
+    held.rotation.x=clamp(-pitch*.72,-.8,.75)+(id>=4?-.46:0)+flash*(id<2?-.15:.64);
+   }else if(flash){held.rotation.x+=flash*(id<4?-.46:.34);}
+  }else if(flash){
+   axis.set(0,0,-1).applyQuaternion(camera.quaternion);side.set(1,0,0).applyQuaternion(camera.quaternion);
+   held.position.addScaledVector(axis,-.072*flash).addScaledVector(side,.029*flash);
+   held.rotateX(flash*(id<2?-.14:.39));
+  }
+ };
+ const caution=new Map(),center=new T.Vector2();let nextCaution=0,cautionT=life;
+ window.kh29Reactions=aim=>{
+  const dt=Math.max(0,Math.min(.12,life-cautionT));cautionT=life;
+  if(aim&&life>=nextCaution){
+   nextCaution=life+.18;camera.updateMatrixWorld();kh28AimRay.setFromCamera(center,camera);const ray=kh28AimRay.ray;
+   for(const npc of kh28Targets()){
+    if(!npc.human)continue;
+    const p=npc.root.position,d=Math.hypot(p.x-x,p.z-z);
+    if(d<1.35||d>11.5)continue;
+    handGoal.set(p.x,p.y+.84,p.z);if(ray.distanceSqToPoint(handGoal)>1.68||axis.copy(handGoal).sub(ray.origin).dot(ray.direction)<0||!kh28Cover(ray.origin,handGoal))continue;
+    const old=caution.get(npc.p);npc.p.kh28YieldUntil=life+.72;caution.set(npc.p,{until:life+.73,at:old?.at??life,root:npc.root});
+   }
+  }
+  for(const [npc,e] of caution){
+   if(e.until<=life||npc.v8Fallen||!e.root.visible){if(!npc.v8Fallen&&!khNPCs.get(npc)?.rig)e.root.rotation.x=0;caution.delete(npc);continue;}
+   const a=khNPCs.get(npc),rig=a?.rig;const strength=Math.min(1,(life-e.at)*6.2,(e.until-life)*5);
+   if(rig?.actions['Crouch idle'])setAvatarAction(rig,life-e.at>.28?'Crouch idle':'Look around',dt,.83);
+   else if(a?.mesh)e.root.rotation.x=.16*strength;
+   else{e.root.rotation.x=.21*strength;}
+  }
+ };
+ window.kh29DownPose=(q,root,age)=>{
+  const t=clamp(age/.62,0,1),roll=t*t*(3-2*t);root.rotation.x=-PI*.49*roll;root.rotation.z=.17*Math.sin(roll*PI*.92);
+  if(q.human){
+   const rig=khNPCs.get(q.p)?.rig;
+   if(rig?.actions.Fall){
+    const anim=rig.actions.Fall;setAvatarAction(rig,'Fall',0,0);anim.time=Math.min(anim.getClip().duration*.94,age*.98);rig.mixer.update(0);
+    // The rig's authored clip already tilts its own bones. Avoid a second rotation of the whole body.
+    root.rotation.x=-roll*.18;root.rotation.z=.08*roll;
+   }
+  }
+ };
+ window.kh29FXState=()=>({blood,caution:caution.size,lastCue:kh29ImpulseId,shapes:typeof kh28Shapes!=='undefined'?kh28Shapes.map(m=>m.children.length):[]});
+})();

@@ -251,7 +251,18 @@ const clamp=T.MathUtils.clamp
 let kh26JumpTap=false;
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!inside&&!mounted&&!controlled&&!mapOpen&&!settings.open&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))kh26JumpTap=true;});
 const kh26Stride={vx:0,vz:0,hold:0,height:0,up:0,air:false,age:0,space:false,land:0,vault:null,airSprint:false,landKind:'soft',brake:0};
-function kh28WalkGround(px,pz){return ridgeHeight(px,pz)+v12SalonFloor(px,pz)+(px>HX-1.88&&px<HX+1.85&&pz>=HZ?.68*Math.max(0,1-(pz-HZ)/(px>HX+.74?1.3:2.7)):0);}
+function kh28WalkGround(px,pz){return groundFor(px,pz)+v12SalonFloor(px,pz)+(px>HX-1.88&&px<HX+1.85&&pz>=HZ?.68*Math.max(0,1-(pz-HZ)/(px>HX+.74?1.3:2.7)):0);}
+function kh29RiseKind(rise){return rise<=.245?'step':rise<=.82?'vault':'wall';}
+function kh29GroundAdvance(ax,az,bx,bz,free,air,clearance){
+ const d=Math.hypot(bx-ax,bz-az);if(d<1e-6)return [ax,az];
+ const n=Math.ceil(d/.15);let u=ax,v=az,h=kh28WalkGround(ax,az),startH=h;
+ for(let i=1;i<=n;i++){
+  const U=ax+(bx-ax)*i/n,V=az+(bz-az)*i/n,top=kh28WalkGround(U,V),rise=top-h;
+  if(!Number.isFinite(rise)||!free(U,V)||(!air&&(kh29RiseKind(rise)!=='step'||rise<-.43))||(air&&top-startH>Math.max(.14,clearance+.03)))break;
+  u=U;v=V;h=top;
+ }
+ return [u,v];
+}
 const kh26Locomotion=window.kh26Locomotion={speed:0,moving:false,sprinting:false,gait:'idle',front:0,side:0,height:0,air:false,age:0,landing:false,landingKind:'soft',stopWeight:0};
 function kh26ResetWalk(){
  kh26JumpTap=false;
@@ -291,7 +302,7 @@ function walk(dt){
   if(kh26Stride.height<=0&&kh26Stride.up<=0){kh26Stride.height=0;kh26Stride.air=false;
    kh26Stride.landKind=kh26Stride.airSprint&&sprint&&Math.hypot(kh26Stride.vx,kh26Stride.vz)>3.85?'run':'soft';kh26Stride.land=kh26Stride.landKind==='run'?.41:.29;}
  }else if(!kh26Stride.air)kh26Stride.land=Math.max(0,kh26Stride.land-dt);
- const free=(u,v)=>clearAt(u,v,.235,null)&&!folk.some(n=>!n.mintReplacement&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.47)&&!mintPeople.some(n=>n.route&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.53)
+ const free=(u,v)=>clearAt(u,v,.235,null)&&!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.47)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.53)
  let ox=x,oz=z;const bus=villageTraffic.bus;
  // A saved spawn or a debug teleport can start inside a stopped coach. Recover to
  // the nearest walkable edge rather than trapping the player in the collider.
@@ -306,7 +317,19 @@ function walk(dt){
   const a=bus.heading,b=bus.bounds,dx=x-bus.u,dz=z-bus.v,si=Math.sin(a),co=Math.cos(a),l=dx*co-dz*si,t=dx*si+dz*co;
   const exits=[[b.left-.39,t],[b.right+.39,t],[l,b.back-.39],[l,b.front+.39]].sort((p,q)=>Math.hypot(p[0]-l,p[1]-t)-Math.hypot(q[0]-l,q[1]-t));
   for(const [u,v] of exits){const X=bus.u+u*co+v*si,Z=bus.v-u*si+v*co;if(free(X,Z)){x=X;z=Z;break;}}
- }else{if(free(nx,z))x=nx;if(free(x,nz))z=nz}
+ }else{
+  if(kh26Stride.air){
+   const airBase=kh28WalkGround(x,z);
+   [x,z]=kh29GroundAdvance(x,z,nx,z,free,true,kh26Stride.height);
+   const nextHeight=kh26Stride.height+airBase-kh28WalkGround(x,z);
+   const nextBase=kh28WalkGround(x,z);
+   [x,z]=kh29GroundAdvance(x,z,x,nz,free,true,Math.max(0,nextHeight));
+   kh26Stride.height=Math.max(0,nextHeight+nextBase-kh28WalkGround(x,z));
+  }else{
+   [x,z]=kh29GroundAdvance(x,z,nx,z,free,false,0);
+   [x,z]=kh29GroundAdvance(x,z,x,nz,free,false,0);
+  }
+ }
  const actual=dt>0?Math.min(6,Math.hypot(x-ox,z-oz)/dt):0,moving=actual>.08;
  Object.assign(kh26Locomotion,{speed:actual,moving,sprinting:sprint&&actual>3.5,gait:!moving?'idle':actual>4.05?'sprint':actual>2.25?'jog':'walk',front,side,height:kh26Stride.height,air:kh26Stride.air,age:kh26Stride.age,landing:kh26Stride.land>0,landingKind:kh26Stride.landKind,stopWeight:kh26Stride.brake/.21});
  if(!kh26Stride.air)villageSounds.step(x,z,x-ox,z-oz,actual>3);where(x,z,yaw);

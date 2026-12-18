@@ -64,6 +64,8 @@ window.kh26TryVault=()=>{
  const distance=z-rail.z,side=Math.sign(distance);
  if(Math.abs(x-rail.x)>.59||Math.abs(distance)<.32||Math.abs(distance)>1.24||Math.cos(yaw)*side<.78)return null;
  const end=[x,rail.z-side*1.07],start=[x,z],clear=(px,pz)=>kh26VaultClear(px,pz,rail);
+ const top=rail.collider.kh27CameraBand?.[1],rise=top-kh28WalkGround(x,z),landing=kh28WalkGround(...end)-kh28WalkGround(...start);
+ if(!Number.isFinite(rise+landing)||kh29RiseKind(rise)!=='vault'||Math.abs(landing)>.32)return null;
  if(![.16,.32,.48,.64,.8,1].every(t=>clear(x,z+(end[1]-z)*t)))return null;
  return {start,end,clear};
 };

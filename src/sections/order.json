@@ -16,10 +16,13 @@
   "src/sections/13c-prayer.js",
   "src/sections/13d-drains.js",
   "src/sections/13e-player-activities.js",
+  "src/sections/13fa-transparent-coat.js",
   "src/sections/13f-player-detail.js",
   "src/sections/13g-player-profile.js",
   "src/sections/13h-crowd-spacing.js",
   "src/sections/13i-vehicle-interaction.js",
   "src/sections/13j-combat.js",
+  "src/sections/13k-combat-presentation.js",
+  "src/sections/13m-backpack.js",
   "src/sections/14-main-loop.js"
 ]

@@ -168,10 +168,11 @@ function kh26UpdateWear(rig){
  if(!rig)return;const w=kh26GetWear(rig);if(!w)return;
  w.scarf.visible=kh26Wear==='gamcha';w.coat.visible=kh26Wear==='coat'&&(rig===v13PreviewRig||(raining&&!inside&&!controlled&&!mounted));
  for(const s of w.shirts){
-  const next=w.coat.visible?s.coat:w.scarf.visible?s.gamcha:s.original;
+  const next=w.scarf.visible?s.gamcha:s.original;
   if(next===s.gamcha&&next!==s.original){if(next.map!==s.original.map){next.map=s.original.map;next.needsUpdate=true;}next.color.copy(s.original.color);next.roughness=s.original.roughness;}
   if(s.o.material!==next)s.o.material=next;
  }
+ kh29Raincoat(rig,w.coat.visible&&(rig===v13PreviewRig||(raining&&thirdPerson)));
 }
 const kh26AvatarApply=v13ApplyAvatar;
 v13ApplyAvatar=function(rig){

@@ -20,7 +20,10 @@ function avatarPose(a,u,v,h,dt,moving){
  }
  if(lp.moving&&lp.front>.22&&!lp.air&&Math.hypot(dx,dz)>.002&&Math.hypot(dx,dz)<1)kh28TravelHeading=Math.atan2(dx,dz);
  if(window.kh26LifePose)({clip,heading}=window.kh26LifePose(clip,heading));
- a.heading+=Math.atan2(Math.sin(heading-a.heading),Math.cos(heading-a.heading))*(1-Math.exp(-dt*16));a.r.rotation.y=a.heading;
+ const turn=kh29TurnDelta(heading,a.heading,dt,lp.moving,lp.air);
+ const resetTurn=Math.hypot(dx,dz)>1.6;
+ a.kh29Pivot=lp.moving||lp.air||resetTurn?0:turn/Math.max(.004,dt);
+ a.heading=resetTurn?heading:a.heading+turn;a.r.rotation.y=a.heading;
  if(!a.actions[clip])clip=a.actions.Walk&&lp.moving?'Walk':'Idle';
  const action=a.actions[clip],fades=a.kh26Fades??(a.kh26Fades=new Map());
  for(const [name,left] of fades){if(name===a.current||left<=dt){if(name!==a.current)a.actions[name]?.stop();fades.delete(name);}else fades.set(name,left-dt);}
@@ -179,15 +182,47 @@ function kh28FootTarget(y,surface,standing,previous,dt){
  const smoothed=previous+(correction-previous)*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*24));
  return surface+.011>y?Math.max(smoothed,clamp(surface+.011-y,0,.25)*planted):smoothed;
 }
+function kh29TurnDelta(target,at,dt,moving,air){
+ const error=Math.atan2(Math.sin(target-at),Math.cos(target-at));
+ const seconds=clamp(dt,0,.125),limit=(air?8.4:moving?7.5:5.3)*seconds;
+ return clamp(error*(1-Math.exp(-seconds*(moving?15:11))),-limit,limit);
+}
+const kh29Feet={Left:{},Right:{}};
+function kh29FootPoint(raw,toe,surface,body,prior,delta,pivot,side){
+ const floor=surface(raw.x,raw.z),toeFloor=toe?surface(toe.x,toe.z):floor;
+ if(!Number.isFinite(floor+toeFloor+raw.y))return null;
+ const ankle=toe?clamp(raw.y-toe.y,.043,.102):.063;
+ const support=Math.max(floor,toeFloor-.055)+ankle;
+ const movingUp=prior.y===undefined?0:(raw.y-body-prior.y)/Math.max(.008,delta);
+ const lift=raw.y-body,isPivotFoot=pivot*side>.80;
+ const swing=lift>.22||(movingUp>.44&&raw.y>support+.05)||isPivotFoot;
+ const active=!swing&&raw.y-support<.12;
+ prior.y=raw.y-body;
+ const ease=1-Math.exp(-delta*(active?19:27));
+ if(active&&!prior.anchor)prior.anchor=[raw.x,raw.z];
+ if(prior.anchor&&Math.hypot(raw.x-prior.anchor[0],raw.z-prior.anchor[1])>.22)prior.anchor=active?[raw.x,raw.z]:null;
+ prior.weight=(prior.weight||0)+((active?1:0)-(prior.weight||0))*ease;
+ if(!active&&prior.weight<.05)prior.anchor=null;
+ const vertical=swing?Math.max(0,support-raw.y):clamp(support-raw.y,-.19,.25);
+ prior.lift=(prior.lift||0)+(vertical-(prior.lift||0))*ease;
+ const liftSafe=clamp(Math.max(prior.lift,Math.min(.26,support-raw.y)),-.19,.26);
+ return [raw.x+clamp((prior.anchor?.[0]??raw.x)-raw.x,-.15,.15)*prior.weight*.66,
+  raw.y+liftSafe+(isPivotFoot?Math.min(.032,Math.abs(pivot)*.006):0),
+  raw.z+clamp((prior.anchor?.[1]??raw.z)-raw.z,-.15,.15)*prior.weight*.66];
+}
 function kh26SlopeFeet(h,dt){
+ if(dt<=0)return;
  avatar.r.updateMatrixWorld(true);
- for(const side of ['Left','Right']){
-  const foot=bone(side+'Foot');if(!foot)continue;
-  const target=foot.getWorldPosition(new T.Vector3()),surface=kh28WalkGround(target.x,target.z);
-  if(!Number.isFinite(surface))continue;
-  const adjust=kh28FootTarget(target.y,surface,h,kh28FootOffsets[side],dt);kh28FootOffsets[side]=adjust;
-  if(Math.abs(adjust)<.007)continue;
-  target.y+=adjust;reach([bone(side+'UpLeg'),bone(side+'Leg'),foot],target,3);
+ for(const [side,sign] of [['Left',-1],['Right',1]]){
+  const foot=bone(side+'Foot'),toe=bone(side+'ToeBase');if(!foot)continue;
+  const raw=foot.getWorldPosition(new T.Vector3()),front=toe?.getWorldPosition(new T.Vector3());
+  let state=kh29Feet[side];
+  if(state.at===undefined||life-state.at>.18||Math.hypot(x-(state.x??x),z-(state.z??z))>.82)state=kh29Feet[side]={};
+  state.at=life;state.x=x;state.z=z;
+  const point=kh29FootPoint(raw,front,kh28WalkGround,h,state,dt,avatar.kh29Pivot||0,sign);if(!point)continue;
+  kh28FootOffsets[side]=point[1]-raw.y;
+  if(Math.hypot(point[0]-raw.x,point[1]-raw.y,point[2]-raw.z)<.007)continue;
+  reach([bone(side+'UpLeg'),bone(side+'Leg'),foot],new T.Vector3(...point),4);
  }
 }
 // Unified vehicle view: world vehicle and rig share the same camera mode.

@@ -1,4 +1,4 @@
-# Khakata GTA • V28 Action Wheel
+# Khakata GTA • V29 Backpack
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,13 @@
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V29 update
+- Find the animated backpack inside Seth Bansidhar Vidyalaya. Use it to assign quick slots, drop and recover gear, or store gear at Home.
+- **1–4** selects a favorite, **0** selects hands, **Tab** opens the equipment wheel, and mouse wheel cycles gear on foot. The backpack and equipment-wheel icons support touch.
+- Transparent hooded rainwear overlays the original clothes. Movement distinguishes small steps from the practice vault.
+- Updated fictional props, game cues and NPC reactions. Red particles are optional and off by default.
+- [V29 step-by-step playtest](V29-PLAYTEST.md).
 
 ## V28 update
 - Responsive two-page Action Wheel, persistent camera settings, slope-aware feet and distinct running/standing landings.
