@@ -13772,13 +13772,13 @@ function kh29Remove(id){
  if(kh28Selected===id)kh29Select(null);kh29Save();return true;
 }
 function kh29PlaceDrop(id){
- if(!kh28Bag.has(id)||inside)return;
+ if(!kh28Bag.has(id)||inside)return false;
  const step=avatar.r.rotation.y,radius=.92;
  let point=null;
  for(let i=0;i<8;i++){const a=step+i*Math.PI/4,u=x+Math.sin(a)*radius,v=z+Math.cos(a)*radius;
   if(clearAt(u,v,.22,null)&&[...kh29Drops.values()].every(o=>Math.hypot(u-o.u,v-o.v)>.38)){point={u,v,n:kh28Bag.get(id)};break;}}
- if(!point){message('No room to drop here · move to an open spot');return;}
- kh29Drops.set(id,point);kh29Remove(id);kh29DropModel(id);kh29RenderPanel();
+ if(!point){kh35Notice='No room to drop here. Close the bag and move to open ground.';kh29RenderPanel();return false;}
+ kh29Drops.set(id,point);kh29Remove(id);kh29DropModel(id);kh35Notice='Item dropped nearby.';kh29RenderPanel();return true;
 }
 const kh29BaseAllowed=kh28Allowed;
 kh28Allowed=()=>kh29BaseAllowed()&&!kh29Overlay;
@@ -13814,7 +13814,7 @@ kh29Sheet.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===k
 function kh29ModalAllowed(mode){return mode==='bag'&&inside?!!window.ready&&!window.freeze&&!settings.open&&!mapOpen&&!v18PhotoOn&&!v12Mode:kh29BaseAllowed();}
 function kh29Open(mode){
  if(!kh29HasBag||!kh29ModalAllowed(mode))return false;if(kh29Overlay){kh29Close();return true;}
- kh29FocusBack=document.activeElement;kh29Overlay=mode;kh28AimLock=false;kh28AimPointer=null;keys={};kh29Sheet.hidden=false;kh29RenderPanel();kh29Card.querySelector('button')?.focus({preventScroll:true});villageSounds.menuCue('select');villageSounds.pause(true);return true;
+ kh29FocusBack=document.activeElement;kh29Overlay=mode;if(mode==='bag')kh35Reset();kh28AimLock=false;kh28AimPointer=null;keys={};kh29Sheet.hidden=false;kh29RenderPanel();kh29Card.querySelector('button')?.focus({preventScroll:true});villageSounds.menuCue('select');villageSounds.pause(true);return true;
 }
 function kh29Close(){
  if(!kh29Overlay)return;kh29Overlay='';kh29Sheet.hidden=true;keys={};if(!settings.open&&!mapOpen)villageSounds.pause(false);
@@ -13823,10 +13823,134 @@ function kh29Close(){
 window.kh29LoadoutOpen=()=>!!kh29Overlay;
 const kh29AtHome=()=>inside||atHouse();
 const kh29Count=n=>Number.isFinite(n)?'×'+n:'∞';
+const kh35Tabs=[['all','All'],['weapons','Weapons'],['ammo','Ammo'],['health','Health'],['supplies','Supplies']];
+const kh35Text=['Sidearm · refills at Paan Tapri.','Primary gear · refills at Paan Tapri.','Reusable melee item.','Reusable melee item.','Throwable · creates a brief smoke effect.','Throwable · limited uses.','Throwable · limited uses.'];
+const kh35AmmoArt='<rect x="3" y="8" width="17" height="12" rx="2"/><path d="m3 10 5-5h13v12m-13-5h8m-8 4h4m6-1v4"/>';
+const kh35HealthArt='<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>';
+let kh35Filter='all',kh35Choice=null,kh35Confirm=false,kh35Notice='';
+function kh35Items(){
+ const out=[];
+ for(const [id,qty] of kh28Bag){
+  const title=kh28Gear[id].n;
+  out.push({key:'gear'+id,id,title,category:id<4?'weapons':'supplies',art:kh29Icons[id],qty});
+  if(id<2&&qty>0)out.push({key:'ammo'+id,id,title:title+' ammo',category:'ammo',art:kh35AmmoArt,qty});
+ }
+ return out;
+}
+function kh35Reset(){
+ kh35Filter='all';kh35Choice=kh28Selected===null?null:'gear'+kh28Selected;kh35Confirm=false;kh35Notice='';
+}
+function kh35DropAll(){
+ if(inside||!kh28Bag.size)return;
+ const todo=[],a=avatar.r.rotation.y,occupied=[...kh29Drops.values()];
+ for(const [id,n] of kh28Bag){
+  let q=null;
+  for(const r of [.92,1.20,1.49]){
+   for(let i=0;i<12;i++){
+    const w=a+i*Math.PI/6,u=x+Math.sin(w)*r,v=z+Math.cos(w)*r;
+    if(clearAt(u,v,.22,null)&&!occupied.some(z=>Math.hypot(u-z.u,v-z.v)<.38)){q={u,v,n};break;}
+   }
+   if(q)break;
+  }
+  if(!q){kh35Notice='Not enough room to drop items. Close the bag and move to open ground.';kh35Confirm=false;kh29RenderPanel();return;}
+  occupied.push(q);todo.push([id,q]);
+ }
+ for(const [id,q] of todo){kh29Drops.set(id,q);kh28Bag.delete(id);kh29DropModel(id);}
+ kh29Slots.fill(null);kh29Select(null);kh29Save();kh35Choice=null;kh35Confirm=false;kh35Notice='All carried items dropped. Pick them back up nearby.';kh29RenderPanel();
+}
+function kh35RenderBag(){
+ const oldFocus=document.activeElement?.dataset.kh35Focus;
+ const scroll=[...kh29Card.querySelectorAll('.kh35Body,.kh35Equip,.kh35Inventory,.kh35Details')].map(e=>e.scrollTop);
+ const all=kh35Items(),shown=all.filter(e=>kh35Filter==='all'||e.category===kh35Filter);
+ const active=shown.find(e=>e.key===kh35Choice)||shown[0]||null;
+ kh35Choice=active?.key??null;
+ kh29Card.className='kh29Card kh35Bag';kh29Card.replaceChildren();
+ const art=(value,cls='kh35Art')=>{const el=kh29El('div',cls);el.innerHTML=kh29SVG(value);return el;};
+ const press=(b,on)=>{b.setAttribute('aria-pressed',String(!!on));return b;};
+ const button=(key,label,fn,cls='')=>{const b=kh29Button(label,fn,cls);b.dataset.kh35Focus=key;return b;};
+ const pick=(key,filter=null,scrollToDetails=false)=>{
+  kh35Choice=key;kh35Confirm=false;kh35Notice='';if(filter)kh35Filter=filter;kh29RenderPanel();
+  if(scrollToDetails&&matchMedia('(max-width: 620px) and (orientation: portrait)').matches)
+   kh29Card.querySelector('.kh35Details')?.scrollIntoView({block:'nearest'});
+ };
+ const head=kh29El('header','kh35Head'),title=kh29El('div','kh35Title');
+ const h=kh29El('h2','','Backpack'),cap=kh29El('div','kh35Capacity');
+ const capacity=kh29El('progress');capacity.max=kh28Gear.length;capacity.value=kh28Bag.size;capacity.setAttribute('aria-label','Gear types carried');cap.append(kh29El('span','',kh28Bag.size+' / '+kh28Gear.length+' gear types'),capacity);
+ const heading=kh29El('div');heading.append(h,cap);title.append(art(kh29BagArt),heading);
+ head.append(title,button('close','×  Close [Esc]',kh29Close,'kh35Close'));
+ const body=kh29El('div','kh35Body'),equip=kh29El('aside','kh35Equip'),inv=kh29El('section','kh35Inventory'),details=kh29El('aside','kh35Details');
+ equip.append(kh29El('h3','','Equipped'));
+ const secondary=kh29El('div','kh35Secondary');
+ const firstOwned=list=>list.includes(kh28Selected)?kh28Selected:list.find(id=>kh28Bag.has(id));
+ for(const [i,label,id,icon] of [[0,'Primary gear',firstOwned([1]),kh29Icons[1]],[1,'Sidearm',firstOwned([0]),kh29Icons[0]],[2,'Melee',firstOwned([2,3]),kh29Icons[3]],[3,'Throwable',firstOwned([4,5,6]),kh29Icons[4]],[4,'Health item',undefined,kh35HealthArt]]){
+  const filled=kh28Bag.has(id),on=filled&&kh28Selected===id;
+  const tile=filled?press(button('equip'+i,'',()=>pick('gear'+id,'all',true),'kh35EquippedTile'),on):kh29El('div','kh35EquippedTile kh35Empty');
+  tile.append(art(filled?kh29Icons[id]:icon),kh29El('strong','',filled?kh28Gear[id].n:label),kh29El('small','',filled?(on?'Equipped':label)+(kh29Slots.includes(id)?' · Slot '+(kh29Slots.indexOf(id)+2):''):'Empty'));
+  (i<3?equip:secondary).append(tile);
+ }
+ equip.append(secondary);
+ const tabs=kh29El('div','kh35Tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Inventory categories');
+ for(const [id,label] of kh35Tabs)tabs.append(press(button('tab'+id,label,()=>{kh35Filter=id;kh35Choice=null;kh35Confirm=false;kh35Notice='';kh29RenderPanel();}),id===kh35Filter));
+ inv.append(tabs);
+ const grid=kh29El('div','kh35Grid');
+ if(!shown.length)grid.append(kh29El('p','kh35Feedback',kh35Notice||(kh35Filter==='health'?'No health items in this build.':kh35Filter==='all'?'Backpack empty. Pick up gear around Khakata.':'Nothing carried in this category.')));
+ for(const e of shown){
+  const tile=press(button(e.key,'',()=>pick(e.key,null,true),'kh35Item'),e.key===active?.key);
+  const count=e.category==='ammo'||e.category==='supplies'?kh29Count(e.qty):kh28Selected===e.id?'Equipped':e.id<2?e.qty+' rounds':'Reusable';
+  tile.append(art(e.art),kh29El('strong','',e.title),kh29El('small','',count));grid.append(tile);
+ }
+ if(shown.length)for(let i=shown.length;i<Math.ceil(Math.max(shown.length,8)/4)*4;i++)grid.append(kh29El('div','kh35Empty',''));
+ inv.append(grid);
+ if(kh29AtHome()){
+  const storage=kh29El('section','kh35Storage');storage.append(kh29El('h3','','Home storage'));
+  if(!kh29Stash.size)storage.append(kh29El('small','','Nothing stored.'));
+  for(const [id,n] of kh29Stash){
+   const r=kh29El('div','kh35Stashed');r.append(kh29El('span','',kh28Gear[id].n+' · '+kh29Count(n)),button('take'+id,'Take',()=>{kh29Stash.delete(id);kh29Take(id,n);pick('gear'+id,'all');}));storage.append(r);
+  }
+  inv.append(storage);
+ }
+ if(active){
+  const {id,title,qty,category}=active,real=category!=='ammo',slot=kh29Slots.indexOf(id);
+  const hero=art(active.art,'kh35Hero');details.append(hero,kh29El('h3','',title));
+  details.append(kh29El('p','kh35Meta',real?(id<2?qty+' rounds · ':id>=4?qty+' carried · ':'')+kh35Text[id]:(qty+' rounds · shared with your '+kh28Gear[id].n.toLowerCase()+'.')));
+  const actions=kh29El('div','kh35Actions');
+  if(real){
+   actions.append(kh29El('p','kh35SlotStatus',kh28Selected===id?'Equipped'+(slot>=0?' in slot '+(slot+2):''):slot>=0?'Assigned to slot '+(slot+2):'Not assigned'));
+   const use=button('use',kh28Selected===id?'Unequip':'Equip / Swap',()=>{kh29Select(kh28Selected===id?null:id);kh35Confirm=false;kh29RenderPanel();},'kh35Gold');
+   actions.append(use);
+   const slots=kh29El('div','kh35Slots');slots.setAttribute('role','group');slots.setAttribute('aria-label','Quick slots');
+   const hands=press(button('hands','1',()=>{kh29Select(null);kh29RenderPanel();}),kh28Selected===null);hands.title='Slot 1: Hands';hands.setAttribute('aria-label',hands.title);slots.append(hands);
+   for(let j=0;j<4;j++){
+    const other=kh29Slots[j],b=press(button('slot'+j,''+(j+2),()=>{if(slot>=0)kh29Slots[slot]=other;kh29Slots[j]=id;kh29Save();kh35Confirm=false;kh29RenderPanel();}),slot===j);
+    b.title='Assign to slot '+(j+2)+(other===null?' · Empty':' · '+kh28Gear[other].n);b.setAttribute('aria-label',b.title);slots.append(b);
+   }
+   actions.append(slots);
+   if(!inside)actions.append(button('drop','Drop',()=>{kh35Confirm=false;kh29PlaceDrop(id);}));
+   if(kh29AtHome())actions.append(button('store','Store at Home',()=>{kh29Stash.set(id,qty);kh29Remove(id);kh35Confirm=false;kh29RenderPanel();}));
+  }else{
+   actions.append(button('gear','View '+kh28Gear[id].n,()=>pick('gear'+id,'weapons')));
+   actions.append(kh29El('small','','Ammo stays with its gear when stored or dropped.'));
+  }
+  details.append(actions);
+ }else{details.append(kh29El('h3','','Item details'),kh29El('p','kh35Meta','Choose a carried item to view it.'));}
+ if(!inside&&kh28Bag.size){
+  const drop=kh29El('div','kh35DropAll');
+  if(kh35Confirm){drop.append(kh29El('small','','Drop every carried item here?'),button('allConfirm','Confirm drop all',kh35DropAll),button('allCancel','Cancel',()=>{kh35Confirm=false;kh29RenderPanel();}));}
+  else drop.append(button('allDrop','Drop all',()=>{kh35Confirm=true;kh35Notice='';kh29RenderPanel();kh29Card.querySelector('[data-kh35-focus="allConfirm"]')?.focus();}));
+  details.append(drop);
+ }
+ if(kh35Notice&&shown.length){const n=kh29El('p','kh35Feedback',kh35Notice);n.setAttribute('role','status');details.append(n);}
+ details.append(kh29El('small','kh35StorageHint',kh29AtHome()?'Home storage available.':'Storage available at Home.'));
+ if(!kh29PersistOK)details.append(kh29El('small','kh35Feedback','Browser saves are unavailable.'));
+ body.append(equip,inv,details);kh29Card.append(head,body);
+ [body,equip,inv,details].forEach((el,i)=>{if(scroll[i])el.scrollTop=scroll[i];});
+ if(oldFocus)kh29Card.querySelector('[data-kh35-focus="'+oldFocus+'"]')?.focus({preventScroll:true});
+}
 function kh29RenderPanel(){
  if(!kh29Overlay)return;
  const mode=kh29Overlay,title=mode==='bag'?'Backpack':'Equipment wheel';
  kh29Sheet.setAttribute('aria-label',title);
+ if(mode==='bag'){kh35RenderBag();return;}
  kh29Card.className='kh29Card '+(mode==='wheel'?'kh29RadialCard':'');
  kh29Card.replaceChildren();
  const header=kh29El('div','kh29Header');header.append(kh29El('strong','',title),kh29Button('Close',kh29Close,'kh29Close'));kh29Card.append(header);
@@ -13837,26 +13961,6 @@ function kh29RenderPanel(){
    const a=2*Math.PI*i/Math.max(1,ids.length)-Math.PI/2;b.style.setProperty('--lx',(50+37*Math.cos(a))+'%');b.style.setProperty('--ly',(50+37*Math.sin(a))+'%');
    b.classList.toggle('active',kh28Selected===id);b.insertAdjacentHTML('afterbegin',kh29SVG(kh29Icons[id]));ring.append(b);});
   return;
- }
- kh29Card.append(kh29El('p','kh29Help','Choose equipment, set slots 2–5, or drop it. '+(kh29AtHome()?'Home storage is available.':'Storage is available at Home.')));
- if(!kh29PersistOK)kh29Card.append(kh29El('p','kh29Help','This browser is blocking saves. Changes won’t survive a reload.'));
- const list=kh29El('div','kh29List');kh29Card.append(list);
- if(!kh28Bag.size)list.append(kh29El('p','kh29Help','Backpack empty. Look for equipment caches around Khakata.'));
- for(const [id,n] of kh28Bag){
-  const row=kh29El('article','kh29Item'),info=kh29El('strong','',kh28Gear[id].n+' '+kh29Count(n));info.insertAdjacentHTML('afterbegin',kh29SVG(kh29Icons[id]));row.append(info);
-  const ops=kh29El('div','kh29Ops');row.append(ops);list.append(row);
-  ops.append(kh29Button(kh28Selected===id?'Equipped':'Equip',()=>{kh29Select(id);kh29Close();}));
-  for(let j=0;j<4;j++){
-   const b=kh29Button(String(j+2),()=>{const i=kh29Slots.indexOf(id);if(i>=0)kh29Slots[i]=null;kh29Slots[j]=id;kh29Save();kh29RenderPanel();});b.title='Assign to slot '+(j+2);b.setAttribute('aria-label',b.title);b.classList.toggle('active',kh29Slots[j]===id);ops.append(b);}
-  if(!inside)ops.append(kh29Button('Drop',()=>kh29PlaceDrop(id)));
-  if(kh29AtHome())ops.append(kh29Button('Store',()=>{kh29Stash.set(id,n);kh29Remove(id);kh29RenderPanel();}));
- }
- if(kh29AtHome()){
-  list.append(kh29El('h3','','Home storage'));
-  if(!kh29Stash.size)list.append(kh29El('p','kh29Help','Nothing stored.'));
-  for(const [id,n] of kh29Stash){
-   const row=kh29El('article','kh29Item');row.append(kh29El('strong','',kh28Gear[id].n+' '+kh29Count(n)),kh29Button('Take',()=>{kh29Stash.delete(id);kh29Take(id,n);kh29RenderPanel();}));list.append(row);
-  }
  }
 }
 let kh29HUDState='';

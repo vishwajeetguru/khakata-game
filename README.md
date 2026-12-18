@@ -1,4 +1,4 @@
-# Khakata GTA • V34 Field Fixes
+# Khakata GTA • V35 Backpack
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,11 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V35 update
+- Three-panel backpack with equipped gear, filterable item cards, and item details. Desktop and touch share the same saved inventory.
+- Quick-slot assignment, equip/unequip, drop, and Home storage are retained. Drop all requires confirmation.
+- [V35 step-by-step playtest](V35-PLAYTEST.md).
 
 ## V34 update
 - Automatic compatible restart for detected startup rendering failures. Low, Automatic and High are distinct resolution presets in SDR.

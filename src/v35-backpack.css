@@ -1,0 +1,220 @@
+/* V35 Backpack workspace. Deliberately limited to the bag, not the radial wheel. */
+.kh29Sheet:has(>.kh29Card.kh35Bag){background:radial-gradient(ellipse at 50% 25%,#18201b57,#09110ed4);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.kh29Sheet[hidden],.kh35Bag [hidden]{display:none!important}
+.kh29Card.kh35Bag{
+ --b-ink:#f5f1df;--b-muted:#b4b9a8;--b-line:#d3d6bc29;--b-gold:#ebba60;--b-soft:#e5c78c;--b-panel:#19211eab;--b-tile:#2b342a89;
+ position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);box-sizing:border-box;
+ width:min(1080px,100%);max-height:min(760px,calc(100dvh - 28px));min-height:0;padding:0;
+ background:radial-gradient(ellipse at 48% -26%,#68745670,transparent 54%),linear-gradient(145deg,#202a24eb,#131b18f5);
+ border:1px solid #b8c3a55c;border-radius:17px;box-shadow:0 30px 80px #000a,inset 0 1px #f8f1d517;
+ backdrop-filter:blur(18px) saturate(.88);-webkit-backdrop-filter:blur(18px) saturate(.88);
+ color:var(--b-ink);font:550 13px/1.35 system-ui,sans-serif;letter-spacing:.01em;overflow:hidden;
+}
+.kh35Bag *, .kh35Bag *::before,.kh35Bag *::after{box-sizing:border-box}
+.kh35Bag .kh35Head{
+ display:flex;align-items:center;gap:14px;min-width:0;padding:13px 17px;border-bottom:1px solid var(--b-line);
+ background:linear-gradient(100deg,#323b2e9e,#252d26a8 70%);box-shadow:inset 0 -1px #0f160f64
+}
+.kh35Bag .kh35Title{margin:0;min-width:0;display:flex;align-items:center;gap:9px;color:#fff6df;font-size:clamp(17px,2.1vw,25px);font-weight:850;text-transform:uppercase;letter-spacing:.09em}
+.kh35Bag .kh35Title svg{width:25px;height:25px;color:var(--b-soft)}
+.kh35Bag .kh35Capacity{margin-left:auto;white-space:nowrap;border:1px solid var(--b-line);padding:6px 9px;border-radius:6px;color:#f0deaf;background:#1c2119b7;font-size:11px;font-variant-numeric:tabular-nums;font-weight:750}
+.kh35Bag button,.kh35Bag button:not(:disabled){
+ color:var(--b-ink);border:1px solid var(--b-line);border-radius:7px;background:linear-gradient(150deg,#3c483bb8,#222b23d9);
+ font:inherit;cursor:pointer;touch-action:manipulation;min-width:0
+}
+.kh35Bag button:not(:disabled):hover{border-color:#dbbd7775;background-color:#6c542c70}
+.kh35Bag button:focus-visible{outline:2px solid #ffe1a1;outline-offset:2px}
+.kh35Bag button:disabled{cursor:not-allowed;opacity:.52}
+.kh35Bag button.kh35Close,.kh35Bag button.kh35Close:not(:disabled){
+ display:inline-flex;align-items:center;gap:5px;justify-content:center;flex:none;min-height:40px;padding:6px 11px;
+ border-color:#dc997782;background:linear-gradient(145deg,#a85b44,#693226);color:#fff4eb;font-weight:800;font-size:12px
+}
+.kh35Bag button.kh35Close:hover{background:linear-gradient(145deg,#bb6b51,#7b3d30)}
+.kh35Bag .kh35Close svg{width:16px;height:16px}
+.kh35Bag .kh35Body{
+ min-width:0;min-height:0;display:grid;grid-template-columns:minmax(145px,.68fr) minmax(270px,1.72fr) minmax(202px,1fr);
+ align-items:stretch;gap:9px;padding:10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ scrollbar-color:#888567 #141c17
+}
+.kh35Bag :is(.kh35Equip,.kh35Inventory,.kh35Details){
+ min-width:0;min-height:0;padding:11px;border:1px solid var(--b-line);border-radius:10px;background:var(--b-panel);
+ box-shadow:inset 0 1px #fff1;
+}
+.kh35Bag .kh35Body :is(h2,h3){margin:0 0 9px;color:#e7dfc9;text-transform:uppercase;letter-spacing:.09em;font-size:11px;font-weight:860;line-height:1.3}
+.kh35Bag .kh35Body p{margin:3px 0;color:var(--b-muted);overflow-wrap:anywhere}
+.kh35Bag svg{max-width:100%;flex:none;vertical-align:middle}
+.kh35Bag .kh35Equip{align-content:start}
+.kh35Bag .kh35EquippedTile{
+ width:100%;min-height:49px;display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;margin-bottom:5px;
+ border:1px solid var(--b-line);border-radius:7px;background:linear-gradient(140deg,#35413294,#242b2278);color:#f0ead5;
+ overflow:hidden;
+}
+.kh35Bag .kh35EquippedTile svg{width:27px;height:25px;color:#e5dbc1}
+.kh35Bag :is(.kh35EquippedTile,.kh35Item,.kh35Hero) :is(strong,b){font-weight:850;min-width:0;overflow-wrap:anywhere}
+.kh35Bag :is(.kh35EquippedTile,.kh35Item) small{font-size:10px;color:#d9c9a7;font-variant-numeric:tabular-nums}
+.kh35Bag .kh35EquippedTile kbd,.kh35Bag .kh35Item kbd{font:850 9px/1 system-ui;color:#eeddab;background:#0c130db3;border:1px solid var(--b-line);padding:2px 4px;border-radius:3px}
+.kh35Bag .kh35Inventory{display:flex;flex-direction:column}
+.kh35Bag .kh35Tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 9px}
+.kh35Bag .kh35Tabs button{
+ min-height:34px;padding:4px 8px;color:#d4dbc9;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.035em
+}
+.kh35Bag .kh35Grid{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));grid-auto-rows:minmax(83px,auto);align-content:start;gap:6px;
+ min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
+ padding:2px 2px 4px;
+}
+.kh35Bag .kh35Item{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ min-width:0;min-height:86px;margin:0;padding:8px 5px;text-align:center;
+ border:1px solid var(--b-line);border-radius:8px;background:linear-gradient(160deg,#4b53449c,#2130229c);
+ box-shadow:inset 0 1px #f5efcc12;
+}
+.kh35Bag .kh35Item svg{width:38px;height:29px;color:#e9dfc5;filter:drop-shadow(0 2px 1px #080a07a0)}
+.kh35Bag .kh35Item :is(strong,b,span){max-width:100%;text-wrap:balance;overflow-wrap:anywhere;font-size:11px}
+.kh35Bag .kh35Empty{
+ display:grid;align-content:center;justify-items:center;min-height:85px;grid-column:1/-1;
+ border:1px dashed #b1b19850;border-radius:8px;color:var(--b-muted);text-align:center;padding:12px;background:#19201b76
+}
+.kh35Bag .kh35Empty:empty{grid-column:auto}
+.kh35Bag :is(.kh35EquippedTile,.kh35Item,.kh35Tabs button,.kh35Slots button):is(.is-active,.active,[aria-pressed=true]){
+ border-color:var(--b-gold);background:linear-gradient(145deg,#765f36f2,#3c3422ec);
+ color:#fff2cb;box-shadow:inset 0 -2px #c98d3e93,0 0 0 1px #eab65346
+}
+.kh35Bag .kh35Details{display:flex;flex-direction:column;gap:8px}
+.kh35Bag .kh35Hero{
+ display:grid;align-content:center;justify-items:center;gap:6px;min-height:102px;padding:9px;text-align:center;
+ background:radial-gradient(ellipse at 50% 14%,#8c75513d,#252a213d 67%),linear-gradient(160deg,#433b2b80,#242a247a);
+ border:1px solid #aa926957;border-radius:9px;color:#f9e7bc
+}
+.kh35Bag .kh35Hero svg{width:66px;height:47px;filter:drop-shadow(0 3px 3px #0009)}
+.kh35Bag .kh35Hero :is(strong,h2,h3){font-size:15px;letter-spacing:.045em;line-height:1.2;margin:0;color:#fff0ce}
+.kh35Bag .kh35Meta{
+ display:grid;gap:5px;margin:0;padding:7px 8px;border:1px solid var(--b-line);border-radius:6px;background:#1a2119a1;
+ color:#d9d7c3;font:620 11px/1.3 system-ui;font-variant-numeric:tabular-nums;
+}
+.kh35Bag .kh35Meta>div{display:flex;justify-content:space-between;gap:5px}
+.kh35Bag .kh35Meta dt,.kh35Bag .kh35Meta dd{margin:0}
+.kh35Bag .kh35Meta dd{color:#f9e6ad;font-weight:850}
+.kh35Bag .kh35Actions,.kh35Bag .kh35Slots{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.kh35Bag .kh35Actions button,.kh35Bag .kh35Slots button{min-height:37px;padding:5px 7px;font-weight:760;font-size:11px;flex:1 1 auto}
+.kh35Bag .kh35Actions button:first-child:not(:disabled){border-color:#d3a95f;background:linear-gradient(145deg,#6c5733,#423923);color:#fff1cb}
+.kh35Bag .kh35Slots button{min-width:34px;max-width:52px}
+.kh35Bag :is(.kh35Tabs,.kh35Actions,.kh35Slots) b{font-weight:850}
+@media(max-width:760px){
+ .kh29Card.kh35Bag{max-height:calc(100dvh - 24px)}
+ .kh35Bag .kh35Head{padding:8px 10px;gap:7px}
+ .kh35Bag .kh35Body{grid-template-columns:minmax(100px,.68fr) minmax(155px,1.36fr) minmax(131px,1fr);gap:5px;padding:6px}
+ .kh35Bag :is(.kh35Equip,.kh35Inventory,.kh35Details){padding:6px}
+ .kh35Bag .kh35Grid{grid-template-columns:repeat(auto-fill,minmax(66px,1fr));grid-auto-rows:minmax(64px,auto);gap:4px}
+ .kh35Bag .kh35Item{min-height:67px;padding:4px 2px;gap:2px}
+ .kh35Bag .kh35Item svg{width:25px;height:22px}
+ .kh35Bag .kh35EquippedTile{gap:4px;padding:4px 5px;min-height:41px}
+ .kh35Bag .kh35EquippedTile svg{width:19px;height:19px}
+ .kh35Bag .kh35Hero{min-height:76px}
+ .kh35Bag .kh35Hero svg{width:50px;height:34px}
+}
+@media(pointer:coarse){
+ .kh35Bag :is(.kh35Tabs,.kh35Actions,.kh35Slots) button,.kh35Bag button.kh35Close{min-height:44px}
+ .kh35Bag .kh35Slots button{min-width:38px}
+}
+@media(max-width:537px) and (orientation:portrait){
+ .kh29Sheet:has(>.kh29Card.kh35Bag){padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ .kh29Card.kh35Bag{border-radius:11px;max-height:calc(100dvh - 12px)}
+ .kh35Bag .kh35Head{flex-wrap:nowrap;gap:6px;padding:7px}
+ .kh35Bag .kh35Title{font-size:15px;letter-spacing:.05em;gap:4px}
+ .kh35Bag .kh35Title svg{width:18px;height:18px}
+ .kh35Bag .kh35Capacity{font-size:9px;padding:4px}
+ .kh35Bag button.kh35Close{padding:4px 6px;font-size:10px}
+ .kh35Bag .kh35Body{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;overflow-y:auto;touch-action:pan-y}
+ .kh35Bag .kh35Equip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .kh35Bag .kh35Equip :is(h2,h3){grid-column:1/-1;margin:0}
+ .kh35Bag .kh35EquippedTile{display:flex;flex-direction:column;text-align:center;justify-content:center;min-height:53px;margin:0;padding:2px 3px;gap:2px;font-size:9px;line-height:1.08}
+ .kh35Bag .kh35EquippedTile small{font-size:8px}
+ .kh35Bag .kh35Inventory{min-height:160px}
+ .kh35Bag .kh35Grid{grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+ .kh35Bag .kh35Details{display:grid;grid-template-columns:minmax(104px,1fr) minmax(143px,1.25fr);align-items:center}
+ .kh35Bag :is(.kh35Details>h2,.kh35Details>h3,.kh35Actions,.kh35Slots){grid-column:1/-1}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .kh29Card.kh35Bag{max-height:calc(100dvh - 20px)}
+ .kh35Bag .kh35Head{padding-block:4px}
+ .kh35Bag .kh35Body{overflow-y:auto;touch-action:pan-y;grid-auto-rows:minmax(min-content,1fr)}
+ .kh35Bag .kh35Grid{overflow:visible}
+}
+@media(prefers-reduced-motion:no-preference){
+ .kh35Bag button{transition:background-color .12s,border-color .12s}
+}
+
+/* Reference proportions: translucent blue/green, four even inventory columns, capacity below the title. */
+.kh29Card.kh35Bag{
+ --b-panel:#14292ba3;--b-tile:#31423d8c;
+ background:radial-gradient(ellipse at 48% -26%,#587a7070,transparent 54%),linear-gradient(145deg,#203a3bed,#101d23f4)
+}
+.kh35Bag .kh35Head{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 14px;
+ background:linear-gradient(100deg,#2d47489e,#202f32a8 70%);padding-block:10px
+}
+.kh35Bag .kh35Title{grid-row:1;grid-column:1}
+.kh35Bag .kh35Capacity{grid-row:2;grid-column:1;justify-self:start;margin:0;padding:0;border:0;background:none;color:#d4d6be}
+.kh35Bag .kh35Capacity progress{appearance:none;border:0;width:clamp(44px,10vw,121px);height:5px;border-radius:4px;margin-left:6px;overflow:hidden;vertical-align:middle;background:#384545;accent-color:var(--b-gold)}
+.kh35Bag .kh35Capacity progress::-webkit-progress-bar{background:#384545}
+.kh35Bag .kh35Capacity progress::-webkit-progress-value{background:#d4ad66}
+.kh35Bag .kh35Capacity progress::-moz-progress-bar{background:#d4ad66}
+.kh35Bag .kh35Close{grid-row:1/3;grid-column:2;align-self:start}
+@media(min-width:761px){
+ .kh29Card.kh35Bag{width:min(990px,100%);height:min(520px,calc(100dvh - 28px))}
+ .kh35Bag .kh35Body{grid-template-columns:minmax(145px,.96fr) minmax(280px,2.08fr) minmax(177px,.96fr)}
+ .kh35Bag .kh35Grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .kh35Bag .kh35Equip,.kh35Bag .kh35Details{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .kh35Bag .kh35Grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .kh35Bag .kh35Title{font-size:15px}
+ .kh35Bag .kh35Head{padding-block:5px}
+}
+
+/* Actual in-game semantic wrappers: artwork, usage bar, and action/status rows. */
+.kh35Bag .kh35Title h2{margin:0 0 2px;font:inherit;font-weight:850;letter-spacing:.09em}
+.kh35Bag .kh35Title .kh35Capacity{
+ display:flex;align-items:center;gap:4px;font-size:10px;text-transform:none;letter-spacing:.015em
+}
+.kh35Bag .kh35Art{display:grid;place-items:center;flex:none}
+.kh35Bag .kh35EquippedTile>.kh35Art{grid-row:1/3;grid-column:1}
+.kh35Bag .kh35EquippedTile{
+ display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto;gap:1px 6px;align-content:center;line-height:1.1
+}
+.kh35Bag .kh35EquippedTile small{grid-column:2;color:#c9c8b2}
+.kh35Bag .kh35EquippedTile.kh35Empty{min-height:49px;grid-column:auto;justify-items:start;opacity:.72;pointer-events:none}
+.kh35Bag .kh35Secondary{border-top:1px solid var(--b-line);margin-top:7px;padding-top:7px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.kh35Bag .kh35Secondary .kh35EquippedTile{margin:0}
+.kh35Bag .kh35Item>.kh35Art{padding:2px 1px}
+.kh35Bag .kh35Hero{display:grid;place-items:center}
+.kh35Bag .kh35Actions .kh35Gold:not(:disabled){flex:1 1 100%;border-color:#e1b575;background:linear-gradient(145deg,#765732,#473825);color:#fff0c7}
+.kh35Bag .kh35Actions .kh35Slots,.kh35Bag .kh35SlotStatus,.kh35Bag .kh35Actions>small{flex:1 1 100%}
+.kh35Bag .kh35SlotStatus,.kh35Bag .kh35StorageHint{color:#d0c6a6;font-size:10px}
+.kh35Bag .kh35DropAll{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:7px;border-top:1px solid var(--b-line)}
+.kh35Bag .kh35DropAll small{flex:1 1 100%;color:#e8cda9}
+.kh35Bag .kh35DropAll button,.kh35Bag .kh35Stashed button{padding:5px 7px;min-height:36px;font-size:11px}
+.kh35Bag .kh35DropAll button:first-of-type{border-color:#ad72615c;background:#5a312bc4;color:#ffe6d9}
+.kh35Bag .kh35Feedback{grid-column:1/-1;padding:7px;text-align:center;border:1px dashed var(--b-line);border-radius:6px}
+.kh35Bag .kh35Storage{margin-top:auto;padding:7px 0 1px;border-top:1px solid var(--b-line)}
+.kh35Bag .kh35Storage h3{margin-bottom:4px}
+.kh35Bag .kh35Stashed{display:flex;justify-content:space-between;align-items:center;gap:5px}
+@media(pointer:coarse){.kh35Bag :is(.kh35DropAll,.kh35Stashed) button{min-height:44px}}
+@media(max-width:537px) and (orientation:portrait){
+ .kh35Bag .kh35Equip{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .kh35Bag .kh35EquippedTile,.kh35Bag .kh35EquippedTile.kh35Empty{
+  display:flex;align-items:center;justify-content:center;min-height:50px;line-height:1.08;text-align:center
+ }
+ .kh35Bag .kh35Secondary{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1px;padding-top:4px}
+ .kh35Bag .kh35Secondary .kh35EquippedTile{min-height:44px}
+ .kh35Bag .kh35DropAll,.kh35Bag .kh35StorageHint,.kh35Bag .kh35Feedback{grid-column:1/-1}
+}
+@media(max-width:537px) and (orientation:portrait){
+ .kh35Bag .kh35Body{grid-auto-rows:max-content}
+ .kh35Bag :is(.kh35Equip,.kh35Inventory,.kh35Details){min-height:auto}
+}
+/* Do not make touch players scroll past decorative empty cells to reach item actions. */
+@media(max-width:620px) and (orientation:portrait){
+ .kh35Bag .kh35Grid>.kh35Empty{display:none}
+}
