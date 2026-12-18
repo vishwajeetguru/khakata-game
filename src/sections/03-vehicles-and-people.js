@@ -528,7 +528,7 @@ function interactBike(){
  if(!mounted){
  let b=nearby();if(!b){message('Walk closer to a bike or scooty • Look for the blue dots on M');return}
  mounted=b;x=b.x;z=b.z;yaw=b.a;pitch=-.081;velocity=lean=0;b.model.visible=false;tank.material=b.paint;rearTime=-1;motorSound(true)
- $('tips').textContent='W Accelerate　 S Brake / reverse　 A D Steer　 Space Stop　 E Get off　 B Horn　 G Whistle　 M Map'
+ $('tips').textContent='W Accelerate　 S Brake / reverse　 A D Steer　 Space Stop　 E Get off　 B Horn'+(b.cycle?'':'　 Shift Boost')+'　 G Whistle　 Shift+M Map'
  }else{
  let b=mounted;
  if(Math.abs(velocity)>1.2){message('Stop before getting off');return;}
@@ -553,7 +553,7 @@ function hint(){
 function drive(dt){
  let f=k=>Number(!!keys[k]),steer=(f('KeyA')||f('ArrowLeft'))-(f('KeyD')||f('ArrowRight')),throttle=f('KeyW')-f('KeyS')
  if(keys.Space||!throttle)velocity=Math.sign(velocity)*Math.max(0,Math.abs(velocity)-dt*(keys.Space?16:3.7))
- else velocity=clamp(velocity+dt*throttle*(velocity*throttle<0?11:mounted.scoot?4.8:5.7),-3,mounted.scoot?13:18)
+ else {const boost=kh36Boost(throttle,!mounted.cycle);velocity=clamp(velocity+dt*throttle*(velocity*throttle<0?11:(mounted.scoot?4.8:5.7)*(1+.36*boost)),-3,(mounted.scoot?13:18)*(1+.24*boost));}
  const fits=(u,v,a)=>[-.67,0,.67].every(i=>{
  let U=u+i*Math.sin(a),V=v+i*Math.cos(a)
  return clearAt(U,V,.33,mounted)&&(Math.abs(velocity)>=1.25||(!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.57)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.64)))})

@@ -78,7 +78,7 @@ function kh26Interaction(){
 }
 hint=function(){
  if(!kh26FreeFeet()||performance.now()<tipUntil){kh26Focus=null;return kh26OldHint();}
- if(window.kh34AmmoNear?.()&&!kh29Overlay&&kh26LifeMenu.hidden){kh26Focus=null;rideHint.hidden=true;return;}
+ if(window.kh36PickupAction?.()&&!kh29Overlay&&kh26LifeMenu.hidden){kh26Focus=null;rideHint.hidden=true;return;}
  const p=kh26Focus=kh26Interaction();
  if(!p||window.kh27VehicleHint?.())return kh26OldHint();
  const label='F · '+p.label.replace(/\s*[·•]\s*[FIUTE]$/,'');
@@ -87,7 +87,7 @@ hint=function(){
  if(rideHint.textContent!==label)rideHint.textContent=label;
 };
 window.addEventListener('keydown',e=>{
- if(e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+ if(e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]')||window.kh29LoadoutOpen?.())return;
  if(!kh26LifeMenu.hidden){
   e.preventDefault();e.stopImmediatePropagation();
   if(e.code==='Digit1'||e.code==='Digit2'){kh28SelectPage(e.code==='Digit1'?0:1);return;}

@@ -25,7 +25,7 @@ function kh28Allowed(){return !!window.ready&&!window.freeze&&!inside&&!settings
 function kh28ActiveAim(){return kh28AimLock||kh28AimPointer!==null;}
 function kh28SeedCaches(){
  if(kh28Init||!window.ready)return;kh28Init=true;
- const locations=[[0,115],[45,13],[-44,-58],[139,-24],[0,-6.1],hillRoad[Math.floor(hillRoad.length*.77)],[80,-16]];
+ const locations=[null,null,[-44,-58],[139,-24],[0,-6.1],hillRoad[Math.floor(hillRoad.length*.77)],[80,-16]];
  locations.forEach((point,i)=>{
   if(!point||!Number.isFinite(point[0]+point[1]))return;
   let [a,b]=v9Safe(point[0],point[1],.31);if(!clearAt(a,b,.25,null)){const candidate=[[-101,-50],[83,-14],[16.7,-13.65],[1,120]].find(([u,v])=>clearAt(u,v,.31,null)&&kh28Caches.every(q=>Math.hypot(q.mesh.position.x-u,q.mesh.position.z-v)>5));if(!candidate)return;[a,b]=candidate;}
@@ -132,7 +132,7 @@ function kh28CombatFrame(dt){
  const k=off?'off':kh28Selected===null?'empty':'ready';if(document.body.dataset.kh28Combat!==k)document.body.dataset.kh28Combat=k;
  kh28HeldFrame(aim,off,dt);window.kh29Reactions?.(aim&&kh28Selected!==null);window.kh32AimVoice?.(aim);kh28Reticle.hidden=!aim;kh28Reticle.classList.toggle('khit',life<kh28HitUntil);
  const selected=kh28Gear[kh28Selected],ammo=kh28Bag.get(kh28Selected);
- const s=off?'':[selected?selected.n+' · '+(Number.isFinite(ammo)?ammo:'∞')+' · 7 Switch':'',kh28Near?'Hidden cache · X to collect':''].filter(Boolean).join('    |    ');
+ const s=off?'':[selected?selected.n+' · '+(Number.isFinite(ammo)?ammo:'∞')+' · 7 Switch':''].filter(Boolean).join('    |    ');
  if(s!==kh28HudState){kh28HudState=s;kh28Hud.textContent=s;kh28Hud.hidden=!s;}
 }
 window.kh28CombatFrame=kh28CombatFrame;

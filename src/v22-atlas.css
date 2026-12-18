@@ -24,3 +24,8 @@
 #atlasWrap.v13MapWrap .v13MapTools button:disabled{opacity:.45;cursor:default;color:#acbdc2;background:#122d37ed}
 #atlasWrap.v13MapWrap .v25AtlasDrain b{color:#57cfdf}
 .v25DrainDetails{display:block;margin-top:5px;color:#e6efec;line-height:1.4}
+
+/* V36: both equipment suppliers use this legend glyph and the matching atlas badge. */
+#atlasWrap .v36AtlasGear{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#f6e8b1}
+#atlasWrap .v36AtlasGear svg{width:15px;height:15px;flex:none;background:#292936;border:1px solid #edca79;border-radius:4px;padding:1px;fill:#fff0bc}
+@media(max-width:420px){#atlasWrap .v36AtlasGear svg{width:13px;height:13px}}

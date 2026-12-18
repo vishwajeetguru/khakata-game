@@ -1,12 +1,18 @@
-# Khakata GTA • V35 Backpack
+# Khakata GTA • V36 Tapri & Transit
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
 **V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, private recordings and the jukebox music, as in the previous public editions.
 
-- **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
+- **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V36 update
+- Starter pistol and rifle are collected once at the two existing Paan Tapri shops, not from boxes beside the gate. Ammo refills remain available at both. Shop pins show an equipment icon, and a first-time visitor without a bag gets a School hint.
+- **F** rings the school bell; **X** collects the backpack and other pickups. **E** drives or exits and **U** boards a passenger seat where supported. Shift adds forward speed to player-driven motor vehicles.
+- Autos have a speed-responsive synthesized engine loop and subtle tailpipe wisps.
+- [V36 step-by-step playtest](V36-PLAYTEST.md).
 
 ## V35 update
 - Three-panel backpack with equipped gear, filterable item cards, and item details. Desktop and touch share the same saved inventory.

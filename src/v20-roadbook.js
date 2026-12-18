@@ -2,7 +2,7 @@
  const $=id=>document.getElementById(id);
  const tip=[
   ['ON FOOT','WASD to move · Drag to look · Shift to run.'],
-  ['TAKE A RIDE','E to ride or exit. Use I near a drivable vehicle.'],
+  ['TAKE A RIDE','E to drive or exit · U to ride as a passenger.'],
   ['FIND YOUR WAY','Press Shift+M to open the map and pin a destination.'],
   ['STOP AT THE TEMPLE','When the prayer prompt appears, press P to start or stop.'],
   ['MAKE IT YOURS','Press Esc for camera, lighting, weather and sound.'],
@@ -59,7 +59,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V35 / BACKPACK');
+  const stamp=el('div','kh20MenuStamp','V36 / TAPRI & TRANSIT');
   const profile=el('div','kh26PauseProfile');profile.append(el('span','','PLAYER'));
   const pname=el('strong','',window.kh26GetPlayerName?.()||'VISHWAJWET');pname.dataset.kh26PlayerName='';profile.append(pname);
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));

@@ -54,7 +54,7 @@ const kh27Choices=[
  ...[[fieldTractor,fieldModel],[mountainTractor,transportModel]].map(([f,m])=>({f,name:'Tractor',options:[['Driver',()=>driveLife(f,'Tractor Driver',null,m.solids,2.45,5)]]}))
 ];
 function kh27NearbySeat(){
- if(inside||flight||mapOpen||settings.open||mounted||controlled||prayerActive||v18PhotoOn||v12Mode)return null;
+ if(inside||flight||mapOpen||settings.open||mounted||controlled||prayerActive||v18PhotoOn||v12Mode||window.kh29LoadoutOpen?.())return null;
  let best=null,max=2.40;
  for(const p of kh27Choices){const f=p.f;if(p.visible&&!p.visible())continue;
   const b=kh27Bodies.get(f);
@@ -67,10 +67,10 @@ let kh27Seat=null;const kh27Picker=document.createElement('section');
 kh27Picker.id='kh27SeatPicker';kh27Picker.hidden=true;kh27Picker.setAttribute('role','dialog');kh27Picker.setAttribute('aria-label','Choose a vehicle seat');
 document.body.append(kh27Picker);
 function kh27PickerClose(){kh27Seat=null;kh27Picker.hidden=true;kh27Picker.replaceChildren();}
-function kh27ChooseSeat(i){
- const p=kh27Seat;if(!p)return;
+function kh27ChooseSeat(i,p=kh27Seat){
+ if(!p)return;
  if(Math.abs(p.f.speed||0)>.25){message('Wait for the vehicle to stop');return;}
- const task=p.options[i];if(!task)return;kh27PickerClose();task[1]();
+ const task=p.options[i];if(!task)return;if(kh27Seat)kh27PickerClose();task[1]();
 }
 function kh27PickerOpen(p){
  kh27Seat=p;keys={};kh27Picker.hidden=false;const title=document.createElement('div');title.textContent=p.name+' · Choose a seat';kh27Picker.append(title);
@@ -79,12 +79,34 @@ function kh27PickerOpen(p){
 }
 const kh27PreviousBlock=window.v11BlockCheck;
 window.v11BlockCheck=f=>f===kh27Seat?.f||!!kh27PreviousBlock?.(f);
-window.kh27VehicleHint=()=>controlled?.vehicle||mounted?'F · Get out':kh27Seat?null:kh27NearbySeat()?'F · Choose vehicle seat':null;
+function kh36Boost(throttle,motor=true){return motor&&throttle>0&&(keys.ShiftLeft||keys.ShiftRight)?1:0;}
+function kh36BikeFirst(p,b){
+ if(!b)return false;if(!p)return true;
+ const f=p.f,body=kh27Bodies.get(f),seatDistance=body?kh27Distance(body,x,z):Math.hypot(x-f.u,z-f.v)-1.4;
+ return Math.hypot(x-b.x,z-b.z)<Math.max(.95,seatDistance+.35);
+}
+window.kh27VehicleHint=()=>{
+ if(controlled?.vehicle||mounted)return 'E · Get out';if(kh27Seat)return null;
+ const p=kh27NearbySeat();if(!p)return null;
+ const b=nearby();if(kh36BikeFirst(p,b))return 'E · Ride '+b.name+(p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
+ return p.name+'  |  E · Drive'+(p.options.some(o=>o[0]==='Passenger')?'  |  U · Passenger':'');
+};
+window.kh36DriverBoost=()=>!!((mounted&&!mounted.cycle)||controlled?.vehicle&&!controlled.vehicle.passenger);
 window.kh27VehicleKey=code=>{
+ if(window.kh29LoadoutOpen?.())return false;
  if(kh27Seat){
   if(code==='Digit1'||code==='Digit2'){kh27ChooseSeat(Number(code.at(-1))-1);return true;}
   if(['KeyF','Escape','KeyE'].includes(code)){kh27PickerClose();return true;}
   if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(code)){keys={};return true;}
+ }
+ if(code==='KeyE'||code==='KeyU'){
+  if(controlled?.vehicle||mounted){if(code==='KeyE'){if(mounted)interactBike();else land();}return true;}
+  if(inside||flight||mapOpen||settings.open||controlled||prayerActive||v18PhotoOn||v12Mode)return false;
+  const p=kh27NearbySeat(),b=code==='KeyE'?nearby():null;
+  if(kh36BikeFirst(p,b)){interactBike();return true;}
+  if(p){const role=code==='KeyE'?'Driver':'Passenger',i=p.options.findIndex(o=>o[0]===role);if(i>=0)kh27ChooseSeat(i,p);else message('This vehicle has no passenger seat');return true;}
+  // U is passenger only: do not fall through to legacy distant driver bindings.
+  if(code==='KeyU')return true;
  }
  if(code==='KeyF'){
   if(controlled?.vehicle){land();return true;}
@@ -99,7 +121,7 @@ let kh27Engine=null;
 const kh27EngineTones={auto:[48,'triangle',2.05,460],bus:[32,'sawtooth',1.53,230],truck:[34,'sawtooth',1.48,270],tractor:[29,'square',1.93,205],car:[56,'triangle',2.1,580]};
 function kh27VehicleSound(){
  const v=controlled?.vehicle,f=v?.f,b=f&&kh27Bodies.get(f),kind=f===busLife?'bus':b?.kind;
- const profile=f?(kh27EngineTones[kind]||kh27EngineTones.car):null,active=profile&&villageSounds.audible&&!inside&&!flight&&!mapOpen&&!settings.open;
+ const profile=f&&kind!=='auto'&&v?.model?.userData?.vehicleAsset!=='auto-rickshaw'?(kh27EngineTones[kind]||kh27EngineTones.car):null,active=profile&&villageSounds.audible&&!inside&&!flight&&!mapOpen&&!settings.open;
  if(kh27Engine&&(!active||f!==kh27Engine.f)){
   const n=kh27Engine;kh27Engine=null;const t=n.ctx.currentTime;n.g.gain.setTargetAtTime(.0001,t,.06);n.os.forEach(o=>o.stop(t+.26));
  }

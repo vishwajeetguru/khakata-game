@@ -193,8 +193,8 @@ kh28Use=()=>{const ok=kh29BaseUse();if(ok)kh29Save();return ok;};
 const kh29OldStatus=window.kh28CombatStatus;
 window.kh28CombatStatus=()=>({...kh29OldStatus(),near:!!(kh29SchoolNear()||kh29ClosestDrop()||kh28Find()),pack:kh29HasBag});
 const kh29Main=document.createElement('div');kh29Main.id='kh29Kit';
-const kh29Active=kh29El('div','kh29Active'),kh29Belt=kh29El('div','kh29Belt'),kh29Tools=kh29El('div','kh29Tools'),kh29Pickup=kh29Button('',()=>kh28Collect(),'kh29Pick');kh29Pickup.hidden=true;
-kh29Main.append(kh29Pickup,kh29Active,kh29Belt,kh29Tools);
+const kh29Active=kh29El('div','kh29Active'),kh29Belt=kh29El('div','kh29Belt'),kh29Tools=kh29El('div','kh29Tools');
+kh29Main.append(kh29Active,kh29Belt,kh29Tools);
 const kh29PackButton=kh29Button('',()=>kh29Open('bag')),kh29WheelButton=kh29Button('',()=>kh29Open('wheel'));
 for(const [b,name,svg] of [[kh29PackButton,'Backpack',kh29BagArt],[kh29WheelButton,'Equipment wheel',kh29WheelArt]]){b.innerHTML=kh29SVG(svg);b.setAttribute('aria-label',name);b.title=name;b.setAttribute('aria-haspopup','dialog');kh29Tools.append(b);}
 const kh29HUDButtons=[];
@@ -359,12 +359,9 @@ let kh29HUDState='';
 function kh29Frame(){
  if(!window.ready)return;
  if(kh29Overlay&&!kh29ModalAllowed(kh29Overlay))kh29Close();
- const nearBag=kh29SchoolNear(),drop=kh29ClosestDrop(),cache=kh28Find(),walk=kh28Allowed(),visible=(!kh29Overlay&&(walk||kh29ModalAllowed('bag'))&&!document.body.classList.contains('clean'));
+ const walk=kh28Allowed(),visible=(!kh29Overlay&&(walk||kh29ModalAllowed('bag'))&&!document.body.classList.contains('clean'));
  kh29Main.hidden=!visible||(!walk&&!kh29HasBag);
  kh29Active.hidden=!walk;kh29Belt.hidden=!walk;kh29Tools.hidden=!kh29HasBag;kh29WheelButton.hidden=!walk;
- const supply=window.kh28CombatStatus?.();
- const prompt=supply?.refill?'':supply?.starter?'Starter equipment · Pick up [X]':nearBag?'Backpack · Pick up [X]':drop?kh28Gear[drop.id].n+' · Pick up [X]':cache?(kh29HasBag?'Equipment cache · Pick up [X]':'Backpack required · School'):'';
- if(kh29Pickup.textContent!==prompt)kh29Pickup.textContent=prompt;kh29Pickup.hidden=!prompt;
  const state=JSON.stringify([kh28Selected,kh28Bag.get(kh28Selected),kh29Slots,kh29Slots.map(n=>kh29Count(kh28Bag.get(n)))]);
  if(state!==kh29HUDState){
   kh29HUDState=state;const chosen=kh28Gear[kh28Selected];kh29Active.textContent=chosen?chosen.n+' · '+kh29Count(kh28Bag.get(kh28Selected)):'Hands';
@@ -395,7 +392,7 @@ function kh29BareHands(){
  kh29BareHand.position.copy(camera.position).add(kh29BareV);kh29BareHand.quaternion.copy(camera.quaternion);kh29BareHand.rotateZ(-.19);kh29BareHand.rotateX(.6);
 }
 const kh29CombatFrame=window.kh28CombatFrame;
-window.kh28CombatFrame=(...a)=>{kh29CombatFrame(...a);if(kh29HasBag)kh28Hud.hidden=true;kh29Frame();kh29BareHands();};
+window.kh28CombatFrame=(...a)=>{kh29CombatFrame(...a);kh28Hud.hidden=true;kh29Frame();kh29BareHands();};
 canvas.addEventListener('wheel',e=>{
  if(!kh29HasBag||!kh28Allowed()||e.ctrlKey||!kh28Bag.size||!e.deltaY)return;
  e.preventDefault();e.stopImmediatePropagation();const now=performance.now();if(now-kh29WheelAt>125){kh29WheelAt=now;kh29ArmCycle(e.deltaY>0?1:-1);}
