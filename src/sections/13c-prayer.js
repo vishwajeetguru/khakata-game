@@ -51,7 +51,7 @@ updates.push(prayerTick);
 const prayerCameraBase=playerCamera;
 playerCamera=(dt)=>{prayerCameraBase(dt);if(prayerActive&&prayerPlayer){avatar.r.visible=false;prayerPlayer.root.visible=true;prayerPlayer.root.position.set(x,ridgeHeight(x,z)+.012,z);prayerPlayer.root.rotation.y=yaw+PI;}};
 prayerButton.onclick=prayerToggle;
-window.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat){e.preventDefault();prayerToggle();}});
+window.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!settings.open&&!mapOpen){e.preventDefault();prayerToggle();}});
 try{
  const prayerLoader=new V9GLTFLoader();
  if(typeof MeshoptDecoder!=='undefined'&&prayerLoader.setMeshoptDecoder)prayerLoader.setMeshoptDecoder(MeshoptDecoder);

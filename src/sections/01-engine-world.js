@@ -78,7 +78,15 @@ const villageSounds=(()=>{
 const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.045,620)
 let seed=6717;const rng=()=> (seed=seed*16807%2147483647)/2147483647
 const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false})
-if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('Please enable WebGL 2 and hardware acceleration, or use a recent desktop browser.')
+const kh24HDR=!!gl?.getExtension('EXT_color_buffer_float');
+window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,profile:kh24HDR?'Auto':'Low (SDR)'};
+if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Use Chrome or Edge with hardware acceleration enabled.');}
+if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR · Low graphics';
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();window.freeze=true;
+ window.kh24ShowError?.('Graphics connection lost. Restart Khakata; if it repeats, try Low or update the graphics driver.');
+});
+canvas.addEventListener('webglcontextrestored',()=>window.kh24ShowError?.('Graphics recovered. Choose Reload to start a clean session.'));
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
 const tex=async url=>{let t=await new T.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 const solids=new Map,geos=new Map,lights=[],unit=new T.BoxGeometry()
@@ -93,9 +101,29 @@ function cyl(p,m,x,y,z,rt,rb,h,n=8,...rot){let k=[rt,rb,h,n].join('/');if(!geos.
 function lit(p,x,y,z,c,power,range){lights.push({p,v:new T.Vector3(x,y,z),c:new T.Color(c),power,range})}
 const center=z=>0
 function lot(s,z){let a=group(scene,center(z),0,z);a.rotation.y=(s===1?0:Math.PI)+Math.atan((center(z+5)-center(z-5))*.1);return a}
-let v11LoadIndex=0;const v11LoadingStages=[[8,'Loading village terrain','Preparing terrain and embedded models'],[31,'Building village lighting','Calculating bounce light and shadows'],[43,'Initializing renderer','Preparing camera, sky and reflections'],[55,'Loading vehicles','Decoding detailed vehicle meshes and textures'],[67,'Loading village NPCs','Preparing character models and market stalls'],[78,'Loading farms and tractors','Setting up farm routes and interiors'],[88,'Loading animals and night lights','Preparing rigged animals and street lighting'],[95,'Loading horse and dialogue','Decoding the supplied horse and local audio assets'],[98,'Finalizing world','Preparing salon, music controls and first gameplay frame']];
-function v11Loading(p,label,hint){let l=$('loader');if(!l)return;$('step').textContent=label;$('v11Percent').textContent=p+'%';$('v11Fill').style.width=p+'%';l.querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;window.v11LoadingState={progress:p,label};(window.v11LoadingLog??=[]).push({progress:p,label});}
-function stage(str){let a=v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)];v11Loading(...a);return new Promise(r=>setTimeout(r,30));}
+let v11LoadIndex=0;const v11LoadingStages=[
+ [8,'Reading the village terrain','Preparing the roads, fields and village gate.'],
+ [24,'Preparing the morning light','The detailed light bake continues separately after the world opens.'],
+ [38,'Opening the road ahead','Joining the village streets and the Akola highway.'],
+ [49,'Bringing vehicles onto the road','Loading your original vehicle models and interiors.'],
+ [58,'Waking up Khakata','Adding the village characters and their routines.'],
+ [65,'Setting up farms and tractors','Loading fields, tractors and animals.'],
+ [73,'Lighting the streets','Preparing traffic and roadside lights.'],
+ [81,'Getting the player ready','Loading the character and local sound effects.'],
+ [88,'Connecting to Akola','Preparing city streets, buildings and traffic.'],
+ [95,'Getting the map ready','Placing destinations and interaction prompts.']];
+function v11Loading(p,label,hint){if(!$('loader'))return;
+ $('step').textContent=label;$('v11Percent').textContent=p+'%';$('v11Fill').style.width=p+'%';
+ $('loader').querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;
+ window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
+ window.kh20LoadStage?.(p);
+}
+async function kh20Phase(p,label,hint){v11Loading(p,label,hint);await new Promise(resolve=>setTimeout(resolve,18));}
+function stage(str){return kh20Phase(...v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)]);}
+function kh24Warn(area,msg){const a=(window.kh24Warnings??=[]);if(a.some(x=>x.area===area))return;
+ a.push({area,message:msg});console.warn('[Khakata V20]',area,msg);
+ const el=$('kh24Status');if(el){el.hidden=false;el.textContent=msg;}
+}
 await stage('AFTER RAIN　 /　 Building Khakata')
 // Realistic cattle model: "Brahman Cow" by Mint, CC0 1.0 Universal.
 // https://mint.gg/free-3d-models/brahman-cow

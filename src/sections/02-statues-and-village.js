@@ -1709,50 +1709,32 @@ scene.traverse(a=>{
  let j=(x+64*y+stride*z)*4;grid[j]=color.r*255;grid[j+1]=color.g*255;grid[j+2]=color.b*255;grid[j+3]=255
  }}
 })
-const field=new Float32Array(416*8*8*16)
-for(let slice=0;slice<16;slice++)for(let i=0;i<416;i++){
- const X=(slice-7.5)*8;
- const sorted=lights.slice().sort((a,b)=>Math.hypot(a.v.x-X,a.v.z+88-i/4)-Math.hypot(b.v.x-X,b.v.z+88-i/4))
- sorted.slice(0,8).forEach(({v,c,power,range},j)=>field.set([v.x,v.y,v.z,range,c.r*power,c.g*power,c.b*power,0],64*(i*16+slice)+8*j))
-}
-let sources=new T.DataTexture(field,256,416,T.RGBAFormat,T.FloatType);sources.needsUpdate=true
-{
- const dirs=[1,-1,64,-64,stride,-stride],size=grid.length/4
- let a=new Float32Array(size*4),b=new Float32Array(size*4)
- for(let z=1;z<415;z++)for(let y=39;y>=0;y--)for(let x=1;x<63;x++){
- let i=x+64*y+stride*z,j=4*i,solid=grid[j+3]
- if(!solid){
- let clear=0
- for(let r of [0,1,-1,64,65,63,stride,-stride,64+stride,64-stride]){
- let u=i,sky=1
- for(let n=1;n<20;n++){
- u+=r<=1&&r>=-1?64+r:r===stride||r===-stride?r+64:r
- if(y+n>=40||u<0||u>=size||u%64===0||u%64===63)break
- if(grid[u*4+3]){sky=n*.022;break}}
- clear+=sky}
- a[j+3]=clear*.1;continue}
- if(dirs.every(d=>grid[(i+d)*4+3]))continue
- // Incident flux on occupied cells becomes a diffuse emitter.
- let R=.036,G=.047,B=.078
- for(let k=z*1024+(x<32?448:512);k<z*1024+(x<32?512:576);k+=8){
- let d2=(x*.25-7.875-field[k])**2+(y*.25+.125-field[k+1])**2+(z*.25-87.875-field[k+2])**2
- let f=.11*Math.max(0,1-d2/field[k+3]**2)**2/(.6+d2)
- R+=field[k+4]*f;G+=field[k+5]*f;B+=field[k+6]*f}
- a[j]=R*grid[j]/255;a[j+1]=G*grid[j+1]/255;a[j+2]=B*grid[j+2]/255
- }
- b.set(a)
- for(let n=0;n<9;n++){
- for(let i=stride;i<size-stride;i++){
- let j=4*i;if(grid[j+3])continue
- for(let k=j;k<j+4;k++){
- let sum=a[k-4]+a[k+4]+a[k-256]+a[k+256]+a[k-10240]+a[k+10240]
- b[k]=k===j+3?a[k]*.82+sum*.03:sum*.157}}
- ;[a,b]=[b,a]}
- for(let j=0;j<grid.length;j+=4){for(let k=j;k<j+3;k++)grid[k]=Math.min(255,Math.sqrt(a[k])*510);grid[j+3]=a[j+3]*255}
+const field=new Float32Array(416*8*8*16);
+let sources=new T.DataTexture(field,256,416,T.RGBAFormat,T.FloatType);sources.needsUpdate=true;
+window.kh24LightState='preview';
+function kh24StartLights(){
+ if(window.kh24LightState!=='preview'||typeof Worker==='undefined')return;
+ window.kh24LightState='baking';
+ let lightWorker;
+ const fallback=err=>{window.kh24LightState='fallback';lightWorker?.terminate();kh24Warn('lighting','Playing with preview lighting; detailed lighting is unavailable.');};
+ try{
+  lightWorker=new Worker('src/v20-light-worker.js?v=V20-Roadbook');
+  let watchdog=setTimeout(()=>fallback('timeout'),180000);
+  lightWorker.onerror=()=>{clearTimeout(watchdog);fallback('worker failed');};
+  lightWorker.onmessage=e=>{
+   clearTimeout(watchdog);
+   if(e.data.error||!e.data.volume||!e.data.lights){fallback(e.data.error);return;}
+   const volume=new Uint8Array(e.data.volume),f=new Float32Array(e.data.lights);
+   if(volume.length!==grid.length||f.length!==field.length){fallback('invalid bake');return;}
+   grid.set(volume);field.set(f);gi.needsUpdate=true;sources.needsUpdate=true;
+   window.kh24LightState='detailed';dirty=true;lightWorker.terminate();
+  };
+  lightWorker.postMessage({voxels:kh24Voxels.buffer,lights:kh24Lights},[kh24Voxels.buffer]);
+ }catch(e){fallback(e);}
 }
 await stage('AFTER RAIN　 /　 Focusing the camera')
-const hdr=!!gl.getExtension('EXT_color_buffer_float')
-function target(w=1,h=1,mips=false){return new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter})}
+const hdr=kh24HDR
+function target(w=1,h=1,mips=false){return new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter})}
 let reflection=target(1,1,true),frame=target(1,1,true),wet=[]
 const atmosphere={rainRoad:{value:0},period:{value:0},volume:{value:gi},lightsTex:{value:sources},stoneTex:{value:stone},ageTex:{value:weather},mirror:{value:null},screenSize:{value:new T.Vector2()},t:{value:0}}
 const v9LightGrid=new Uint8Array(512*512*4),v9GridX=480/512,v9GridZ=340/512;
@@ -1924,7 +1906,7 @@ for(let j=0;j<64;j++)for(let i=0;i<128;i++){
 const dome=skySH.getIrradianceAt(new T.Vector3(0,1,0),new T.Vector3()).multiplyScalar(1/Math.PI)
 atmosphere.skyFill={value:dome}
 const pano=skyTexture.clone();pano.mapping=T.UVMapping;pano.needsUpdate=true;atmosphere.pano={value:pano}
-const street=new T.Scene();street.background=skyTexture
+const street=new T.Scene();street.background=hdr?skyTexture:new T.Color(0x91a9b5)
 const pumpParts=group(street,pumpX,.03,pumpZ);pumpParts.rotation.y=.538
 const lever=group(pumpParts,0,1.53,0),metal=new T.MeshStandardMaterial({color:0x939da1,roughness:.49,metalness:.45})
 rod3(lever,metal,0,0,0,-.32,.146,0,.043)
@@ -2026,20 +2008,24 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let mode=1,scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
+let mode=hdr?1:2,scale=hdr?1:.83,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- let w=Math.floor(innerWidth*ratio),h=Math.floor(innerHeight*ratio)
+ let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio))
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
- camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);reflection.setSize(Math.floor(w*.64),Math.floor(h*.64));atmosphere.screenSize.value.set(w,h)
+ camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);reflection.setSize(Math.max(2,Math.floor(w*.64)),Math.max(2,Math.floor(h*.64)));atmosphere.screenSize.value.set(w,h)
 }
 window.onresize=()=>{resize();if(mapOpen)paintMap()};resize()
-$('quality').textContent='Quality · High';$('quality').onclick=()=>{mode=(mode+1)%3;scale=1;$('quality').textContent='Quality · '+['Auto','High','Low'][mode];resize()}
+function kh20Quality(selection){
+ mode=hdr&&[0,1,2].includes(selection)?selection:hdr?1:2;
+ scale=hdr?1:.83;window.kh24Graphics.profile=hdr?['Auto','High','Low'][mode]:'Low (SDR)';$('quality').textContent=hdr?'Quality · '+['Auto','High','Low'][mode]:'Quality · Low (SDR)';resize();
+}
+kh20Quality(mode);$('quality').onclick=()=>{if(!hdr){message('SDR Low active · HDR not available');return;}kh20Quality((mode+1)%3);};
 // Dynamic motorcycles are separate from the village's static geometry batches.
 const rides=[],cockpit=new T.Scene(),dashCam=new T.PerspectiveCamera(60,1,.01,4),bars=group(cockpit),rearCam=new T.PerspectiveCamera(68,2,.13,115),rearRT=target(384,192)
 function lightRig(sc){
- sc.environment=skyTexture
+ sc.environment=hdr?skyTexture:null
  sc.add(new T.HemisphereLight(0xffeee4,0xb5bcd4,.89))
  let sun=new T.DirectionalLight(0xffdbbd,1.52);sun.position.set(-4,5,1);sc.add(sun)}
 lightRig(street);lightRig(cockpit)
