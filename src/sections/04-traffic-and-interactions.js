@@ -761,6 +761,7 @@ tick(dt=>{
  if(hour!==0)wasMorning=false
  for(let a of pack){
  if(a.v9Managed)continue;
+ if(a.kh28Defeated)continue;
  let {root,head,hook,tail,legs,parts,scale,id,name}=a,p=root.position,dist=X(x-p.x,z-p.z),t=life+id*.61
  if(a.realistic)a.realistic.model.visible=flight?kh21NearAerial(p.x,p.y,p.z,75):dist<100||a===chosen;
  if(a!==chosen&&!flight&&dist>62)continue

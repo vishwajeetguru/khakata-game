@@ -49,7 +49,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V27 / PLAYER FIXES');
+  const stamp=el('div','kh20MenuStamp','V28 / ACTION WHEEL');
   const profile=el('div','kh26PauseProfile');profile.append(el('span','','PLAYER'));
   const pname=el('strong','',window.kh26GetPlayerName?.()||'VISHWAJWET');pname.dataset.kh26PlayerName='';profile.append(pname);
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));
@@ -81,7 +81,7 @@
    });
    segments.push(()=>{for(const [b,opt] of buttons){if(b.textContent!==opt.textContent)b.textContent=opt.textContent;b.disabled=select.disabled||opt.disabled;b.setAttribute('aria-pressed',String(select.value===opt.value));}});
   }
-  buttonsFor('v7Quality','Preset quality');buttonsFor('khCamera','Camera view');
+  buttonsFor('v7Quality','Preset quality');buttonsFor('khCamera','Camera view');buttonsFor('v7Shoulder','Shoulder view');
   buttonsFor('v7Look','Look sensitivity');buttonsFor('v13Preset','Outfit');buttonsFor('v13Style','Shirt style');buttonsFor('v13Accessory','Accessory');
   function groupFor(input,title,extra=''){
    const label=input.closest('label'),row=el('div','kh21OptionRow '+extra),group=el('div','kh21Options');

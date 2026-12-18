@@ -86,7 +86,7 @@ function v8GarbageTick(dt){
 }
 // Non-graphic pedestrian yield, knockdown and recovery for manual driving.
 let v8Hits=0,v8Avoided=0,v8Falls=new Map();
-function v8Victims(){return [...folk.filter(p=>!p.mintReplacement&&p!==anjali&&!p.v8Child&&!p.khRainHidden&&(!p.cartVendor||p.v8Service)),...mintPeople.filter(p=>!p.khRainHidden&&!p.id?.includes('meditating')&&p.root.visible)]}
+function v8Victims(){return [...folk.filter(p=>!p.kh28Defeated&&!p.mintReplacement&&p!==anjali&&!p.v8Child&&!p.khRainHidden&&(!p.cartVendor||p.v8Service)),...mintPeople.filter(p=>!p.kh28Defeated&&!p.khRainHidden&&!p.id?.includes('meditating')&&p.root.visible)]}
 function v8Driving(){if(flight||inside)return null;if(mounted)return {speed:Math.abs(velocity),heading:yaw+PI+(velocity<0?PI:0),half:.36,front:.77,solids:[]};let v=controlled?.vehicle;if(v&&!v.passenger&&v.f){let large=controlled.name.includes('ST'),tractor=controlled.name.includes('Tractor');return {speed:Math.abs(v.f.speed||0),heading:v.f.heading,half:large?1.06:tractor?.83:.65,front:large?3.15:tractor?1.48:1.05,solids:v.f.solids||[]}}return null}
 function v8Clear(u,v,r,solid=[]){let saved=solid.map(b=>b[0]);try{solid.forEach(b=>b[0]=999999);return clearAt(u,v,r,mounted)}finally{solid.forEach((b,i)=>b[0]=saved[i])}}
 function v8Yield(dt){

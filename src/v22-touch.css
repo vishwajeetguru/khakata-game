@@ -29,3 +29,10 @@ html body.kh22Mobile #khSound.kh21Icon{left:max(58px,calc(env(safe-area-inset-le
 html body.mapOn #khSound,html body.clean #khSound{display:none}
 
 #khTouch .kh22Action[data-action=drive]{transform:scale(1.07)}
+/* V28: compact contextual player tools above the left stick. */
+#khTouch .kh28TouchExtras{position:absolute;left:max(var(--kh22Edge),env(safe-area-inset-left));bottom:calc(var(--kh22Bottom) + var(--kh22Move) + 10px);display:grid;grid-template-columns:repeat(3,44px);gap:5px;pointer-events:none}
+#khTouch .kh28TouchAction{width:44px;height:44px}
+#khTouch .kh28TouchAction span{font-size:7px}
+#khTouch .kh28TouchExtras[hidden],#khTouch .kh28TouchAction[hidden],body.kh28WheelUp #khTouch{display:none!important}
+#khTouch .kh28TouchAction[aria-pressed=true]{background:#3c625e;outline:2px solid #f0d297}
+@media(max-height:375px) and (orientation:landscape){#khTouch .kh28TouchExtras{grid-template-columns:repeat(4,42px);gap:3px}#khTouch .kh28TouchAction{width:42px;height:42px}}

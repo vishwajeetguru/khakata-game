@@ -1,0 +1,22 @@
+#kh28Wheel[hidden]{display:none!important}
+#kh28Wheel{position:fixed;inset:0;z-index:87;display:grid;place-items:center;background:#080e15a8;touch-action:none;overscroll-behavior:contain}
+.kh28WheelArt{position:relative;width:min(79vw,77dvh,488px);aspect-ratio:1;color:#ffe4a6;filter:drop-shadow(0 12px 32px #070301a8)}
+.kh28WheelArt svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+.kh28WheelArt path{fill:#162421f3;stroke:#c2a46cd5;stroke-width:1.5;cursor:pointer}
+.kh28WheelArt path.hot{fill:#655737;stroke:#ffda8e;stroke-width:2.5}
+.kh28WheelSlot{position:absolute;transform:translate(-50%,-50%);width:23%;min-height:12%;border:0;padding:0;background:none;box-shadow:none;color:inherit;font:700 clamp(10px,2.9vmin,15px) system-ui;line-height:1.1;text-shadow:0 1px 2px #000}
+.kh28WheelSlot span{display:block;font:700 clamp(15px,4.3vmin,24px) system-ui;margin-bottom:2px}
+.kh28WheelSlot:focus-visible,.kh28WheelClose:focus-visible{outline:2px solid #ffe6a8;outline-offset:2px}
+.kh28WheelClose{position:absolute;inset:33.5%;display:grid;place-items:center;background:#151d1c;border:1px solid #bfaa73;border-radius:50%;padding:0;color:inherit;font:750 clamp(10px,3vmin,17px) system-ui;text-transform:uppercase;letter-spacing:.09em}
+@media(pointer:coarse){.kh26Life{display:none!important}}
+body.kh26TakingPhoto :is(#khHUD,#clock,#v12MusicHUD,#khSound,#khTouch,#landmarks,.kh28GameplayPrompt,#kh27SeatPicker,#kh26Stamina,#pad,#khPlayerMarkers,.kh26Life),body.kh26TakingPhoto.kh28PhotoClean #v18Photo>div:not(#kh28PhotoRestore){visibility:hidden!important}
+body.kh26TakingPhoto.kh28PhotoClean #v18Photo{border-color:transparent!important}
+#kh28PhotoRestore{position:absolute;left:50%;bottom:max(17px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto}
+#kh28PhotoRestore[hidden]{display:none}
+#v18Photo button{min-height:30px}
+@media(pointer:coarse){#v18Photo button{min-height:38px}}
+.kh28PageTabs{position:absolute;top:calc(50% - min(39.5vw,38.5dvh,244px) - 38px);display:flex;gap:6px;align-items:center;z-index:1}
+.kh28PageTabs::before{content:'ACTION WHEEL';color:#f8e7bc;font:700 11px system-ui;letter-spacing:.12em;text-shadow:0 2px 4px #000}
+.kh28PageTabs button{min-width:34px;height:30px;background:#172825;border:1px solid #8a937e;border-radius:5px;color:#f2e4c6}
+.kh28PageTabs button[aria-pressed=true]{background:#665536;border-color:#ffda8e}
+@media(max-height:395px){.kh28PageTabs{top:3px}.kh28WheelArt{width:min(76vw,74dvh,488px)}}

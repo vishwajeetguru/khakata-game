@@ -9,7 +9,8 @@ function avatarPose(a,u,v,h,dt,moving){
  let clip='Idle',heading=yaw+Math.PI,rate=1;
  const exitClip=typeof kh26RideExitPose==='function'?kh26RideExitPose(lp.moving):null;
  if(lp.air){clip=lp.age<.22?'Jump start':'Jump (in air)';rate=lp.age<.22?1.9:1;}
- else if(lp.landing){clip='Jump land';rate=1.95;}
+ else if(lp.landing){clip=lp.landingKind==='run'&&a.actions['Forward roll']?'Forward roll':'Jump land';rate=clip==='Forward roll'?3.15:lp.landingKind==='vault'?2.58:1.95;}
+ else if(lp.stopWeight>.05){clip=lp.stopWeight>.22?'Walk':'Idle';rate=.55+lp.stopWeight*.35;}
  else if(!lp.moving&&exitClip)clip=exitClip;
  else if(lp.moving){
   if(lp.gait==='sprint'||lp.gait==='jog'){clip='Run';if(Math.hypot(dx,dz)>.001&&Math.hypot(dx,dz)<1)heading=Math.atan2(dx,dz);rate=Math.max(.66,Math.min(1.25,lp.speed/5.1));}
@@ -17,16 +18,18 @@ function avatarPose(a,u,v,h,dt,moving){
   else if(Math.abs(lp.side)>.36&&Math.abs(lp.front)<.56){clip=lp.side<0?'Strafe left':'Strafe right';rate=Math.max(.55,Math.min(1.22,lp.speed/1.9));}
   else{clip='Walk';if(Math.hypot(dx,dz)>.001&&Math.hypot(dx,dz)<1)heading=Math.atan2(dx,dz);rate=Math.max(.42,Math.min(1.28,lp.speed/2.08));}
  }
+ if(lp.moving&&lp.front>.22&&!lp.air&&Math.hypot(dx,dz)>.002&&Math.hypot(dx,dz)<1)kh28TravelHeading=Math.atan2(dx,dz);
  if(window.kh26LifePose)({clip,heading}=window.kh26LifePose(clip,heading));
  a.heading+=Math.atan2(Math.sin(heading-a.heading),Math.cos(heading-a.heading))*(1-Math.exp(-dt*16));a.r.rotation.y=a.heading;
  if(!a.actions[clip])clip=a.actions.Walk&&lp.moving?'Walk':'Idle';
  const action=a.actions[clip],fades=a.kh26Fades??(a.kh26Fades=new Map());
  for(const [name,left] of fades){if(name===a.current||left<=dt){if(name!==a.current)a.actions[name]?.stop();fades.delete(name);}else fades.set(name,left-dt);}
- if(a.current!==clip){const last=a.actions[a.current];const once=/^(Jump start|Jump land|Alight from)/.test(clip);
+ if(a.current!==clip){const last=a.actions[a.current];const once=/^(Jump start|Jump land|Forward roll|Alight from)/.test(clip);
   action.reset().setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity).setEffectiveWeight(1).setEffectiveTimeScale(rate);action.clampWhenFinished=once;action.play();
   if(last?.isRunning()){action.crossFadeFrom(last,.15,false);fades.set(a.current,.16);}else last?.stop();fades.delete(clip);a.current=clip;
  }
  action.setEffectiveTimeScale(rate);a.mixer.update(dt);
+ if(lp.stopWeight>.05){const spine=a.nodes.find(n=>n.name==='Spine');spine?.rotateX(-.11*Math.sin(Math.PI*lp.stopWeight));}
 }
 
 const avatar=makeAvatar(street);let indoorAvatar=null;
@@ -94,6 +97,25 @@ function kh26FirstPerson(tilt=0,walking=false){
  }
 }
 const kh27FootCamera=new WeakMap();
+let kh28TravelHeading=null,kh28ShoulderPreference='center';
+try{const saved=localStorage.getItem('kh28Shoulder');if(['left','right','center'].includes(saved))kh28ShoulderPreference=saved;}catch{}
+function kh28CameraGround(){return !flight&&!inside&&!mounted&&!controlled&&!mapOpen&&!settings.open&&!v18PhotoOn&&!window.kh28WheelOpen?.();}
+window.kh28Shoulder=side=>{
+ if(side===undefined){if(!kh28CameraGround()||!thirdPerson)return false;side=kh28ShoulderPreference==='right'?'left':'right';}
+ if(!['left','right','center'].includes(side))return false;
+ kh28ShoulderPreference=side;try{localStorage.setItem('kh28Shoulder',side);}catch{}return side;
+};
+window.kh28CameraRecenter=()=>{
+ if(!kh28CameraGround())return false;
+ const h=kh28TravelHeading??avatar.heading;yaw=Number.isFinite(h)?h-Math.PI:yaw;pitch=-.065;kh27FootCamera.delete(camera);return true;
+};
+window.kh28CameraOptions=()=>({shoulder:kh28ShoulderPreference,look:v7Sensitivity});
+window.addEventListener('keydown',e=>{
+ if(!window.ready||!['Backquote','BracketLeft','BracketRight'].includes(e.code))return;
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]')||!kh28CameraGround())return;
+ if(e.code==='Backquote'){e.preventDefault();window.kh28CameraRecenter();}
+ if(thirdPerson&&['BracketLeft','BracketRight'].includes(e.code)){e.preventDefault();window.kh28Shoulder(e.code==='BracketLeft'?'left':'right');}
+});
 const kh27FootOptions=[[0,0],[0,.72],[-.55,0],[.55,0],[-1.02,.20],[1.02,.20],[0,-.75],[-.55,-.68],[.55,-.68],[0,1.48],[-.55,1.14],[.55,1.14],[-1.38,.35],[1.38,.35],[-1.10,-.66],[1.10,-.66]];
 const kh27Overhead=[Object.assign([-26,259,5.2,1.375],{kh27CameraBand:[2.75,2.99]}),Object.assign([-25,343,16.5,1.65],{kh27CameraBand:[3.08,3.43]})];
 function kh27FootArm(u,y,v,dx,dy,dz,near,bus){
@@ -123,12 +145,16 @@ function kh27GroundChase(cam,u,v,h,dt){
  for(const source of [blocks,kh27Overhead])for(const b of source){if(b.kh23BusProxy||window.v13SkipBlock?.(b,u,v)||Math.abs(b[0]-u)>b[2]+d+.4||Math.abs(b[1]-v)>b[3]+d+.4)continue;near.push(b);}
  const bus=villageTraffic.bus,old=kh27FootCamera.get(cam);
  let chosen=null;
- for(let i=0;i<kh27FootOptions.length;i++){
-  const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d,dz=Math.cos(yaw+turn)*d,dy=1.33+lift;
-  const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
-  const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)+(i===old?.option? .09:0);
-  if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i};
-  if(i===0&&clear>.999)break;
+ const shoulder=kh28ShoulderPreference==='left'?-.72:kh28ShoulderPreference==='right'?.72:0,c=Math.cos(yaw),s=Math.sin(yaw);
+ for(const offset of shoulder?[shoulder,0]:[0]){
+  for(let i=0;i<kh27FootOptions.length;i++){
+   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d+c*offset,dz=Math.cos(yaw+turn)*d-s*offset,dy=1.33+lift;
+   const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
+   const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)-(offset===shoulder?0:.24)+(i===old?.option? .09:0);
+   if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i,aim:offset*.35*clear};
+   if(i===0&&clear>.999)break;
+  }
+  if(chosen.score>=d-.09)break;
  }
  let {dx,dy,dz}=chosen;
  if(old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
@@ -136,27 +162,32 @@ function kh27GroundChase(cam,u,v,h,dt){
   const clear=kh27FootArm(u,pivot,v,X,Y,Z,near,bus);
   if(Math.hypot(X,Y,Z)*clear>Math.min(1.17,Math.hypot(dx,dy,dz)*.72)){dx=X*clear;dy=Y*clear;dz=Z*clear;}
  }
- kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,option:chosen.option});
- cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u,pivot,v);cam.rotateX(pitch);cam.updateMatrixWorld(true);
+ const aim=old&&Math.hypot(old.u-u,old.v-v)<2.4?(old.aim||0)+(chosen.aim-(old.aim||0))*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*12)):chosen.aim;
+ kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,aim,option:chosen.option});
+ cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(pitch);cam.updateMatrixWorld(true);
  return Math.hypot(dx,dy,dz)>1.04;
 }
-function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=ridgeHeight(x,z)+v12SalonFloor(x,z)+(x>HX-1.88&&x<HX+1.85&&z>=HZ?.68*Math.max(0,1-(z-HZ)/(x>HX+.74?1.3:2.7)):0);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h);
+function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
  if(thirdPerson){avatar.r.updateMatrixWorld(true);avatar.r.visible=kh27GroundChase(camera,x,z,avatar.r.position.y,dt);}
  else{avatar.r.rotation.y=yaw+PI;kh26FirstPerson(0,true);}
  }lastPX=x;lastPZ=z;
 }
-function kh26SlopeFeet(h){
- const ground=ridgeHeight(x,z);
- if(Math.abs(h-ground)>.08||(ridgeHeight(x+.35,z)-ridgeHeight(x-.35,z))**2+(ridgeHeight(x,z+.35)-ridgeHeight(x,z-.35))**2<.0016)return;
+const kh28FootOffsets={Left:0,Right:0};
+function kh28FootTarget(y,surface,standing,previous,dt){
+ const lift=y-standing,planted=1-clamp((lift-.05)/.18,0,1);
+ const correction=clamp((surface-standing)*planted,-.21,.25);
+ const smoothed=previous+(correction-previous)*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*24));
+ return surface+.011>y?Math.max(smoothed,clamp(surface+.011-y,0,.25)*planted):smoothed;
+}
+function kh26SlopeFeet(h,dt){
  avatar.r.updateMatrixWorld(true);
  for(const side of ['Left','Right']){
   const foot=bone(side+'Foot');if(!foot)continue;
-  const target=foot.getWorldPosition(new T.Vector3()),offset=target.y-h;
-  if(offset>.18)continue;
-  const difference=ridgeHeight(target.x,target.z)-ground;
-  if(Math.abs(difference)<.012)continue;
-  target.y+=clamp(difference,-.12,.15);
-  reach([bone(side+'UpLeg'),bone(side+'Leg'),foot],target,3);
+  const target=foot.getWorldPosition(new T.Vector3()),surface=kh28WalkGround(target.x,target.z);
+  if(!Number.isFinite(surface))continue;
+  const adjust=kh28FootTarget(target.y,surface,h,kh28FootOffsets[side],dt);kh28FootOffsets[side]=adjust;
+  if(Math.abs(adjust)<.007)continue;
+  target.y+=adjust;reach([bone(side+'UpLeg'),bone(side+'Leg'),foot],target,3);
  }
 }
 // Unified vehicle view: world vehicle and rig share the same camera mode.

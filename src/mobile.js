@@ -38,8 +38,32 @@
      resets.push(()=>release());
    }
    ground.forEach(spec=>makeButton(spec,false));aerial.forEach(spec=>makeButton(spec,true));
+   const extras=document.createElement('div');extras.className='kh28TouchExtras';root.append(extras);
+   const extra=(id,label,path,fn)=>{
+    const b=document.createElement('button');b.type='button';b.className='kh22Action kh28TouchAction';
+    b.dataset.extra=id;b.setAttribute('aria-label',label);b.title=label;
+    b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg><span>'+label+'</span>';
+    // Do not let a touch begin a game-camera drag. Click also supports keyboard focus.
+    b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',()=>fn(b));extras.append(b);return b;
+   };
+   const wheel=extra('wheel','Emotes','<circle cx="12" cy="12" r="9"/><path d="M8 13c1 4 7 4 8 0m-7-4h.01m6 0h.01"/>',b=>{if(window.kh28OpenWheel)window.kh28OpenWheel();else{fire(b,'keydown','KeyZ');fire(b,'keyup','KeyZ');}});
+   const shoulder=extra('shoulder','Shoulder','<path d="M6 6h12v12H6zM2 12h8m4 0h8m-3-3 3 3-3 3M5 9l-3 3 3 3"/>',()=>window.kh28Shoulder?.());
+   const center=extra('center','Center view','<circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>',()=>window.kh28CameraRecenter?.());
+   const aim=extra('aim','Aim','<circle cx="12" cy="12" r="7"/><path d="M12 7v10m-5-5h10"/>',()=>window.kh28CombatTouch?.('aim'));
+   const fireButton=extra('fire','Use item','<path d="M12 2l2.2 6.2 6.5-2.2-3.1 6 4.4 4-6.3.4L12 22l-3.7-5.6-6.3-.4 4.4-4-3.1-6 6.5 2.2z"/>',()=>window.kh28CombatTouch?.('fire'));
+   const gear=extra('gear','Next item','<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',()=>window.kh28CombatTouch?.('next'));
+   const loot=extra('loot','Pick up','<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 11h16m-8-1v4"/>',()=>window.kh28CombatTouch?.('loot'));
+
    const jumpOrBrake=actions.querySelector('[data-action=brake]'),interact=actions.querySelector('[data-action=interact]');let groundAction='',interactAction='';
-   function frame(now){const action=api.vehicle?.()?'Get out':window.kh27VehicleHint?.()?'Choose seat':'Interact';if(action!==interactAction){interactAction=action;interact.querySelector('span').textContent=action;interact.title=action;interact.setAttribute('aria-label',action);}const nextAction=api.vehicle?.()?'Brake':'Jump';if(nextAction!==groundAction){groundAction=nextAction;jumpOrBrake.innerHTML=icon(nextAction.toLowerCase())+'<span>'+nextAction+'</span>';jumpOrBrake.title=nextAction;jumpOrBrake.setAttribute('aria-label',nextAction);}const dt=Math.min(2,Math.max(0,(now-prev)/16.67));prev=now;const next=api.flight?.()??document.body.classList.contains('kh21Flying');if(next!==flight){clear();flight=next;root.classList.toggle('kh22Flight',flight);}const show=!document.hidden&&(api.enabled?.()??true)&&!api.blocked?.()&&!document.body.classList.contains('clean');if(!show&&!root.hidden)clear();root.hidden=!show;document.body.classList.toggle('khTouchActive',show);if(show&&(look[0]||look[1]))api.look(look[0]*dt,look[1]*dt);requestAnimationFrame(frame)}
+   function frame(now){const action=api.vehicle?.()?'Get out':window.kh27VehicleHint?.()?'Choose seat':'Interact';if(action!==interactAction){interactAction=action;interact.querySelector('span').textContent=action;interact.title=action;interact.setAttribute('aria-label',action);}const nextAction=api.vehicle?.()?'Brake':'Jump';if(nextAction!==groundAction){groundAction=nextAction;jumpOrBrake.innerHTML=icon(nextAction.toLowerCase())+'<span>'+nextAction+'</span>';jumpOrBrake.title=nextAction;jumpOrBrake.setAttribute('aria-label',nextAction);}const dt=Math.min(2,Math.max(0,(now-prev)/16.67));prev=now;const next=api.flight?.()??document.body.classList.contains('kh21Flying');if(next!==flight){clear();flight=next;root.classList.toggle('kh22Flight',flight);}const show=!document.hidden&&(api.enabled?.()??true)&&!api.blocked?.()&&!document.body.classList.contains('clean');if(!show&&!root.hidden)clear();root.hidden=!show;document.body.classList.toggle('khTouchActive',show);if(show){
+      const status=window.kh28CombatStatus?.()||{},onFoot=!api.vehicle?.()&&!flight,gestureOwnsUI=!!window.kh28WheelOpen?.();
+      extras.hidden=!onFoot||gestureOwnsUI;
+      wheel.hidden=false;
+      shoulder.hidden=!window.kh28Shoulder;center.hidden=!window.kh28CameraRecenter;
+      const equipped=!!status.equipped;aim.hidden=!equipped;fireButton.hidden=!equipped;gear.hidden=!(status.count>1);loot.hidden=!status.near;
+      const pressed=String(!!status.aiming);if(aim.getAttribute('aria-pressed')!==pressed)aim.setAttribute('aria-pressed',pressed);
+      if(!gestureOwnsUI&&(look[0]||look[1]))api.look(look[0]*dt,look[1]*dt);
+    }requestAnimationFrame(frame)}
    requestAnimationFrame(frame);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
  }};
 })();

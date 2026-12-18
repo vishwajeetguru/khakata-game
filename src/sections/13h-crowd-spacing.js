@@ -24,11 +24,15 @@ function kh27CrowdStepClear(p,u,v){
  return !kh27CrowdNear(u,v,b=>b.p!==p&&Math.hypot(b.q.x-u,b.q.z-v)<.62&&Math.hypot(b.q.x-u,b.q.z-v)<Math.hypot(b.q.x-o.x,b.q.z-o.z)+.007);
 }
 function kh27CrowdSidestep(p,q,vx,vz,d){
- if(d<=0||!kh27CrowdNear(q.x+vx*d,q.z+vz*d,b=>b.p!==p&&Math.hypot(b.q.x-q.x-vx*d,b.q.z-q.z-vz*d)<.72))return false;
- const sign=((p.i||0)%2===0?1:-1);
- for(const f of [.58*sign,-.58*sign,1.11*sign,-1.11*sign]){
-  const u=q.x+(vx*Math.cos(f)-vz*Math.sin(f))*d*.76,v=q.z+(vx*Math.sin(f)+vz*Math.cos(f))*d*.76;
-  if(kh27CrowdStepClear(p,u,v)){q.x=u;q.z=v;return true;}
+ if(d<=0)return false;
+ const occupied=kh27CrowdNear(q.x,q.z,k=>k.p!==p&&(k.q.x-q.x)*vx+(k.q.z-q.z)*vz>-.12&&Math.hypot(k.q.x-q.x,k.q.z-q.z)<.84);
+ if(!occupied){p.kh28YieldUntil=0;return false;}
+ if(!p.kh28YieldUntil||p.kh28YieldUntil<life)p.kh28YieldUntil=life+.27;
+ // Opposite headings prefer opposite sides of the path.
+ for(const f of [-.78,-1.18,-1.57,.78,1.18,1.57]){
+  const dx=vx*Math.cos(f)-vz*Math.sin(f),dz=vx*Math.sin(f)+vz*Math.cos(f);
+  const u=q.x+dx*d*.72,v=q.z+dz*d*.72;
+  if(kh27CrowdStepClear(p,u,v)&&clearAt(q.x+dx*.23,q.z+dz*.23,.215,mounted)){q.x=u;q.z=v;p.kh28YieldUntil=0;return true;}
  }
  return false;
 }

@@ -1,4 +1,4 @@
-# Khakata GTA • V27 Player Fixes
+# Khakata GTA • V28 Action Wheel
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V28 update
+- Responsive two-page Action Wheel, persistent camera settings, slope-aware feet and distinct running/standing landings.
+- Narrow-lane yielding, space between boarding passengers, a longer fitted rain shell and subtle gamcha movement.
+- Photo orbit, zoom and clean HUD mode. Seven hidden equipment caches, arcade aiming and an on-screen loadout.
+- [V28 test steps](V28-PLAYTEST.md).
 
 ## V27 update
 - [Step-by-step player fixes test](PLAYER-PLAYTEST.md).

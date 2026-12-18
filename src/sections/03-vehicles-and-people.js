@@ -450,6 +450,7 @@ function crowdTick(dt){
  let tryStep=(u,w)=>kh27CrowdStepClear(p,u,w)
  let u=v.x+vx*speed*dt,w=v.z+vz*speed*dt
  if(tryStep(u,w)){v.x=u;v.z=w}else if(kh27CrowdSidestep(p,v,vx,vz,speed*dt)){face=Math.atan2(v.x-(u-vx*speed*dt),v.z-(w-vz*speed*dt));speed*=.76;}
+ else if(p.kh28YieldUntil>life){speed=0}
  else if(p.end&&!alert){p.toward=!p.toward;p.pause=life+.39;speed=0}
  else speed=0}
  if(turn)face=Math.atan2(-dx,-dz)
