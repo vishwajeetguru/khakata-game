@@ -511,6 +511,7 @@ function crowdTick(dt){
 
 const rideHint=document.createElement('div')
 rideHint.style.cssText='position:fixed;bottom:77px;left:50%;transform:translateX(-50%);background:#101c20eb;border-radius:9px;color:#ffdc8c;padding:11px 18px;font:bold 14px system-ui;text-align:center;pointer-events:none;z-index:1;max-width:76vw'
+rideHint.id='kh39WorldPrompt';rideHint.classList.add('kh39Interact');rideHint.setAttribute('role','status');rideHint.hidden=true;
 document.body.append(rideHint)
 let rideStart=0,mounted=null,velocity=0,lean=0,motor,tipUntil=0,tip='',rearTime=-1
 const baseTips=$('tips').innerHTML

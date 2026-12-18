@@ -18,10 +18,9 @@ function kh32SupplyNear(){
  return kh33PaanShops.find(({u,v,shop})=>Math.hypot(x-u,z-v)<2.25&&(x-shop.x)*Math.sin(shop.a)+(z-shop.z)*Math.cos(shop.a)>.68)||null;
 }
 const kh36StarterNeeded=id=>!kh28Bag.has(id)&&!kh29Found.has(id)&&!kh29Stash.has(id)&&!kh29Drops.has(id);
-const kh36SchoolHint='Backpack first: find it in the open classroom at Seth Bansidhar Vidyalaya. Open the map and choose School.';
 function kh36TapriCollect(){
  if(!kh32SupplyNear())return false;
- if(!kh29HasBag){message(kh36SchoolHint);return true;}
+ if(!kh29HasBag)return true;
  const needed=[0,1].filter(kh36StarterNeeded);
  if(needed.length){
   for(const id of needed){kh28Bag.set(id,kh28Gear[id].a);kh29Found.add(id);kh29PickSlot(id);}
@@ -40,26 +39,26 @@ kh28Collect=()=>kh36TapriCollect()||kh32OriginalCollect();
 function kh36PickupAction(){
  if(!kh28Allowed())return null;
  if(kh32SupplyNear()){
-  if(!kh29HasBag)return {label:'Backpack first',tip:'Find it in the School classroom'};
+  if(!kh29HasBag)return {label:'Backpack first',tip:'School classroom · Seth Bansidhar Vidyalaya',blocked:true};
   if([0,1].some(kh36StarterNeeded))return {label:'Collect gear',tip:'Paan Tapri'};
   return {label:'Collect ammo',tip:''};
  }
  if(kh29SchoolNear())return {label:'Pick up backpack',tip:''};
  const drop=kh29ClosestDrop();
  if(drop)return {label:'Pick up '+kh28Gear[drop.id].n,tip:''};
- if(kh28Find())return kh29HasBag?{label:'Collect item',tip:''}:{label:'Backpack first',tip:'Find it in the School classroom'};
+ if(kh28Find())return kh29HasBag?{label:'Collect item',tip:''}:{label:'Backpack first',tip:'School classroom · Seth Bansidhar Vidyalaya',blocked:true};
  return null;
 }
-const kh36Prompt=kh29Button('',()=>kh28Collect(),'kh34AmmoPrompt kh36PickupPrompt');
+const kh36Prompt=kh29Button('',()=>{if(kh36PickupAction()?.blocked){if(!mapOpen)toggleMap();return;}kh28Collect();},'kh34AmmoPrompt kh36PickupPrompt kh39Interact');
 kh36Prompt.hidden=true;
 const kh36PromptCopy=kh29El('div','kh36PromptCopy'),kh36Label=kh29El('span'),kh36Tip=kh29El('small');
 kh36PromptCopy.append(kh36Label,kh36Tip);
-kh36Prompt.append(kh29El('kbd','','X'),kh36PromptCopy);
+const kh39PromptKey=kh29El('kbd','','X');kh36Prompt.append(kh39PromptKey,kh36PromptCopy);
 kh36Prompt.addEventListener('pointerdown',e=>e.stopPropagation());
 document.body.append(kh36Prompt);
 window.kh36PickupAction=kh36PickupAction;
 const kh32PriorStatus=window.kh28CombatStatus;
-window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),pick=kh36PickupAction();return {...s,near:!!pick,pickLabel:pick?.label,pickHint:pick?.tip,hands:kh28Allowed()&&kh28Selected===null};};
+window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),pick=kh36PickupAction();return {...s,near:!!pick&&!pick.blocked,pickLabel:pick?.label,pickHint:pick?.tip,hands:kh28Allowed()&&kh28Selected===null};};
 const kh32Vitals=kh29El('div','kh32Vitals');kh32Vitals.id='kh32Vitals';
 function kh32MakeMeter(key,label){
  const row=kh29El('div','kh32Meter'),name=kh29El('span','',label),meter=document.createElement('progress'),output=kh29El('output','','100');
@@ -92,11 +91,13 @@ function kh32VItalStep(dt){
 }
 tick(kh32VItalStep);
 function kh32HUD(){
- const pick=kh36PickupAction(),show=!!pick&&!kh29Overlay&&kh26LifeMenu.hidden&&!document.body.classList.contains('clean');
+ const pick=kh36PickupAction(),show=!!pick&&!kh29Overlay&&kh26LifeMenu.hidden&&!settings.open&&!mapOpen&&!v18PhotoOn&&performance.now()>=tipUntil&&!document.body.classList.contains('clean');
  if(kh36Prompt.hidden===show)kh36Prompt.hidden=!show;
  if(show&&(kh36Label.textContent!==pick.label||kh36Tip.textContent!==pick.tip)){
   kh36Label.textContent=pick.label;kh36Tip.textContent=pick.tip;
-  kh36Tip.hidden=!pick.tip;kh36Prompt.setAttribute('aria-label',pick.label+' (X)'+(pick.tip?' · '+pick.tip:''));
+  kh36Tip.hidden=!pick.tip;kh36Prompt.dataset.blocked=String(!!pick.blocked);kh39PromptKey.textContent=pick.blocked?'⇧ M':'X';
+  kh36Prompt.setAttribute('aria-keyshortcuts',pick.blocked?'Shift+M':'X');
+  kh36Prompt.setAttribute('aria-label',pick.blocked?'Backpack first. Open map to find the school.':pick.label+' (X)'+(pick.tip?' · '+pick.tip:''));
  }
  const walk=kh28Allowed(),s=window.kh26PlayerTest?.state?.();
  kh32Vitals.hidden=!walk;kh32Quick.hidden=!walk;

@@ -1,4 +1,4 @@
-# Khakata GTA • V38 Road Safety
+# Khakata GTA • V39 Smart Rides
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V39 update
+- Auto passengers can choose a nearby stop and use a shorter route on the village road network, with faster travel on clear stretches.
+- NPC traffic can pass obstructions when there's room or take a checked connected detour. Vehicles still yield at lights, stops, and crossings and wait when no space is safe.
+- Pickup, passenger, feedback, and exit prompts share a HUD style. Two in-world gold markers identify the existing Paan Tapri shops.
+- [V39 step-by-step playtest](V39-PLAYTEST.md).
 
 ## V38 update
 - Swept vehicle footprints prevent side and crossing overlaps while allowing vehicles to back out of existing contact.

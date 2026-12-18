@@ -10,7 +10,7 @@
  const wrap=document.createElement('div'),btn=document.createElement('button'),key=document.createElement('kbd'),label=document.createElement('span'),note=document.createElement('span');
  wrap.id='kh38VehicleExit';wrap.hidden=true;btn.type='button';btn.setAttribute('aria-keyshortcuts','E');btn.setAttribute('aria-label','Get out (E)');
  key.textContent='E';label.textContent='Get out';note.textContent='Stop to get out';note.setAttribute('aria-live','polite');
- btn.append(key,label);wrap.append(btn,note);document.body.append(wrap);
+ btn.append(key,label);btn.classList.add('kh39Interact');note.classList.add('kh39Interact');wrap.append(btn,note);document.body.append(wrap);
  btn.addEventListener('pointerdown',e=>e.stopPropagation());
  btn.onclick=()=>{const s=exitState();if(s?.stopped)window.kh27VehicleKey?.('KeyE');paint();};
  function paint(){

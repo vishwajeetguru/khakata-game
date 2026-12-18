@@ -31,15 +31,15 @@ function kh37RouteStop(f,w,exclude=-1){
 }
 function kh37SetTrip(o){
  const v=kh37Passenger();if(!v||v.f.kh37DriverOut)return 'This vehicle has no available driver.';
- const f=v.f,c=kh37RouteStop(f,o);
- if(!c)return f===busLife?'No reachable bus stop near that pin. Choose a place closer to the bus route.':'This driver cannot reach that pin on this route. Choose a closer roadside location.';
+ const f=v.f,c=kh39PickStop(f,o);
+ if(!c)return f===busLife?'No reachable bus stop near that pin. Choose a place closer to the bus route.':'No safe short route to that pin. Choose a nearby roadside location.';
  const previous=kh37Trip&&v13Waypoint===kh37Trip.pin?kh37Trip.prevPin:v13Waypoint;
  const pin={x:o.a,z:o.b,name:o.name};v13Waypoint=pin;
  kh37Trip={f,o:{a:o.a,b:o.b,name:o.name},c,pin,prevPin:previous,lastMove:life,u:f.u,v:f.v,alternates:0};
  kh37RideMessage='';return '';
 }
 function kh37AtArrival(trip){
- const {f,c}=trip;if(f.connector)return false;
+ const {f,c}=trip;if(c.short)return c.done===true;if(f.connector)return false;
  const follower=f.runner||f,n=follower.route?.length;if(!n)return false;
  const previous=(c.i-1+n)%n;
  return (follower.i===c.i||f!==busLife&&follower.i===previous)&&Math.hypot(f.u-c.u,f.v-c.v)<(f===busLife?.65:1.05);
@@ -58,15 +58,16 @@ function kh37RideTick(){
  if(kh37AtArrival(trip)&&Math.abs(f.speed||0)<.35){
   const exit=kh26SafeVehicleExit(f.u,f.v,f.heading,kh37Half(f),f);
   if(exit){land();if(!kh37Passenger()){kh37TripClear(true);kh37UI();message('Dropped off near '+o.name);return;}}
-  if(trip.alternates<2){const alt=kh37RouteStop(f,o,c.i);if(alt){trip.c=alt;trip.lastMove=life;trip.alternates++;kh37ShowNote('Finding another safe drop-off');return;}}
+  if(trip.alternates<2){const alt=kh39PickStop(f,o,c.i);if(alt){trip.c=alt;trip.lastMove=life;trip.alternates++;kh37ShowNote('Finding another safe drop-off');return;}}
   kh37TripClear();kh37ShowNote('No safe drop-off here. Choose another stop.');return;
  }
  if(life-trip.lastMove>32){kh37TripClear();kh37ShowNote('Ride paused by traffic. Choose another stop when clear.');}
 }
 const kh37Hud=document.createElement('section'),kh37TripLabel=document.createElement('span'),kh37MapBtn=document.createElement('button'),kh37CancelBtn=document.createElement('button');
-kh37Hud.id='kh37Passenger';kh37Hud.hidden=true;
+kh37Hud.id='kh37Passenger';kh37Hud.className='kh39Interact';kh37Hud.hidden=true;
 kh37TripLabel.setAttribute('aria-live','polite');kh37MapBtn.type=kh37CancelBtn.type='button';
-kh37MapBtn.textContent='Choose stop · M';kh37CancelBtn.textContent='Cancel ride';kh37CancelBtn.hidden=true;
+kh37MapBtn.className='kh39CTA';kh37MapBtn.setAttribute('aria-keyshortcuts','M');
+const kh39RideKey=document.createElement('kbd'),kh39RideText=document.createElement('span');kh39RideKey.textContent='M';kh39RideText.textContent='Choose destination';kh37MapBtn.append(kh39RideKey,kh39RideText);kh37CancelBtn.textContent='Cancel ride';kh37CancelBtn.hidden=true;
 kh37Hud.append(kh37TripLabel,kh37MapBtn,kh37CancelBtn);document.body.append(kh37Hud);
 const kh37MapBanner=document.createElement('p');kh37MapBanner.id='kh37MapBanner';kh37MapBanner.hidden=true;kh37MapBanner.setAttribute('role','status');v13MapWrap.append(kh37MapBanner);
 const kh37Style=document.createElement('style');kh37Style.textContent=`#kh37Passenger,#kh37MapBanner{position:fixed;z-index:14;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.48em;padding:.46em .55em;max-width:min(96vw,580px);width:max-content;border:1px solid #4d8488;border-radius:10px;background:#142d36f2;color:#fff5db;font:600 12px system-ui}#kh37Passenger{top:max(10px,env(safe-area-inset-top))}#kh37Passenger[hidden],#kh37MapBanner[hidden],#kh37Passenger button[hidden],#v13FastTravel[hidden]{display:none!important}#kh37Passenger button{border:1px solid #8cbaba;border-radius:6px;padding:.32em .6em;background:#284a52;color:#f9e9cb;cursor:pointer}#kh37MapBanner{position:absolute;z-index:7;top:auto;bottom:43px;margin:0;text-align:center;pointer-events:none}@media(max-width:600px){#kh37Passenger{top:66px;max-width:82vw}#kh37Passenger button{min-height:36px}#kh37MapBanner{bottom:49px;max-width:76vw}}`;
@@ -74,10 +75,11 @@ document.head.append(kh37Style);
 const kh37WaypointButton=$('v13SetPoint'),kh37FastButton=$('v13FastTravel'),kh37MapDistance=$('v13MapDistance');
 const kh37OldSetPoint=kh37WaypointButton.onclick,kh37OldFast=kh37FastButton.onclick,kh37OldPointerUp=atlas.onpointerup;
 function kh37UI(){
- const v=kh37Passenger(),show=!!v&&!settings.open&&!inside&&!flight&&!v18PhotoOn;
- kh37Hud.hidden=!show||mapOpen||document.body.classList.contains('clean');kh37CancelBtn.hidden=!kh37Trip;
+ const v=kh37Passenger(),show=!!v&&!settings.open&&!inside&&!flight&&!v18PhotoOn&&!window.kh29LoadoutOpen?.();
+ kh37Hud.hidden=!show||mapOpen||document.body.classList.contains('clean');kh37CancelBtn.hidden=!kh37Trip;kh37MapBtn.hidden=!!v?.f.kh37DriverOut;
  if(show){
-  const label=kh37Trip?'Riding to '+kh37Trip.o.name:life<kh37RideMessageUntil?kh37RideMessage:v.f.kh37DriverOut?'No driver available':'Passenger · Select a destination';
+  const label=kh37Trip?'Riding to '+kh37Trip.o.name:life<kh37RideMessageUntil?kh37RideMessage:v.f.kh37DriverOut?'No driver available':'Passenger';
+  const action=kh37Trip?'Change destination':'Choose destination';if(kh39RideText.textContent!==action)kh39RideText.textContent=action;
   if(kh37TripLabel.textContent!==label)kh37TripLabel.textContent=label;
  }
  kh37MapBanner.hidden=!show||!mapOpen;

@@ -34,5 +34,8 @@
   "src/sections/13v-vehicle-exit-ui.js",
   "src/sections/13w-vehicle-collision.js",
   "src/sections/13x-seated-reactions.js",
+  "src/sections/13y-tapri-marker.js",
+  "src/sections/13y-traffic-detours.js",
+  "src/sections/13z-short-auto-ride.js",
   "src/sections/14-main-loop.js"
 ]
