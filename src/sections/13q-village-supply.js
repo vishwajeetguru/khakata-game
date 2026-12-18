@@ -1,41 +1,60 @@
-// V32 game UI, finite local inventory restock, and a hand-only arcade interaction.
+// Paan Tapri refills, starter equipment, and the game HUD.
 const kh32Caps=[100,150],kh32Positions=[[16.8,112.4],[18.1,109.1],[21.1,114.8],[10.9,104.4],[5.8,121.0]];
 const kh32Supply=(()=>{
  const [u,v]=kh32Positions.find(([a,b])=>clearAt(a,b,.62,null)&&!roadNear(a,b,.35))||v9Safe(16.8,112.4,.42);
- const h=groundFor(u,v),p=group(street,u,h,v);p.name='Village Supply Shelf';
+ const h=groundFor(u,v),p=group(street,u,h,v);p.name='Starter Equipment Shelf';
  const wood=0x705237,rail=0xc9a47a,steel=0x3e695a,brass=0xe5bd72;
  box(p,wood,0,.41,0,1.04,.70,.46);box(p,rail,0,.74,0,1.19,.10,.57);
  for(const x of [-.54,.54])box(p,wood,x,.47,0,.09,.90,.48);
  for(const x of [-.30,.29]){box(p,steel,x,.88,.02,.40,.21,.31);box(p,rail,x,.994,.02,.418,.045,.332);box(p,brass,x,.88,.18,.094,.046,.016);}
- box(p,wood,0,1.255,-.15,1.22,.28,.08);banner(p,'VILLAGE SUPPLY',0,1.255,-.103,1.14,.21,'#24483e','#fff0cc');
- destination('Village Supply · Village Gate',u+.8,v+.67,0,.2);
+ box(p,wood,0,1.255,-.15,1.22,.28,.08);banner(p,'STARTER GEAR',0,1.255,-.103,1.14,.21,'#24483e','#fff0cc');
+ destination('Starter Equipment · Village Gate',u+.8,v+.67,0,.2);
  return {u,v,p};
 })();
 let kh32SupplyNext=-1,kh32HandsNext=-1,kh32HandAt=-10,kh32HP=100,kh32PrevAir=false,kh32Peak=0,kh32HpAt=-20;
-function kh32SupplyNear(){return kh28Allowed()&&Math.hypot(x-kh32Supply.u,z-kh32Supply.v)<2.45;}
+const kh33PaanShops=marketUpdate.shops.filter(s=>s.open&&s.label.includes('पान')).flatMap(shop=>{
+ const su=Math.sin(shop.a),cv=Math.cos(shop.a),choices=[];
+ for(const d of [1.40,1.65,1.95,2.25,2.60,2.95,3.30]){
+  for(const lateral of [0,-.50,.50,-.84,.84]){
+   const u=shop.x+su*d+cv*lateral,v=shop.z+cv*d-su*lateral;
+   if(clearAt(u,v,.33,null)&&Math.abs(groundFor(u,v)-groundFor(shop.x,shop.z))<.45)
+    choices.push({u,v,shop,score:d+.55*Math.abs(lateral)+(roadNear(u,v,.12)?1.1:0)});
+  }
+ }
+ choices.sort((a,b)=>a.score-b.score);return choices.slice(0,1);
+});
+kh33PaanShops.forEach(({u,v,shop},i)=>destination('Paan Tapri Shop '+(i+1)+' · Ammo Refill',u,v,shop.a,-.11));
+function kh32StarterNear(){return kh28Allowed()&&Math.hypot(x-kh32Supply.u,z-kh32Supply.v)<2.45;}
+function kh32SupplyNear(){
+ if(!kh28Allowed())return null;
+ return kh33PaanShops.find(({u,v,shop})=>Math.hypot(x-u,z-v)<1.55&&(x-shop.x)*Math.sin(shop.a)+(z-shop.z)*Math.cos(shop.a)>1.02)||null;
+}
+function kh33Starter(){
+ if(!kh32StarterNear())return false;
+ if(!kh29HasBag){message('Pick up the backpack inside School first');return true;}
+ kh28SeedCaches();let first=null;
+ for(const id of [0,1])if(!kh28Bag.has(id)&&!kh29Found.has(id)&&!kh29Stash.has(id)&&!kh29Drops.has(id)){
+  kh28Bag.set(id,kh28Gear[id].a);kh29Found.add(id);kh29PickSlot(id);first??=id;
+  const c=kh28Caches.find(q=>q.id===id);if(c){c.found=true;c.mesh.removeFromParent();}
+ }
+ if(first===null){message('Starter equipment already collected · refill at a Paan Tapri');return true;}
+ if(kh28Selected===null)kh29Select(first);
+ kh29Save();villageSounds.menuCue('select');message('Starter equipment collected · Paan Tapri for ammo');return true;
+}
 function kh32Refill(){
  if(!kh32SupplyNear())return false;
  if(!kh29HasBag){message('Pick up the backpack inside School first');return true;}
- if(life<kh32SupplyNext){message('Supply restocks shortly');return true;}
- kh28SeedCaches();
- let filled=0,first=null;
- for(const id of [0,1]){
-  if(kh28Bag.has(id)){if(kh28Bag.get(id)<kh32Caps[id]){kh28Bag.set(id,kh32Caps[id]);filled++;}}
-  else if(!kh29Found.has(id)&&!kh29Stash.has(id)&&!kh29Drops.has(id)){
-   kh28Bag.set(id,kh32Caps[id]);kh29Found.add(id);kh29PickSlot(id);filled++;first??=id;
-   const c=kh28Caches.find(q=>q.id===id);if(c){c.found=true;c.mesh.removeFromParent();}
-  }
- }
- if(!filled){message('Carried ammo is full, or equipment is in storage/on the ground');return true;}
- if(kh28Selected===null&&first!==null)kh29Select(first);
- kh32SupplyNext=life+18;kh29Save();villageSounds.menuCue('select');
- message('Supplies collected · Pistol capped at 100 / Rifle at 150');
- return true;
+ const id=kh28Selected;
+ if((id!==0&&id!==1)||!kh28Bag.has(id)){message('Equip your pistol or rifle to refill its ammo');return true;}
+ if(kh28Bag.get(id)>=kh32Caps[id]){message(kh28Gear[id].n+' ammo is full');return true;}
+ if(life<kh32SupplyNext){message('Paan Tapri restocks in '+Math.ceil(kh32SupplyNext-life)+' s');return true;}
+ kh28Bag.set(id,kh32Caps[id]);kh32SupplyNext=life+18;kh29Save();villageSounds.menuCue('select');
+ message('Paan Tapri · '+kh28Gear[id].n+' refilled to '+kh32Caps[id]);return true;
 }
 const kh32OriginalCollect=kh28Collect;
-kh28Collect=()=>kh32SupplyNear()?kh32Refill():kh32OriginalCollect();
+kh28Collect=()=>kh32Refill()||kh33Starter()||kh32OriginalCollect();
 const kh32PriorStatus=window.kh28CombatStatus;
-window.kh28CombatStatus=()=>{const s=kh32PriorStatus();return {...s,near:s.near||kh32SupplyNear(),hands:kh28Allowed()&&kh28Selected===null};};
+window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),refill=!!kh32SupplyNear(),starter=!refill&&kh32StarterNear();return {...s,near:s.near||refill||starter,refill,starter,hands:kh28Allowed()&&kh28Selected===null};};
 const kh32Vitals=kh29El('div','kh32Vitals');kh32Vitals.id='kh32Vitals';
 function kh32MakeMeter(key,label){
  const row=kh29El('div','kh32Meter'),name=kh29El('span','',label),meter=document.createElement('progress'),output=kh29El('output','','100');
@@ -110,4 +129,4 @@ window.kh28CombatTouch=action=>{
 };
 const kh32OldUse=kh28Use;
 kh28Use=()=>kh28Selected===null?kh32HandUse():kh32OldUse();
-window.kh32SupplyState=()=>({spot:[kh32Supply.u,kh32Supply.v],next:kh32SupplyNext,hp:kh32HP,stamina:window.kh26PlayerTest?.state?.().stamina,near:kh32SupplyNear()});
+window.kh32SupplyState=()=>({shops:kh33PaanShops.map(({u,v,shop})=>({label:shop.label,lane:shop.idx,spot:[u,v]})),starterSpot:[kh32Supply.u,kh32Supply.v],next:kh32SupplyNext,hp:kh32HP,stamina:window.kh26PlayerTest?.state?.().stamina,near:!!kh32SupplyNear(),starter:kh32StarterNear()});

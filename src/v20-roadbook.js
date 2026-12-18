@@ -82,7 +82,7 @@
    segments.push(()=>{for(const [b,opt] of buttons){if(b.textContent!==opt.textContent)b.textContent=opt.textContent;b.disabled=select.disabled||opt.disabled;b.setAttribute('aria-pressed',String(select.value===opt.value));}});
   }
   buttonsFor('v7Quality','Preset quality');buttonsFor('khCamera','Camera view');buttonsFor('v7Shoulder','Shoulder view');
-  buttonsFor('v7Look','Look sensitivity');buttonsFor('v13Preset','Outfit');buttonsFor('v13Style','Shirt style');buttonsFor('v13Accessory','Accessory');
+  buttonsFor('v7Look','Look sensitivity');buttonsFor('v13Preset','Outfit');buttonsFor('v13Style','Shirt style');
   function groupFor(input,title,extra=''){
    const label=input.closest('label'),row=el('div','kh21OptionRow '+extra),group=el('div','kh21Options');
    label.before(row);label.hidden=true;group.setAttribute('role','group');group.setAttribute('aria-label',title);

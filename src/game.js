@@ -12068,26 +12068,30 @@ radarDraw=function(){let k=rk,W=240,H=240,sc=3.4;k.clearRect(0,0,W,H);k.save();k
 };
 
 // Player wardrobe customizer. Only player materials are cloned; NPCs retain their existing materials.
-const v13DefaultAvatar={preset:'original',skin:'original',shirt:'#d0d0d0',pants:'#344d69',shoe:'#d9d5c9',hair:'#282423',style:'plain',accessory:'none'};
-const v13Presets={original:{...v13DefaultAvatar},casual:{skin:'original',shirt:'#456f92',pants:'#30374c',shoe:'#e5e2d9',hair:'#211d1b',style:'plain',accessory:'none'},village:{skin:'original',shirt:'#e5d3ad',pants:'#70614b',shoe:'#4a3e36',hair:'#292421',style:'stripe',accessory:'none'},sport:{skin:'original',shirt:'#ad4c35',pants:'#252d35',shoe:'#e8e9e5',hair:'#1d1d1b',style:'contrast',accessory:'cap'},street:{skin:'original',shirt:'#293a38',pants:'#5f635c',shoe:'#a39586',hair:'#2c241e',style:'plain',accessory:'glasses'}};
-let v13AvatarConfig={...v13DefaultAvatar};try{let x=JSON.parse(localStorage.getItem('khAvatarV13')||'null');if(x&&typeof x==='object')v13AvatarConfig={...v13DefaultAvatar,...x}}catch(e){}
+const v13DefaultAvatar={preset:'original',skin:'original',shirt:'#d0d0d0',pants:'#344d69',shoe:'#d9d5c9',hair:'#282423',style:'plain'};
+const v13Presets={original:{...v13DefaultAvatar},casual:{skin:'original',shirt:'#456f92',pants:'#30374c',shoe:'#e5e2d9',hair:'#211d1b',style:'plain'},village:{skin:'original',shirt:'#e5d3ad',pants:'#70614b',shoe:'#4a3e36',hair:'#292421',style:'stripe'},sport:{skin:'original',shirt:'#ad4c35',pants:'#252d35',shoe:'#e8e9e5',hair:'#1d1d1b',style:'contrast'},street:{skin:'original',shirt:'#293a38',pants:'#5f635c',shoe:'#a39586',hair:'#2c241e',style:'plain'}};
+let v13AvatarConfig={...v13DefaultAvatar};
+try{
+ const old=JSON.parse(localStorage.getItem('khAvatarV13')||'null');
+ if(old&&typeof old==='object'&&!Array.isArray(old)){
+  const {accessory:discarded,...outfit}=old;
+  v13AvatarConfig={...v13DefaultAvatar,...outfit};
+  if(Object.hasOwn(old,'accessory'))localStorage.setItem('khAvatarV13',JSON.stringify(v13AvatarConfig));
+ }
+}catch{}
 const v13SkinPresets=['original','#e2b091','#cc956c','#b4774e','#94603e','#694731','#4e3228'],v13PlayerMaterialCache=new WeakMap(),v13ClothTextures=new Map();
 function v13NeutralTexture(t){if(!t?.image?.width)return t;if(v13ClothTextures.has(t))return v13ClothTextures.get(t);try{let c=document.createElement('canvas'),w=Math.min(t.image.width,512),h=Math.min(t.image.height,512);c.width=w;c.height=h;let k=c.getContext('2d');k.drawImage(t.image,0,0,w,h);let d=k.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=4){let g=.299*d.data[i]+.587*d.data[i+1]+.114*d.data[i+2];g=155+g*.39;d.data[i]=d.data[i+1]=d.data[i+2]=g;}k.putImageData(d,0,0);let nt=new T.CanvasTexture(c);nt.flipY=t.flipY;nt.colorSpace=T.SRGBColorSpace;nt.needsUpdate=true;v13ClothTextures.set(t,nt);return nt}catch(e){return t}}
-const v13HeadAccessories=new WeakMap();
-function v13Accessories(rig){if(v13HeadAccessories.has(rig))return v13HeadAccessories.get(rig);let head=rig.nodes.find(n=>n.name==='Head'),cap=group(head),glasses=group(head),dark=v13Mat(0x182128,.55),visor=v13Mat(0x202729,.37),metal=v13Mat(0x262322,.35,.3);ell(cap,dark,0,.161,0,.107,.049,.108);box(cap,dark,0,.139,.079,.165,.016,.16);
- for(let q of [-1,1]){box(glasses,visor,q*.043,.109,.082,.069,.035,.014);rod3(glasses,metal,q*.078,.115,.080,q*.098,.115,-.023,.007)}rod3(glasses,metal,-.014,.115,.084,.014,.115,.084,.006);cap.visible=false;glasses.visible=false;let result={cap,glasses};v13HeadAccessories.set(rig,result);return result;}
 function v13ApplyAvatar(rig){if(!rig)return;let data=v13PlayerMaterialCache.get(rig);if(!data){data=[];let i=0;rig.model.traverse(o=>{if(!o.isSkinnedMesh)return;let source=khMaterials[i];o.material=o.material.clone();data.push({m:o.material,source,i});i++});v13PlayerMaterialCache.set(rig,data)}
  let C=v13AvatarConfig,original=C.preset==='original';for(let {m,source,i} of data){m.color.copy(source.color);m.map=source.map;
   if(i===0&&C.skin!=='original')m.color.set(C.skin);
   if(!original){if(i>=8&&i<=11){m.color.set(C.pants);m.map=v13NeutralTexture(source.map)}else if(i===12||i===13){m.color.set(i===13&&C.style==='contrast'?'#d6e1e0':C.shirt);m.map=C.style==='stripe'?v13StripeTexture(C.shirt):v13NeutralTexture(source.map);if(C.style==='stripe')m.color.set(0xffffff)}else if(i===14||i===18){m.color.set(C.shoe);m.map=v13NeutralTexture(source.map)}else if(i===19)m.color.set(C.hair);}
   m.needsUpdate=true;
  }
- const a=v13Accessories(rig);a.cap.visible=C.accessory==='cap';a.glasses.visible=C.accessory==='glasses';
 }
 const v13PatternTextures=new Map();function v13StripeTexture(c){if(v13PatternTextures.has(c))return v13PatternTextures.get(c);let cn=document.createElement('canvas');cn.width=cn.height=256;let k=cn.getContext('2d');k.fillStyle=c;k.fillRect(0,0,256,256);k.fillStyle='#ffffff38';for(let y=12;y<256;y+=36)k.fillRect(0,y,256,8);let t=new T.CanvasTexture(cn);t.colorSpace=T.SRGBColorSpace;t.flipY=false;v13PatternTextures.set(c,t);return t;}
 const v13Nav=$('v7Tabs');const v13AvatarTab=document.createElement('button');v13AvatarTab.dataset.tab='avatar';v13AvatarTab.textContent='Avatar';v13Nav.append(v13AvatarTab);const v13FeatureTab=document.createElement('button');v13FeatureTab.dataset.tab='features';v13FeatureTab.textContent='Features / फीचर्स';v13Nav.append(v13FeatureTab);
 const v13AvatarPanel=document.createElement('div');v13AvatarPanel.className='v7panel v13AvatarPanel';v13AvatarPanel.dataset.panel='avatar';v13AvatarPanel.hidden=true;
-v13AvatarPanel.innerHTML='<h2>VISHWAJWET · Avatar studio</h2><div class="v13AvatarLayout"><div class="v13Preview"><canvas id="v13AvatarCanvas"></canvas><div><button id="v13TurnLeft" title="Rotate left">↶</button><span>LIVE PREVIEW</span><button id="v13TurnRight" title="Rotate right">↷</button></div></div><div class="v13Wardrobe"><label>Outfit<select id="v13Preset"><option value="original">Original outfit</option><option value="casual">Casual</option><option value="village">Village</option><option value="sport">Sport</option><option value="street">Street</option><option value="custom">Custom</option></select></label><div class="v13Skin"><span>Skin tone</span><div id="v13SkinSwatches"></div></div><label>T-shirt <input type="color" id="v13Shirt"></label><label>Jeans <input type="color" id="v13Pants"></label><label>Shoes <input type="color" id="v13Shoe"></label><label>Hair <input type="color" id="v13Hair"></label><label>Shirt style<select id="v13Style"><option value="plain">Plain</option><option value="stripe">Striped</option><option value="contrast">Contrast collar</option></select></label><label>Accessory<select id="v13Accessory"><option value="none">None</option><option value="cap">Cap</option><option value="glasses">Sunglasses</option></select></label><div class="v13AvatarButtons"><button id="v13ResetAvatar">Reset</button><button id="v13SaveAvatar">✓ Apply &amp; Save</button></div></div></div><small id="v13AvatarStatus">Changes appear on your player. Clothing uses the existing player model.</small>';
+v13AvatarPanel.innerHTML='<h2>VISHWAJWET · Avatar studio</h2><div class="v13AvatarLayout"><div class="v13Preview"><canvas id="v13AvatarCanvas"></canvas><div><button id="v13TurnLeft" title="Rotate left">↶</button><span>LIVE PREVIEW</span><button id="v13TurnRight" title="Rotate right">↷</button></div></div><div class="v13Wardrobe"><label>Outfit<select id="v13Preset"><option value="original">Original outfit</option><option value="casual">Casual</option><option value="village">Village</option><option value="sport">Sport</option><option value="street">Street</option><option value="custom">Custom</option></select></label><div class="v13Skin"><span>Skin tone</span><div id="v13SkinSwatches"></div></div><label>T-shirt <input type="color" id="v13Shirt"></label><label>Jeans <input type="color" id="v13Pants"></label><label>Shoes <input type="color" id="v13Shoe"></label><label>Hair <input type="color" id="v13Hair"></label><label>Shirt style<select id="v13Style"><option value="plain">Plain</option><option value="stripe">Striped</option><option value="contrast">Contrast collar</option></select></label><div class="v13AvatarButtons"><button id="v13ResetAvatar">Reset</button><button id="v13SaveAvatar">✓ Apply &amp; Save</button></div></div></div><small id="v13AvatarStatus">Changes appear on your player. Clothing uses the existing player model.</small>';
 settings.querySelector('.v7setting').insertBefore(v13AvatarPanel,settings.querySelector('footer'));
 const v13Guide=[
  ['खेलना और कैमरा',[['W A S D','चलें या वाहन चलाएँ। दिशा कैमरे के अनुसार बदलती है।'],['Shift','दौड़ें।'],['माउस खींचें / Arrow keys','दृश्य और दिशा बदलें।'],['C','पहले व्यक्ति और तीसरे व्यक्ति का कैमरा बदलें। तीसरे व्यक्ति में खिलाड़ी का पूरा शरीर दिखता है।'],['Q','ईगल व्यू खोलें। WASD से उड़ें, Space ऊपर, C नीचे, Shift तेज़; Q से वापस।'],['H','HUD छिपाएँ या वापस दिखाएँ।'],['R','खेल की वर्तमान स्थिति रीसेट करें।']]],
@@ -12097,7 +12101,7 @@ const v13Guide=[
  ['संगीत और मोबाइल',[['K','सलून के पास रेडियो खोलें। पास आते ही बाहरी MP3 अपने आप बजती है।'],['O','अपना इन-गेम मोबाइल खोलें। Play दबाने से earphones पर संगीत चलता है।'],['Space / ← / →','Music panel खुला हो तो Play/Pause या पिछला/अगला track।'],['Playlist / Volume / Seek','गाना चुनें, आवाज कम/ज्यादा करें, समय बदलें। Track markers अनुमानित हैं।'],['सलून के पास जाएँ','Earphones बंद होते हैं, वही गाना सलून के speaker पर जारी रहता है। व्यक्तिगत mode चालू हो तो बाहर फिर earphones से चलता है।'],['V','पूरे गेम का sound चालू/बंद करें; यदि MP3 नहीं मिली तो Choose MP3 से file चुनें।']]],
  ['मौसम और समय',[['N / घड़ी','सुबह, दोपहर, शाम और रात का समय बदलें।'],['Y','बारिश चालू या बंद करें; बारिश में सड़कें गीली और NPC छाते/आश्रय का उपयोग करते हैं।'],['Settings → Game','Automatic clock, automatic weather, बारिश तथा गीली सड़क के विकल्प बदलें।'],['रात','गली, पहाड़ और शहर में लैंप जलते हैं; वाहनों के head और tail lights दिखाई देते हैं।']]],
  ['वाहन और फोटो',[['F','ऑटो, बस या शहर की गाड़ी के पास सीट चुनें। जहाँ दोनों सीटें हैं, Passenger या Driver चुनें।'],['F · Get out','गाड़ी रुकी हो तो उतरें। रास्ता बंद हो तो दूसरी जगह रुकें।'],['📷 · Photo Mode','फ़ोन के पास कैमरा दबाएँ; फोटो मोड में माउस व्हील से ज़ूम करें।']]],
- ['सेटिंग और अवतार',[['Esc / ⚙','गेम का pause और settings menu खोलें; Esc से खेल में लौटें।'],['Graphics','Quality और first/third-person camera समायोजित करें।'],['Controls','माउस की sensitivity और स्क्रीन पर controls बदलें।'],['Avatar','खिलाड़ी का skin tone, shirt, jeans, shoes, hair color, style और accessory चुनें। लाइव preview घुमाएँ और Apply & Save करें।'],['Audio','गेम की आवाज चालू या बंद करें।'],['Features / फीचर्स','इस हिंदी सूची से किसी भी उपलब्ध सुविधा को समझें।']]]
+ ['सेटिंग और अवतार',[['Esc / ⚙','गेम का pause और settings menu खोलें; Esc से खेल में लौटें।'],['Graphics','Quality और first/third-person camera समायोजित करें।'],['Controls','माउस की sensitivity और स्क्रीन पर controls बदलें।'],['Avatar','खिलाड़ी का skin tone, shirt, jeans, shoes, hair color और style चुनें। लाइव preview घुमाएँ और Apply & Save करें।'],['Audio','गेम की आवाज चालू या बंद करें।'],['Features / फीचर्स','इस हिंदी सूची से किसी भी उपलब्ध सुविधा को समझें।']]]
 ];
 v13Guide.push(['अकोला शहर V16',[['बस','गाँव की लाल बस नए पुल से अकोला बस डेपो तक जाती है।'],['I / U','शहर में दिए हुए 23 अलग-अलग कार, SUV, वैन, पिकअप और ट्रक के मॉडल चलते हैं। I से ड्राइव करें, U से यात्री बनें, E से उतरें।'],['ट्रैफिक','लाल और पीली बत्ती पर AI वाहन रुकते हैं; हरी बत्ती पर चलते हैं। पैदल यात्री होने पर हॉर्न देते हैं।'],['M','अकोला Clock Tower, दोनों मॉल, बस डेपो और दूसरे शहर के स्थान नक्शे पर देखें।']]]);
 const v13FeaturePanel=document.createElement('div');v13FeaturePanel.className='v7panel v13FeaturePanel';v13FeaturePanel.dataset.panel='features';v13FeaturePanel.hidden=true;v13FeaturePanel.innerHTML='<h2>सभी फीचर्स और कैसे खेलें</h2><label class="v13Search">फीचर खोजें<input id="v13FeatureSearch" type="search" placeholder="जैसे: बस, मोबाइल, नक्शा"></label><div id="v13Guide"></div>';settings.querySelector('.v7setting').insertBefore(v13FeaturePanel,settings.querySelector('footer'));
@@ -12106,11 +12110,11 @@ $('v13FeatureSearch').oninput=e=>v13RenderGuide(e.target.value);v13RenderGuide()
 let v13PreviewScene,v13PreviewRenderer,v13PreviewCam,v13PreviewRig,v13PreviewYaw=0,v13AvatarRAF=0;
 function v13Preview(){if(v13PreviewRenderer)return;try{v13PreviewScene=new T.Scene();v13PreviewScene.background=new T.Color(0x1c292f);let hemi=new T.HemisphereLight(0xe7f1ff,0x8c725a,2.0);v13PreviewScene.add(hemi);let sun=new T.DirectionalLight(0xffecd3,2.5);sun.position.set(3,5,4);v13PreviewScene.add(sun);v13PreviewCam=new T.PerspectiveCamera(38,1,.04,20);v13PreviewCam.position.set(0,1.03,3.5);v13PreviewCam.lookAt(0,.94,0);v13PreviewRenderer=new T.WebGLRenderer({canvas:$('v13AvatarCanvas'),antialias:true,alpha:false});v13PreviewRenderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio));v13PreviewRenderer.outputColorSpace=T.SRGBColorSpace;v13PreviewRig=makeAvatar(v13PreviewScene,true);v13PreviewRig.r.visible=true;v13ApplyAvatar(v13PreviewRig);v13PreviewRig.r.rotation.y=v13PreviewYaw;let pl=mesh(v13PreviewScene,new T.CylinderGeometry(.55,.62,.09,32),v13Mat(0x43595c),0,-.065,0);v13PreviewTick()}catch(e){$('v13AvatarStatus').textContent='Preview unavailable; avatar changes still apply to the player.'}}
 function v13PreviewTick(){if(!settings.open||v13AvatarPanel.hidden){v13AvatarRAF=0;return}let el=$('v13AvatarCanvas'),w=Math.max(120,el.clientWidth),h=Math.max(230,el.clientHeight);if(el.width!==Math.round(w*v13PreviewRenderer.getPixelRatio())||el.height!==Math.round(h*v13PreviewRenderer.getPixelRatio())){v13PreviewRenderer.setSize(w,h,false);v13PreviewCam.aspect=w/h;v13PreviewCam.updateProjectionMatrix()}v13PreviewRig.r.rotation.y=v13PreviewYaw;setAvatarAction(v13PreviewRig,'Idle',.055);v13PreviewRenderer.render(v13PreviewScene,v13PreviewCam);v13AvatarRAF=requestAnimationFrame(v13PreviewTick)}
-function v13SyncAvatar(){let c=v13AvatarConfig;$('v13Preset').value=c.preset;for(let [id,key] of [['v13Shirt','shirt'],['v13Pants','pants'],['v13Shoe','shoe'],['v13Hair','hair'],['v13Style','style'],['v13Accessory','accessory']])$(id).value=c[key];$('v13SkinSwatches').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.skin===c.skin));}
+function v13SyncAvatar(){let c=v13AvatarConfig;$('v13Preset').value=c.preset;for(let [id,key] of [['v13Shirt','shirt'],['v13Pants','pants'],['v13Shoe','shoe'],['v13Hair','hair'],['v13Style','style']])$(id).value=c[key];$('v13SkinSwatches').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.skin===c.skin));}
 function v13ApplyAll(){v13ApplyAvatar(avatar);v13ApplyAvatar(indoorAvatar);v13ApplyAvatar(v13PreviewRig);v13SyncAvatar();$('v13AvatarStatus').textContent='Preview updated. Apply & Save to retain your look.'}
 for(let [i,col] of v13SkinPresets.entries()){let b=document.createElement('button');b.dataset.skin=col;b.style.background=col==='original'?'#a47a5b':col;b.title=col==='original'?'Original skin':('Skin tone '+i);b.setAttribute('aria-label',b.title);b.onclick=()=>{v13AvatarConfig.skin=col;v13ApplyAll()};$('v13SkinSwatches').append(b)}
 $('v13Preset').onchange=e=>{let p=e.target.value;if(p!=='custom'){let skin=v13AvatarConfig.skin;v13AvatarConfig={...v13Presets[p],preset:p,skin:p==='original'?'original':skin}}else v13AvatarConfig.preset=p;v13ApplyAll()};
-for(let [id,key] of [['v13Shirt','shirt'],['v13Pants','pants'],['v13Shoe','shoe'],['v13Hair','hair'],['v13Style','style'],['v13Accessory','accessory']])$(id).oninput=e=>{v13AvatarConfig[key]=e.target.value;if(key!=='accessory')v13AvatarConfig.preset='custom';v13ApplyAll()};
+for(let [id,key] of [['v13Shirt','shirt'],['v13Pants','pants'],['v13Shoe','shoe'],['v13Hair','hair'],['v13Style','style']])$(id).oninput=e=>{v13AvatarConfig[key]=e.target.value;v13AvatarConfig.preset='custom';v13ApplyAll()};
 $('v13ResetAvatar').onclick=()=>{v13AvatarConfig={...v13DefaultAvatar};v13ApplyAll()};$('v13SaveAvatar').onclick=()=>{v13ApplyAll();try{localStorage.setItem('khAvatarV13',JSON.stringify(v13AvatarConfig));$('v13AvatarStatus').textContent='✓ Avatar saved on this browser.'}catch(e){$('v13AvatarStatus').textContent='Avatar applied for this session.'}};
 $('v13TurnLeft').onclick=()=>v13PreviewYaw+=PI/4;$('v13TurnRight').onclick=()=>v13PreviewYaw-=PI/4;
 let v13PreviewDrag=null;$('v13AvatarCanvas').onpointerdown=e=>{v13PreviewDrag=e.clientX;e.target.setPointerCapture(e.pointerId)};$('v13AvatarCanvas').onpointermove=e=>{if(v13PreviewDrag!==null){v13PreviewYaw+=(e.clientX-v13PreviewDrag)*.012;v13PreviewDrag=e.clientX}};$('v13AvatarCanvas').onpointerup=$('v13AvatarCanvas').onpointercancel=()=>v13PreviewDrag=null;
@@ -12125,7 +12129,7 @@ window.v13Test={
   walkGate(){review.pose(0,138,PI,0);keys={KeyW:true,ShiftLeft:true};for(let i=0;i<110;i++)walk(.1);keys={};playerCamera(.1);return {x,z,passed:z>190};},
   testDrive(){let o=v13City.traffic.at(-1);review.pose(o.f.u+1.8,o.f.v,0,0);v15Drive(o,false);keys.KeyW=true;for(let i=0;i<15;i++){walk(.1);v13Update(.1);playerCamera(.1)}keys={};return {before:'parked',vehicle:controlled?.name,x,z,visible:avatar.r.visible,cam:camera.position.toArray()}},
   exit(){if(controlled)land();return {x,z,controlled:!!controlled}},
-  avatarState(){return {config:v13AvatarConfig,cloned:v13PlayerMaterialCache.get(avatar)?.length,colors:v13PlayerMaterialCache.get(avatar)?.map(x=>x.m.color.getHexString()),preview:!!v13PreviewRig,accessories:v13HeadAccessories.get(avatar)?.cap.visible}},
+  avatarState(){return {config:v13AvatarConfig,cloned:v13PlayerMaterialCache.get(avatar)?.length,colors:v13PlayerMaterialCache.get(avatar)?.map(x=>x.m.color.getHexString()),preview:!!v13PreviewRig}},
 };
 window.v14Test={
  state(){return {assets:!!v14Assets,stats:v14Assets?.stats,npcs:v14People.length,unique:new Set(v14People.map(p=>p.v14Npc)).size,roles:[...new Set(v14People.map(p=>p.v14Role))],taxis:v13City.traffic.filter(o=>o.kind==='taxi').map(o=>({i:o.taxiIndex,u:o.f.u,v:o.f.v,driver:!!o.rig,passenger:!!o.passenger,model:o.model.children.length})),busRoute:{length:busLife.route.length,stops:busLife.data.stops,furthest:Math.max(...busLife.route.map(p=>p[1])),model:!!busLife.model.userData.v14Bus},signals:v14Junctions.length,billboards:v14Signs.length,clocks:v14ClockHands.length,horns:v14PedHorns,pedStops:v14PedStops}},
@@ -12751,110 +12755,7 @@ const kh27PlayerTools=(()=>{
   state:()=>({position:[x,z],checkpoint:points.at(-1)||null,staminaOn,stamina,winded,photo:v18PhotoOn,pose:poseName,cameraThird:thirdPerson,fov:camera.fov,orbit:orbitOn()?{azimuth:orbitTurn,elevation:orbitLift}:null,photoClean})};
 })();
 window.kh26PlayerTest=kh27PlayerTools;
-// Clear rain film over the actual clothes, rebuilt from sampled skeletal joints.
-const kh29Coats=new WeakMap();
-const kh29Film=new T.MeshStandardMaterial({color:0xd2e8e7,transparent:true,opacity:.23,roughness:.32,metalness:.025,depthWrite:false,side:T.FrontSide});
-const kh29Edge=new T.LineBasicMaterial({color:0xe4f4ed,transparent:true,opacity:.32,depthWrite:false});
-const kh32SleeveGeometry=new WeakMap();
-const kh32SleeveMaterial=kh29Film.clone();kh32SleeveMaterial.customProgramCacheKey=()=> 'kh32-skin-fit-film';
-kh32SleeveMaterial.onBeforeCompile=shader=>{
- shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float kh32FilmMask;\nattribute float kh32Cuff;\nvarying vec2 kh32Sleeve;').replace('#include <begin_vertex>','#include <begin_vertex>\nkh32Sleeve = vec2(kh32FilmMask,kh32Cuff);\ntransformed += normalize(normal) * (0.005 + 0.010*kh32FilmMask);');
- shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 kh32Sleeve;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a *= kh32Sleeve.x;\nif (diffuseColor.a < .008) discard;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75,.83,.81), kh32Sleeve.y*.35);');
-};
-function kh32SleeveSource(source,isTee){
- const src=source.geometry,memo=kh32SleeveGeometry.get(src);if(memo)return memo;
- const pos=src.getAttribute('position'),idx=src.getAttribute('skinIndex'),w=src.getAttribute('skinWeight'),bs=source.skeleton.bones;
- const upper=new Set(bs.flatMap((b,i)=>/^(Left|Right)(Shoulder|Arm|ForeArm)$/.test(b.name)?[i]:[]));
- const fore=new Set(bs.flatMap((b,i)=>/^(Left|Right)ForeArm$/.test(b.name)?[i]:[]));
- const hands=new Set(bs.flatMap((b,i)=>/^(Left|Right)Hand/.test(b.name)?[i]:[]));
- const mask=new Float32Array(pos.count),cuff=new Float32Array(pos.count),vp=['getX','getY','getZ','getW'],sm=T.MathUtils.smoothstep;
- for(let i=0;i<pos.count;i++){
-  const x=Math.abs(pos.getX(i));if(x<.15||x>.55)continue;
-  let a=0,b=0,c=0;
-  for(const v of vp){const id=idx[v](i),n=w[v](i);if(upper.has(id))a+=n;if(fore.has(id))b+=n;if(hands.has(id))c+=n;}
-  mask[i]=isTee?sm(x,.184,.274)*sm(a,.08,.46):sm(x,.315,.368)*sm(b,.12,.41)*(1-sm(c,.08,.68))*(1-sm(x,.486,.525));
-  if(!isTee)cuff[i]=sm(x,.449,.465)*(1-sm(x,.485,.507));
- }
- const sect=src.index.array,out=[];
- for(let i=0;i<sect.length;i+=3){const a=sect[i],b=sect[i+1],c=sect[i+2];if(mask[a]+mask[b]+mask[c]>.026)out.push(a,b,c);}
- const g=new T.BufferGeometry();for(const name of ['position','normal','skinIndex','skinWeight'])g.setAttribute(name,src.getAttribute(name));
- g.setAttribute('kh32FilmMask',new T.BufferAttribute(mask,1));g.setAttribute('kh32Cuff',new T.BufferAttribute(cuff,1));g.setIndex(out);kh32SleeveGeometry.set(src,g);return g;
-}
-function kh32FitSleeves(rig){
- const originals=[];rig.model.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.kh32Sleeve)originals.push(o);});
- return [0,12].flatMap(i=>{
-  const src=originals[i];if(!src?.skeleton)return [];
-  const mesh=new T.SkinnedMesh(kh32SleeveSource(src,i===12),kh32SleeveMaterial);
-  mesh.name=i===12?'kh32-stitched-shoulder':'kh32-fitted-forearm';mesh.userData.kh32Sleeve=true;
-  mesh.position.copy(src.position);mesh.quaternion.copy(src.quaternion);mesh.scale.copy(src.scale);src.parent.add(mesh);
-  mesh.bindMode=src.bindMode;mesh.bind(src.skeleton,src.bindMatrix);mesh.renderOrder=2;mesh.frustumCulled=false;return [mesh];
- });
-}
-function kh29CoatPanel(parent,rings,divs,edge){
- const n=divs+1,g=new T.BufferGeometry(),p=new T.BufferAttribute(new Float32Array(rings*n*3),3),ix=[];
- p.setUsage(T.DynamicDrawUsage);g.setAttribute('position',p);
- for(let i=0;i<rings-1;i++)for(let j=0;j<divs;j++){const a=i*n+j;ix.push(a,a+1,a+n,a+1,a+n+1,a+n);}g.setIndex(ix);
- const m=new T.Mesh(g,kh29Film);m.frustumCulled=false;m.renderOrder=2;parent.add(m);
- let lp;if(edge){const lg=new T.BufferGeometry();lp=new T.BufferAttribute(new Float32Array((edge==='hem'?divs:2*(rings-1)+divs)*6),3);lp.setUsage(T.DynamicDrawUsage);lg.setAttribute('position',lp);const l=new T.LineSegments(lg,kh29Edge);l.frustumCulled=false;l.renderOrder=3;parent.add(l);}
- return {p,g,lp,rings,divs,n,edge};
-}
-function kh29CoatWrite(panel,point){
- const {p,g,lp,rings,divs,n}=panel;for(let i=0;i<rings;i++)for(let j=0;j<=divs;j++){const v=point(i,j/divs);p.setXYZ(i*n+j,...v);}
- p.needsUpdate=true;g.computeVertexNormals();if(!lp)return;
- let k=0;const add=(a,b)=>{lp.setXYZ(k++,p.getX(a),p.getY(a),p.getZ(a));lp.setXYZ(k++,p.getX(b),p.getY(b),p.getZ(b));};
- if(panel.edge!=='hem')for(let i=0;i<rings-1;i++){add(i*n,(i+1)*n);add(i*n+divs,(i+1)*n+divs);}for(let j=0;j<divs;j++)add(j,j+1);lp.needsUpdate=true;
-}
-function kh29MakeCoat(rig){
- const names=['Hips','Spine2','Neck','Head','HeadTop_End','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand'];
- const bones=Object.fromEntries(names.map(n=>[n,rig.nodes.find(b=>b.name.toLowerCase()===n.toLowerCase())]));
- if(names.some(n=>!bones[n]))return null;
- const root=new T.Group();root.name='kh29-translucent-raincoat';rig.model.add(root);
- const w={root,bones,inv:new T.Matrix4(),last:-1,v:Object.fromEntries(names.map(n=>[n,new T.Vector3()])),body:kh29CoatPanel(root,9,36,'hem'),hood:kh29CoatPanel(root,6,36,true),sleeves:kh32FitSleeves(rig)};kh29Coats.set(rig,w);return w;
-}
-function kh29Raincoat(rig,enabled){
- let a=kh29Coats.get(rig);if(!enabled){if(a){a.root.visible=false;for(const s of a.sleeves)s.visible=false;a.last=-1;}return;}
- if(!a)a=kh29MakeCoat(rig);if(!a)return;a.root.visible=true;for(const s of a.sleeves)s.visible=true;
- 
- rig.model.updateWorldMatrix(true,true);a.inv.copy(rig.model.matrixWorld).invert();const v=a.v;
- for(const n in a.bones)v[n].setFromMatrixPosition(a.bones[n].matrixWorld).applyMatrix4(a.inv);
- const l=v.LeftLeg,r=v.RightLeg,h=v.Hips,n=v.Neck,s=v.Spine2;
- const center=(p,q,t)=>p.clone().lerp(q,t), knees=center(l,r,.5),thigh=center(v.LeftUpLeg,v.RightUpLeg,.5);
- const shL=v.LeftArm,shR=v.RightArm,shoulders=center(shL,shR,.5),top=v.HeadTop_End,head=v.Head;
- const pack=window.kh31BackpackBounds?.(rig), wave=.003*Math.sin(life*3.8);
- const rows=[
-  [center(knees,h,.10),Math.max(.286,Math.abs(l.x-r.x)/2+.14),Math.max(.226,(Math.max(l.z,r.z)-knees.z)+.142),Math.max(.204,(knees.z-Math.min(l.z,r.z))+.122)],
-  [center(knees,thigh,.38),Math.max(.280,Math.abs(l.x-r.x)*.31+.177),.233+Math.abs(l.z-r.z)*.14,.210+Math.abs(l.z-r.z)*.15],
-  [center(h,knees,.22),.267,.250,.199],
-  [h.clone(),.262,.250,.191],
-  [center(h,s,.75),.268,.253,.184],
-  [center(s,shoulders,.42),.282,.255,.184],
-  [center(s,shoulders,.86),.324,.249,.179],
-  [center(shoulders,n,.44),.253,.204,.156],
-  [n.clone().add(new T.Vector3(0,-.012,0)),.132,.109,.110]
- ];
- const signedPow=(x,p)=>Math.sign(x)*Math.pow(Math.abs(x),p),shape=(c,rx,fwd,back,ang,amount=0)=>{
-  const co=Math.cos(ang),si=Math.sin(ang),px=c.x+(rx+amount)*signedPow(si,.62);
-  return [px,c.y,c.z+(co>=0?fwd:back)*signedPow(co,.56)];
- };
- kh29CoatWrite(a.body,(i,f)=>{
-  const [c,rx,fwd,back]=rows[i],ang=f*Math.PI*2,co=Math.cos(ang),q=shape(c,rx,fwd,back,ang,wave*(1-i/8));
-  if(pack&&co<0){
-   const widthFade=1-T.MathUtils.smoothstep(Math.max(pack.min.x-q[0],q[0]-pack.max.x),0,.14);
-   const vGap=Math.max(pack.min.y-c.y,c.y-pack.max.y);
-   const heightFade=1-T.MathUtils.smoothstep(vGap,.03,.175);
-   const rearFade=T.MathUtils.smoothstep(-co,.12,.48);
-   q[2]=T.MathUtils.lerp(q[2],Math.min(q[2],pack.min.z-.035),widthFade*heightFade*rearFade);
-  }
-  return q;
- });
- const hoodRows=[rows.at(-1),[center(n,head,.54),.134,.121,.128],[center(head,top,.12),.149,.155,.134],[center(head,top,.52),.158,.158,.144],[center(head,top,.89),.125,.146,.123],[top.clone().add(new T.Vector3(0,.051,0)),.024,.047,.047]];
- const aperture=[0,.72,1.07,1.06,.68,.15];
- kh29CoatWrite(a.hood,(i,f)=>{
-  if(i===0){const p=a.body.p,k=(a.body.rings-1)*a.body.n+Math.round(f*a.body.divs);return [p.getX(k),p.getY(k),p.getZ(k)];}
-  const [c,rx,front,back]=hoodRows[i],cut=aperture[i];return shape(c,rx,front,back,cut+(Math.PI*2-cut*2)*f);
- });
-}
-// Player life: nearby prompts, social poses, weatherwear and footsteps.
+// Player life: nearby prompts, social poses, wet clothing and footsteps.
 const kh26LifePanel=document.createElement('section'),kh26LifeMenu=document.createElement('div'),kh26LifeToggle=document.createElement('button');
 const kh28Emotes=[
  ['wave','Wave','Wave',2.3,'✋'],['namaste','Namaste','Idle',1.8,'◇'],
@@ -12968,73 +12869,27 @@ window.kh26LifePose=(clip,heading)=>{
  if(life>=kh26IdleAt){kh26IdleAt=life+14+Math.random()*6;kh26IdleTill=life+2.3;}
  return {clip:life<kh26IdleTill?'Look around':'Idle',heading};
 };
-const kh26WetArt=new WeakMap();let kh26Wear='none',kh26Dirt=0,kh26BodyWet=0,kh26WeatherAt=0,kh26LastSurface='dry';
-try{const v=localStorage.getItem('kh26Weatherwear');if(['none','gamcha','coat'].includes(v))kh26Wear=v;}catch{}
-const kh26Wardrobe=v13AvatarPanel.querySelector('.v13Wardrobe'),kh26Layer=document.createElement('fieldset');kh26Layer.className='kh26Weatherwear';
-const kh26WearTitle=document.createElement('legend');kh26WearTitle.textContent='Weatherwear';kh26Layer.append(kh26WearTitle);
-function kh26WearUI(){for(const b of kh26Layer.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.wear===kh26Wear));}
-for(const [id,label] of [['none','None'],['gamcha','Gamcha'],['coat','Raincoat (in rain)']]){
- const b=document.createElement('button');b.type='button';b.dataset.wear=id;b.textContent=label;b.onclick=()=>{kh26Wear=id;try{localStorage.setItem('kh26Weatherwear',id);}catch{}kh26WearUI();kh26UpdateWear(avatar);kh26UpdateWear(indoorAvatar);kh26UpdateWear(v13PreviewRig);};kh26Layer.append(b);
-}
-(kh26Wardrobe||v13AvatarPanel).insertBefore(kh26Layer,kh26Wardrobe?.querySelector('.v13AvatarButtons')||null);kh26WearUI();
-const kh26Mat=(color,roughness)=>new T.MeshStandardMaterial({color,roughness});
-const kh26Tin=kh26Mat(0xe8e1c8,.46);
-const kh28FabricClock={value:0};
-function kh27FabricMaterial(original,kind){
- const m=original.clone();
- if(kind==='coat'){m.map=null;m.color.setHex(0x627454);m.roughness=.47;}
- m.customProgramCacheKey=()=>`kh27-weatherwear-${kind}`;
- m.onBeforeCompile=(shader)=>{
-  shader.uniforms.kh28FabricClock=kh28FabricClock;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;').replace('#include <begin_vertex>','#include <begin_vertex>\nkh27Bind = position;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;\nuniform float kh28FabricClock;');
-  const art=kind==='coat'?`vec3 p = kh27Bind;
-   float isFront=smoothstep(.05,.108,p.z), zip=(1.-smoothstep(.006,.013,abs(p.x)))*isFront;
-   float teeth=.86+.14*sin(p.y*660.);
-   float stormFlap=smoothstep(.012,.018,abs(p.x))*(1.-smoothstep(.021,.031,abs(p.x)))*isFront;
-   float pocketLine=(1.-smoothstep(.005,.012,abs(p.y-(1.055+abs(p.x)*.16))))*smoothstep(.068,.095,abs(p.x))*(1.-smoothstep(.126,.166,abs(p.x)))*isFront;
-   float hem=1.-smoothstep(.858,.892,p.y);
-   diffuseColor.rgb*=1.-hem*.16-stormFlap*.1-pocketLine*.31;
-   diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.10,.12,.078)*teeth, zip*.83);`
-  :kind==='coat-skirt'?`vec3 p=kh27Bind; float shell=smoothstep(.505,.520,p.y); float edge=(1.-smoothstep(.507,.530,p.y))*shell; float front=smoothstep(.025,.10,p.z); float zip=(1.-smoothstep(.006,.013,abs(p.x)))*front; vec3 green=vec3(.124,.174,.089)*(1.-.32*edge-.40*zip); diffuseColor.rgb=mix(diffuseColor.rgb,green,shell);`
-  :`vec3 p = kh27Bind;
-   float drapeX = .135 + .035 * clamp((1.42-p.y)*2.1,0.,1.) + .009*sin(kh28FabricClock*2.5+p.y*8.)*(1.-smoothstep(1.06,1.43,p.y));
-   float edge = abs(p.x-drapeX);
-   float drape=(1.-smoothstep(.052,.057,edge))*smoothstep(1.012,1.032,p.y)*smoothstep(.018,.07,p.z);
-   float stripe=max(smoothstep(.040,.048,edge),(1.-smoothstep(.063,.10,abs(sin((p.y-1.018)*125.))))*.72);
-   vec3 cloth=mix(vec3(.72,.40,.145),vec3(.31,.078,.033),stripe);
-   float weave=.92+.06*sin(p.y*290.)*sin(p.x*450.)+.028*sin(kh28FabricClock*3.2+p.y*22.)*(1.-smoothstep(1.08,1.41,p.y));
-   diffuseColor.rgb=mix(diffuseColor.rgb,cloth*weave,drape);`;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+art);
- };
- return m;
-}
-function kh26GetWear(rig){
+const kh26WetArt=new WeakMap();let kh26Dirt=0,kh26BodyWet=0,kh26WeatherAt=0,kh26LastSurface='dry';
+// Retire the old standalone preference without touching avatar or backpack saves.
+try{localStorage.removeItem('kh26Weatherwear');}catch{}
+const kh26Tin=new T.MeshStandardMaterial({color:0xe8e1c8,roughness:.46});
+function kh26PlayerArt(rig){
  let w=kh26WetArt.get(rig);if(w)return w;
- const neck=rig.nodes.find(n=>n.name==='Neck'),spine=rig.nodes.find(n=>n.name==='Spine2'),hand=rig.nodes.find(n=>n.name==='RightHand');if(!neck||!spine||!hand)return null;
- const scarf=group(neck),coat=group(spine),cup=group(hand,.045,.09,.015);
+ const hand=rig.nodes.find(n=>n.name==='RightHand');if(!hand)return null;
+ const cup=group(hand,.045,.09,.015);
  cyl(cup,kh26Tin,0,0,0,.039,.032,.075,12);cyl(cup,0x794c31,0,.038,0,.035,.035,.003,10);
  const cloth=(v13PlayerMaterialCache.get(rig)||[]).filter(({i})=>i>=8&&i<=13);
- const shirts=[];let meshIndex=0;
- rig.model.traverse(o=>{if(!o.isSkinnedMesh)return;const i=meshIndex++;if(i===12||i===13)shirts.push({o,original:o.material,coat:kh27FabricMaterial(o.material,'coat'),gamcha:kh27FabricMaterial(o.material,'gamcha')});else if(i>=8&&i<=11)shirts.push({o,original:o.material,coat:kh27FabricMaterial(o.material,'coat-skirt'),gamcha:o.material});});
- w={scarf,coat,cup,cloth,shirts,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};cup.visible=false;kh26WetArt.set(rig,w);return w;
-}
-function kh26UpdateWear(rig){
- kh28FabricClock.value=life;
- if(!rig)return;const w=kh26GetWear(rig);if(!w)return;
- w.scarf.visible=kh26Wear==='gamcha';w.coat.visible=kh26Wear==='coat'&&(rig===v13PreviewRig||(raining&&!inside&&!controlled&&!mounted));
- for(const s of w.shirts){
-  const next=w.scarf.visible?s.gamcha:s.original;
-  if(next===s.gamcha&&next!==s.original){if(next.map!==s.original.map){next.map=s.original.map;next.needsUpdate=true;}next.color.copy(s.original.color);next.roughness=s.original.roughness;}
-  if(s.o.material!==next)s.o.material=next;
- }
- kh29Raincoat(rig,w.coat.visible&&(rig===v13PreviewRig||(raining&&thirdPerson)));
+ w={cup,cloth,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};
+ cup.visible=false;kh26WetArt.set(rig,w);return w;
 }
 const kh26AvatarApply=v13ApplyAvatar;
 v13ApplyAvatar=function(rig){
- const q=kh26AvatarApply(rig);if(rig){const w=kh26WetArt.get(rig);if(w)w.base=w.cloth.map(({m},i)=>[m.color.clone(),w.base[i][1]]);kh26UpdateWear(rig);}return q;
+ const q=kh26AvatarApply(rig);
+ const w=rig&&kh26WetArt.get(rig);
+ if(w)w.base=w.cloth.map(({m},i)=>[m.color.clone(),w.base[i][1]]);
+ return q;
 };
-kh26UpdateWear(avatar);
+kh26PlayerArt(avatar);
 const kh26BaseStep=villageSounds.step,kh26SparkN=32,kh26SparkPos=new Float32Array(kh26SparkN*3).fill(-1000),kh26SparkGeo=new T.BufferGeometry();
 kh26SparkGeo.setAttribute('position',new T.BufferAttribute(kh26SparkPos,3));
 const kh26SparkObj=new T.Points(kh26SparkGeo,new T.PointsMaterial({color:0xb7dbe3,size:.037,transparent:true,opacity:.64,depthWrite:false}));kh26SparkObj.frustumCulled=false;kh26SparkObj.visible=false;street.add(kh26SparkObj);
@@ -13064,14 +12919,14 @@ const kh26OldProps=v12PlayerProps;
 v12PlayerProps=function(rig,dt,indoor=false){
  kh26OldProps(rig,dt,indoor);
  if(rig!==avatar||!kh26FreeFeet()||!thirdPerson){const w=rig&&kh26WetArt.get(rig);if(w)w.cup.visible=false;return;}
- const w=kh26GetWear(rig);if(!w)return;w.cup.visible=kh26Social==='tea';
+ const w=kh26PlayerArt(rig);if(!w)return;w.cup.visible=kh26Social==='tea';
  const chain=(s,u,v,f)=>reach([bone(s+'Arm'),bone(s+'ForeArm'),bone(s+'Hand')],rig.r.localToWorld(new T.Vector3(u,v,f)),4);
  if(kh26Social==='namaste'){chain('Left',.036,1.31,.20);chain('Right',-.038,1.31,.20);}
  else if(kh26Social==='tea')chain('Right',-.10,1.53,.19);
  else if(kh26Social==='salute')chain('Right',-.13,1.71,.133);
  else if(kh26Social==='point')chain('Right',-.25,1.34,.61);
  else if(kh26Social==='stretch'){chain('Right',-.29,1.94,.043);chain('Left',.29,1.94,.043);}
- else if(raining&&kh26Wear!=='coat'&&rig.current==='Look around'&&Math.sin(life*.55)>.7)chain('Left',.12,1.63,.16);
+ else if(raining&&rig.current==='Look around'&&Math.sin(life*.55)>.7)chain('Left',.12,1.63,.16);
 };
 tick(dt=>{
  const show=kh26FreeFeet()&&!document.body.classList.contains('clean');kh26LifePanel.hidden=!show;if(!show&&!kh26LifeMenu.hidden)kh26LifeShow(false);
@@ -13083,9 +12938,9 @@ tick(dt=>{
  if(face?.emissive){face.emissive.setRGB(.032,.018,.012);face.emissiveIntensity=(!inside&&!flight&&hour===3)? .71 : 0;}
  w.cloth.forEach(({m,i},j)=>{const [color,rough]=w.base[j];m.color.copy(color).multiplyScalar(1-kh26BodyWet*.17-(i<12?kh26Dirt*.15:0));m.roughness=Math.max(.28,rough-kh26BodyWet*.24);});
 });
-v13Guide.push(['Player life',[['Z · Actions','Action wheel में Wave, Namaste, Clap, Dance और बाकी actions चुनें। तीर से चुनें, Enter से चलाएँ।'],['F · Focused action','सामने वाले prompt का काम करें। वाहन और बात के पुराने controls भी चलते हैं।'],['Avatar · Weatherwear','Gamcha या Raincoat चुनें। Raincoat बारिश में दिखता है; पसंद इसी browser में रहती है।']]]);
+v13Guide.push(['Player life',[['Z · Actions','Action wheel में Wave, Namaste, Clap, Dance और बाकी actions चुनें। तीर से चुनें, Enter से चलाएँ।'],['F · Focused action','सामने वाले prompt का काम करें। वाहन और बात के पुराने controls भी चलते हैं।']]]);
 v13RenderGuide();
-window.kh26LifeTest=()=>({wear:kh26Wear,surface:kh26LastSurface,pose:kh26Social,focus:kh26Focus?.label,coat:kh26WetArt.get(avatar)?.coat.visible,scarf:kh26WetArt.get(avatar)?.scarf.visible,dirt:kh26Dirt,wet:kh26BodyWet});
+window.kh26LifeTest=()=>({surface:kh26LastSurface,pose:kh26Social,focus:kh26Focus?.label,dirt:kh26Dirt,wet:kh26BodyWet});
 // V26 player identity. The asset key stays stable; only the player-facing name changes.
 const kh26DefaultName='VISHWAJWET',kh26ProfileKey='kh26PlayerName';
 function kh26CleanName(value){
@@ -13951,8 +13806,8 @@ function kh29Frame(){
  const nearBag=kh29SchoolNear(),drop=kh29ClosestDrop(),cache=kh28Find(),walk=kh28Allowed(),visible=(!kh29Overlay&&(walk||kh29ModalAllowed('bag'))&&!document.body.classList.contains('clean'));
  kh29Main.hidden=!visible||(!walk&&!kh29HasBag);
  kh29Active.hidden=!walk;kh29Belt.hidden=!walk;kh29Tools.hidden=!kh29HasBag;kh29WheelButton.hidden=!walk;
- const supply=window.kh32SupplyState?.().near;
- const prompt=supply?'Village Supply · Refill [X]':nearBag?'Backpack · Pick up [X]':drop?kh28Gear[drop.id].n+' · Pick up [X]':cache?(kh29HasBag?'Equipment cache · Pick up [X]':'Backpack required · School'):'';
+ const supply=window.kh28CombatStatus?.();
+ const prompt=supply?.refill?'Paan Tapri · Refill ammo [X]':supply?.starter?'Starter equipment · Pick up [X]':nearBag?'Backpack · Pick up [X]':drop?kh28Gear[drop.id].n+' · Pick up [X]':cache?(kh29HasBag?'Equipment cache · Pick up [X]':'Backpack required · School'):'';
  if(kh29Pickup.textContent!==prompt)kh29Pickup.textContent=prompt;kh29Pickup.hidden=!prompt;
  const state=JSON.stringify([kh28Selected,kh28Bag.get(kh28Selected),kh29Slots,kh29Slots.map(n=>kh29Count(kh28Bag.get(n)))]);
  if(state!==kh29HUDState){
@@ -14461,44 +14316,63 @@ window.addEventListener('keydown',e=>{
   return found;
  };
 })();
-// V32 game UI, finite local inventory restock, and a hand-only arcade interaction.
+// Paan Tapri refills, starter equipment, and the game HUD.
 const kh32Caps=[100,150],kh32Positions=[[16.8,112.4],[18.1,109.1],[21.1,114.8],[10.9,104.4],[5.8,121.0]];
 const kh32Supply=(()=>{
  const [u,v]=kh32Positions.find(([a,b])=>clearAt(a,b,.62,null)&&!roadNear(a,b,.35))||v9Safe(16.8,112.4,.42);
- const h=groundFor(u,v),p=group(street,u,h,v);p.name='Village Supply Shelf';
+ const h=groundFor(u,v),p=group(street,u,h,v);p.name='Starter Equipment Shelf';
  const wood=0x705237,rail=0xc9a47a,steel=0x3e695a,brass=0xe5bd72;
  box(p,wood,0,.41,0,1.04,.70,.46);box(p,rail,0,.74,0,1.19,.10,.57);
  for(const x of [-.54,.54])box(p,wood,x,.47,0,.09,.90,.48);
  for(const x of [-.30,.29]){box(p,steel,x,.88,.02,.40,.21,.31);box(p,rail,x,.994,.02,.418,.045,.332);box(p,brass,x,.88,.18,.094,.046,.016);}
- box(p,wood,0,1.255,-.15,1.22,.28,.08);banner(p,'VILLAGE SUPPLY',0,1.255,-.103,1.14,.21,'#24483e','#fff0cc');
- destination('Village Supply · Village Gate',u+.8,v+.67,0,.2);
+ box(p,wood,0,1.255,-.15,1.22,.28,.08);banner(p,'STARTER GEAR',0,1.255,-.103,1.14,.21,'#24483e','#fff0cc');
+ destination('Starter Equipment · Village Gate',u+.8,v+.67,0,.2);
  return {u,v,p};
 })();
 let kh32SupplyNext=-1,kh32HandsNext=-1,kh32HandAt=-10,kh32HP=100,kh32PrevAir=false,kh32Peak=0,kh32HpAt=-20;
-function kh32SupplyNear(){return kh28Allowed()&&Math.hypot(x-kh32Supply.u,z-kh32Supply.v)<2.45;}
+const kh33PaanShops=marketUpdate.shops.filter(s=>s.open&&s.label.includes('पान')).flatMap(shop=>{
+ const su=Math.sin(shop.a),cv=Math.cos(shop.a),choices=[];
+ for(const d of [1.40,1.65,1.95,2.25,2.60,2.95,3.30]){
+  for(const lateral of [0,-.50,.50,-.84,.84]){
+   const u=shop.x+su*d+cv*lateral,v=shop.z+cv*d-su*lateral;
+   if(clearAt(u,v,.33,null)&&Math.abs(groundFor(u,v)-groundFor(shop.x,shop.z))<.45)
+    choices.push({u,v,shop,score:d+.55*Math.abs(lateral)+(roadNear(u,v,.12)?1.1:0)});
+  }
+ }
+ choices.sort((a,b)=>a.score-b.score);return choices.slice(0,1);
+});
+kh33PaanShops.forEach(({u,v,shop},i)=>destination('Paan Tapri Shop '+(i+1)+' · Ammo Refill',u,v,shop.a,-.11));
+function kh32StarterNear(){return kh28Allowed()&&Math.hypot(x-kh32Supply.u,z-kh32Supply.v)<2.45;}
+function kh32SupplyNear(){
+ if(!kh28Allowed())return null;
+ return kh33PaanShops.find(({u,v,shop})=>Math.hypot(x-u,z-v)<1.55&&(x-shop.x)*Math.sin(shop.a)+(z-shop.z)*Math.cos(shop.a)>1.02)||null;
+}
+function kh33Starter(){
+ if(!kh32StarterNear())return false;
+ if(!kh29HasBag){message('Pick up the backpack inside School first');return true;}
+ kh28SeedCaches();let first=null;
+ for(const id of [0,1])if(!kh28Bag.has(id)&&!kh29Found.has(id)&&!kh29Stash.has(id)&&!kh29Drops.has(id)){
+  kh28Bag.set(id,kh28Gear[id].a);kh29Found.add(id);kh29PickSlot(id);first??=id;
+  const c=kh28Caches.find(q=>q.id===id);if(c){c.found=true;c.mesh.removeFromParent();}
+ }
+ if(first===null){message('Starter equipment already collected · refill at a Paan Tapri');return true;}
+ if(kh28Selected===null)kh29Select(first);
+ kh29Save();villageSounds.menuCue('select');message('Starter equipment collected · Paan Tapri for ammo');return true;
+}
 function kh32Refill(){
  if(!kh32SupplyNear())return false;
  if(!kh29HasBag){message('Pick up the backpack inside School first');return true;}
- if(life<kh32SupplyNext){message('Supply restocks shortly');return true;}
- kh28SeedCaches();
- let filled=0,first=null;
- for(const id of [0,1]){
-  if(kh28Bag.has(id)){if(kh28Bag.get(id)<kh32Caps[id]){kh28Bag.set(id,kh32Caps[id]);filled++;}}
-  else if(!kh29Found.has(id)&&!kh29Stash.has(id)&&!kh29Drops.has(id)){
-   kh28Bag.set(id,kh32Caps[id]);kh29Found.add(id);kh29PickSlot(id);filled++;first??=id;
-   const c=kh28Caches.find(q=>q.id===id);if(c){c.found=true;c.mesh.removeFromParent();}
-  }
- }
- if(!filled){message('Carried ammo is full, or equipment is in storage/on the ground');return true;}
- if(kh28Selected===null&&first!==null)kh29Select(first);
- kh32SupplyNext=life+18;kh29Save();villageSounds.menuCue('select');
- message('Supplies collected · Pistol capped at 100 / Rifle at 150');
- return true;
+ const id=kh28Selected;
+ if((id!==0&&id!==1)||!kh28Bag.has(id)){message('Equip your pistol or rifle to refill its ammo');return true;}
+ if(kh28Bag.get(id)>=kh32Caps[id]){message(kh28Gear[id].n+' ammo is full');return true;}
+ if(life<kh32SupplyNext){message('Paan Tapri restocks in '+Math.ceil(kh32SupplyNext-life)+' s');return true;}
+ kh28Bag.set(id,kh32Caps[id]);kh32SupplyNext=life+18;kh29Save();villageSounds.menuCue('select');
+ message('Paan Tapri · '+kh28Gear[id].n+' refilled to '+kh32Caps[id]);return true;
 }
 const kh32OriginalCollect=kh28Collect;
-kh28Collect=()=>kh32SupplyNear()?kh32Refill():kh32OriginalCollect();
+kh28Collect=()=>kh32Refill()||kh33Starter()||kh32OriginalCollect();
 const kh32PriorStatus=window.kh28CombatStatus;
-window.kh28CombatStatus=()=>{const s=kh32PriorStatus();return {...s,near:s.near||kh32SupplyNear(),hands:kh28Allowed()&&kh28Selected===null};};
+window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),refill=!!kh32SupplyNear(),starter=!refill&&kh32StarterNear();return {...s,near:s.near||refill||starter,refill,starter,hands:kh28Allowed()&&kh28Selected===null};};
 const kh32Vitals=kh29El('div','kh32Vitals');kh32Vitals.id='kh32Vitals';
 function kh32MakeMeter(key,label){
  const row=kh29El('div','kh32Meter'),name=kh29El('span','',label),meter=document.createElement('progress'),output=kh29El('output','','100');
@@ -14573,64 +14447,58 @@ window.kh28CombatTouch=action=>{
 };
 const kh32OldUse=kh28Use;
 kh28Use=()=>kh28Selected===null?kh32HandUse():kh32OldUse();
-window.kh32SupplyState=()=>({spot:[kh32Supply.u,kh32Supply.v],next:kh32SupplyNext,hp:kh32HP,stamina:window.kh26PlayerTest?.state?.().stamina,near:kh32SupplyNear()});
-// V32: file picker applies the owner's five local cues. No audio binaries shipped in public builds.
+window.kh32SupplyState=()=>({shops:kh33PaanShops.map(({u,v,shop})=>({label:shop.label,lane:shop.idx,spot:[u,v]})),starterSpot:[kh32Supply.u,kh32Supply.v],next:kh32SupplyNext,hp:kh32HP,stamina:window.kh26PlayerTest?.state?.().stamina,near:!!kh32SupplyNear(),starter:kh32StarterNear()});
+// V33: approved gameplay cues are served with the game; no local pack, cache, or input is required.
 (()=>{
  const permitted=['A01','A02','A05','A06','A07'],map=new Map(),liveCues=new Map(),cool=new Map();
  const gains={A01:.72,A02:.78,A05:.83,A06:.43,A07:.62};
- const sourceDB='khakata-local-voice-v1';let storage=null,reading=false,activeMale=null,maleNext=0,lastScan=0,lastImpact=-10;
+ let activeMale=null,maleNext=0,lastScan=0,lastImpact=-10;
  const geoRay=new T.Raycaster(),geoMid=new T.Vector2(),origin=new T.Vector3(),mark=new T.Vector3();
  const hits=new WeakMap(),heard=new WeakMap();
- let importButton,removeButton,desc;
- function status(message){if(desc)desc.textContent=message;}
- async function openDb(){
-  if(storage)return storage;
-  if(!window.indexedDB)throw new Error('local storage unavailable');
-  storage=await new Promise((resolve,reject)=>{const req=indexedDB.open(sourceDB,1);
-   req.onupgradeneeded=()=>req.result.createObjectStore('voice');
-   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
-  return storage;
+ const row=document.createElement('section');row.className='v7row kh32LocalAudio';
+ const title=document.createElement('span');title.textContent='Gameplay sounds';
+ const desc=document.createElement('small');desc.setAttribute('aria-live','polite');desc.textContent='Loading game sounds…';
+ const settingsPanel=settings.querySelector('[data-panel="audio"]');if(settingsPanel){row.append(title,desc);settingsPanel.append(row);}
+ function status(){
+  const ready=[...map.values()].filter(d=>d.buffer).length;
+  const failed=[...map.values()].some(d=>d.failed);
+  desc.textContent=ready===permitted.length?'5 sounds ready · included with the game':failed?'Some game sounds could not load · retrying when used':'Loading game sounds…';
  }
- async function transfer(mode,value){
-  const db=await openDb();return new Promise((resolve,reject)=>{
-   const t=db.transaction('voice',mode==='read'?'readonly':'readwrite'),s=t.objectStore('voice');
-   const req=mode==='read'?s.get('pack'):mode==='remove'?s.delete('pack'):s.put(value,'pack');
-   t.oncomplete=()=>resolve(req.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);
-  });
+ const paths={A01:'goat-bleats',A02:'mujhe-apne-ghar-jana-hai',A05:'chalo',A06:'anime-ahh-girl',A07:'photo-capture-sound'};
+ for(const id of permitted)map.set(id,{buffer:null,decoded:null,fetching:null,pending:null,failed:false,next:0});
+ function load(id){
+  const d=map.get(id);if(d.buffer)return Promise.resolve(d.buffer);
+  if(d.fetching)return d.fetching;
+  if(performance.now()<d.next)return Promise.resolve(null);
+  d.fetching=fetch(new URL('assets/audio/v33/'+paths[id]+'.mp3',document.baseURI)).then(r=>{
+   if(!r.ok)throw new Error('game sound unavailable');
+   return r.arrayBuffer();
+  }).then(b=>{
+   if(b.byteLength<200||b.byteLength>240000)throw new Error('invalid game sound');
+   d.failed=false;d.buffer=b;return b;
+  }).catch(()=>{d.failed=true;d.next=performance.now()+2500;return null;}).finally(()=>{d.fetching=null;status();});
+  return d.fetching;
  }
- function parsePack(pack){
-  if(!pack||pack.schema!=='khakata-local-cues-v1'||!pack.clips||Object.keys(pack.clips).length!==5)throw new Error('bad manifest');
-  return permitted.map(id=>{
-   const s=pack.clips[id];
-   if(typeof s!=='string'||s.length<200||s.length>320000||!(/^[A-Za-z0-9+/]+={0,2}$/).test(s))throw new Error('bad clip');
-   return [id,Uint8Array.from(atob(s),a=>a.charCodeAt(0)).buffer];
-  });
+ function decode(id,ctx){
+  const d=map.get(id);
+  if(d.decoded)return Promise.resolve(d.decoded);
+  d.pending??=load(id).then(b=>b?ctx.decodeAudioData(b.slice(0)):null).then(b=>{if(b)d.decoded=b;return b;})
+    .catch(()=>null).finally(()=>{d.pending=null;});
+  return d.pending;
  }
- function replace(bytes){
-  map.clear();for(const [id,buffer] of bytes)map.set(id,{buffer,decoded:null});
+ for(const id of permitted)load(id);
+ function warm(){
+  const ctx=villageSounds.wake();if(ctx)for(const id of permitted)decode(id,ctx);
  }
- async function importPack(f){
-  if(!f||reading)return false;
-  if(f.size>820000){status('Pack is too large. Choose the Khakata V32 JSON file.');return false;}
-  reading=true;
-  try{
-   const json=JSON.parse(await f.text()),rows=parsePack(json);
-   const c=villageSounds.wake();
-   const decoded=c?await Promise.all(rows.map(async ([id,b])=>[id,await c.decodeAudioData(b.slice(0))])):null;
-   if(decoded?.some(([,b])=>!b.duration||b.duration>5.2))throw new Error('clip length');
-   replace(rows);if(decoded)for(const [id,b] of decoded)map.get(id).decoded=b;
-   try{await transfer('save',json);status('5 sounds ready · saved in this browser');}catch{status('5 sounds ready · reload will require import');}
-   removeButton.disabled=false;return true;
-  }catch(e){status('Could not read the sound pack. Choose Khakata-V32-Local-Sounds.json.');return false;}
-  finally{reading=false;}
- }
+ window.addEventListener('pointerdown',warm,{once:true,passive:true});
+ window.addEventListener('keydown',warm,{once:true});
  function cue(id,pos=null,mult=1,gap=.2){
   if(!map.has(id)||villageSounds.muted||!villageSounds.audible||life<(cool.get(id)??-1))return false;
   if(pos&&Math.hypot(pos.x-x,pos.z-z)>pos.range)return false;
   const d=map.get(id),ctx=villageSounds.wake(),out=villageSounds.bus;if(!ctx||!out)return false;
   if(liveCues.has(id))return false;
   const plays=(buffer)=>{
-   if(!buffer||!villageSounds.audible||villageSounds.muted||map.get(id)!==d)return;
+   if(!buffer||!villageSounds.audible||villageSounds.muted||liveCues.has(id))return;
    const src=ctx.createBufferSource(),g=ctx.createGain();let pan=null;src.buffer=buffer;
    const dist=pos?Math.hypot(pos.x-x,pos.z-z):0;
    if(pos&&dist>pos.range)return;
@@ -14640,21 +14508,10 @@ window.kh32SupplyState=()=>({spot:[kh32Supply.u,kh32Supply.v],next:kh32SupplyNex
   };
   cool.set(id,life+gap);if(d.decoded)plays(d.decoded);
   else{
-   d.pending??=ctx.decodeAudioData(d.buffer.slice(0)).then(b=>d.decoded=b).catch(()=>null);
-   const seen=performance.now();d.pending.then(b=>{if(performance.now()-seen<700)plays(b);});
+   const seen=performance.now();decode(id,ctx).then(b=>{if(performance.now()-seen<700)plays(b);});
   }
   return true;
  }
- const row=document.createElement('section');row.className='v7row kh32LocalAudio';
- const title=document.createElement('span');title.textContent='Optional local sound pack';
- desc=document.createElement('small');desc.setAttribute('aria-live','polite');status('No sound pack loaded');
- const picker=document.createElement('input');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;
- importButton=document.createElement('button');importButton.type='button';importButton.textContent='Load local sounds';importButton.onclick=()=>picker.click();
- removeButton=document.createElement('button');removeButton.type='button';removeButton.textContent='Remove sounds';removeButton.disabled=true;
- removeButton.onclick=async()=>{map.clear();for(const s of liveCues.values())try{s.stop()}catch{}liveCues.clear();removeButton.disabled=true;try{await transfer('remove');}catch{}status('No sound pack loaded');};
- picker.onchange=async()=>{const f=picker.files?.[0];await importPack(f);picker.value='';};
- const settingsPanel=settings.querySelector('[data-panel="audio"]');if(settingsPanel){row.append(title,importButton,removeButton,desc,picker);settingsPanel.append(row);}
- transfer('read').then(j=>{if(j&&!map.size&&!reading){replace(parsePack(j));removeButton.disabled=false;status('5 sounds ready · saved in this browser');}}).catch(()=>{});
  window.kh32PlayCue=cue;
  const isFemale=p=>p.female===true||p.v9Woman===true||typeof p.id==='string'&&/(?:woman|female|aaji)/i.test(p.id);
  const knownMale=p=>!isFemale(p)&&(p.female===false||typeof p.id==='string'&&/(?:man|sadhu|yogi)/i.test(p.id)&&!/woman|female/i.test(p.id));
@@ -14678,7 +14535,7 @@ window.kh32SupplyState=()=>({spot:[kh32Supply.u,kh32Supply.v],next:kh32SupplyNex
   if(!found||life<maleNext||life-(heard.get(found.p)??-25)<15)return;
   if(cue('A02',{x:found.root.position.x,z:found.root.position.z,range:11},1,4.8))heard.set(found.p,life);
  };
- window.kh32LocalAudioState=()=>({ids:[...map.keys()],playing:[...liveCues.keys()]});
+ window.kh32LocalAudioState=()=>({ids:[...map].filter(([,d])=>d.buffer).map(([id])=>id),playing:[...liveCues.keys()]});
 })();
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
@@ -14752,7 +14609,7 @@ function draw(now){if(window.kh29LoadoutOpen?.()){window.kh28CombatFrame?.(0);la
  if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;return;}
  let dt=Math.max(0,Math.min((now-last)*.001,.125));last=now;
 if(inside){window.kh28CombatFrame?.(0);v12MusicTick(dt);v10StopAudio();v11Stop();v7Weather(dt);window.silenceFalls?.();stopVendorVoice();for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);if($('photos').hidden)houseFrame(dt);return}
-$('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)kh25Optional(fn,()=>fn(dt));v7Traffic(dt);v8FallTick(dt);v8Yield(dt);window.kh27ResolveVehicleContact?.();let oldX=x,oldZ=z;(window.kh30Walk||walk)(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}window.kh30ApplyCamera?.(dt);v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;crowdTick(dt);updateFullNPCs(dt);v8FallVisual(dt);kh25Optional('player loadout',()=>window.kh28CombatFrame?.(dt));kh25Optional('weatherwear fit',()=>kh26UpdateWear(avatar));v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
+$('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)kh25Optional(fn,()=>fn(dt));v7Traffic(dt);v8FallTick(dt);v8Yield(dt);window.kh27ResolveVehicleContact?.();let oldX=x,oldZ=z;(window.kh30Walk||walk)(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}window.kh30ApplyCamera?.(dt);v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;crowdTick(dt);updateFullNPCs(dt);v8FallVisual(dt);kh25Optional('player loadout',()=>window.kh28CombatFrame?.(dt));v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
  if(!mode&&frames>12){
  slow=dt>.041?slow+1:Math.max(0,slow-1);fast=dt<.018?fast+1:0
  if(slow>25&&scale>.61){scale=Math.max(.6,scale*.82);slow=0;resize()}

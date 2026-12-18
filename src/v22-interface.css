@@ -123,8 +123,6 @@ dialog#khSettings.kh22AtlasMenu :focus-visible{outline:2px solid #fff6b4;outline
 .kh26Life[hidden],.kh26Life div[hidden],body.mapOn .kh26Life,body:has(#khSettings[open]) .kh26Life{display:none}
 .kh26Life button{border-radius:10px;font-weight:760;background:#172a2cf0}
 .kh26Life>div{margin-top:.35rem;padding:.3rem;border-radius:12px;background:#142527ee;display:flex;flex-wrap:wrap;gap:.28rem}
-.kh26Weatherwear{margin:.5rem 0;padding:.46rem;min-width:0;border:1px solid #466467;border-radius:.5rem}
-.kh26Weatherwear button[aria-pressed=true]{color:#fae0ab;border-color:#dbb26c}
 @media(max-width:600px){.kh26Life{top:87px}.kh26Life button{padding:6px 8px}}
 /* V27 accessible keyboard/touch vehicle seat selection */
 #kh27SeatPicker:not([hidden]){position:fixed;z-index:24;left:50%;bottom:max(128px,24vh);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:#172a2bf7;color:#ffdf9e;padding:12px 16px;border:1px solid #bca56b;border-radius:12px;text-align:center;font:650 14px system-ui;box-shadow:0 10px 32px #0009}

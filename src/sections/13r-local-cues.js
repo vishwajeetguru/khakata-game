@@ -1,60 +1,54 @@
-// V32: file picker applies the owner's five local cues. No audio binaries shipped in public builds.
+// V33: approved gameplay cues are served with the game; no local pack, cache, or input is required.
 (()=>{
  const permitted=['A01','A02','A05','A06','A07'],map=new Map(),liveCues=new Map(),cool=new Map();
  const gains={A01:.72,A02:.78,A05:.83,A06:.43,A07:.62};
- const sourceDB='khakata-local-voice-v1';let storage=null,reading=false,activeMale=null,maleNext=0,lastScan=0,lastImpact=-10;
+ let activeMale=null,maleNext=0,lastScan=0,lastImpact=-10;
  const geoRay=new T.Raycaster(),geoMid=new T.Vector2(),origin=new T.Vector3(),mark=new T.Vector3();
  const hits=new WeakMap(),heard=new WeakMap();
- let importButton,removeButton,desc;
- function status(message){if(desc)desc.textContent=message;}
- async function openDb(){
-  if(storage)return storage;
-  if(!window.indexedDB)throw new Error('local storage unavailable');
-  storage=await new Promise((resolve,reject)=>{const req=indexedDB.open(sourceDB,1);
-   req.onupgradeneeded=()=>req.result.createObjectStore('voice');
-   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
-  return storage;
+ const row=document.createElement('section');row.className='v7row kh32LocalAudio';
+ const title=document.createElement('span');title.textContent='Gameplay sounds';
+ const desc=document.createElement('small');desc.setAttribute('aria-live','polite');desc.textContent='Loading game sounds…';
+ const settingsPanel=settings.querySelector('[data-panel="audio"]');if(settingsPanel){row.append(title,desc);settingsPanel.append(row);}
+ function status(){
+  const ready=[...map.values()].filter(d=>d.buffer).length;
+  const failed=[...map.values()].some(d=>d.failed);
+  desc.textContent=ready===permitted.length?'5 sounds ready · included with the game':failed?'Some game sounds could not load · retrying when used':'Loading game sounds…';
  }
- async function transfer(mode,value){
-  const db=await openDb();return new Promise((resolve,reject)=>{
-   const t=db.transaction('voice',mode==='read'?'readonly':'readwrite'),s=t.objectStore('voice');
-   const req=mode==='read'?s.get('pack'):mode==='remove'?s.delete('pack'):s.put(value,'pack');
-   t.oncomplete=()=>resolve(req.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);
-  });
+ const paths={A01:'goat-bleats',A02:'mujhe-apne-ghar-jana-hai',A05:'chalo',A06:'anime-ahh-girl',A07:'photo-capture-sound'};
+ for(const id of permitted)map.set(id,{buffer:null,decoded:null,fetching:null,pending:null,failed:false,next:0});
+ function load(id){
+  const d=map.get(id);if(d.buffer)return Promise.resolve(d.buffer);
+  if(d.fetching)return d.fetching;
+  if(performance.now()<d.next)return Promise.resolve(null);
+  d.fetching=fetch(new URL('assets/audio/v33/'+paths[id]+'.mp3',document.baseURI)).then(r=>{
+   if(!r.ok)throw new Error('game sound unavailable');
+   return r.arrayBuffer();
+  }).then(b=>{
+   if(b.byteLength<200||b.byteLength>240000)throw new Error('invalid game sound');
+   d.failed=false;d.buffer=b;return b;
+  }).catch(()=>{d.failed=true;d.next=performance.now()+2500;return null;}).finally(()=>{d.fetching=null;status();});
+  return d.fetching;
  }
- function parsePack(pack){
-  if(!pack||pack.schema!=='khakata-local-cues-v1'||!pack.clips||Object.keys(pack.clips).length!==5)throw new Error('bad manifest');
-  return permitted.map(id=>{
-   const s=pack.clips[id];
-   if(typeof s!=='string'||s.length<200||s.length>320000||!(/^[A-Za-z0-9+/]+={0,2}$/).test(s))throw new Error('bad clip');
-   return [id,Uint8Array.from(atob(s),a=>a.charCodeAt(0)).buffer];
-  });
+ function decode(id,ctx){
+  const d=map.get(id);
+  if(d.decoded)return Promise.resolve(d.decoded);
+  d.pending??=load(id).then(b=>b?ctx.decodeAudioData(b.slice(0)):null).then(b=>{if(b)d.decoded=b;return b;})
+    .catch(()=>null).finally(()=>{d.pending=null;});
+  return d.pending;
  }
- function replace(bytes){
-  map.clear();for(const [id,buffer] of bytes)map.set(id,{buffer,decoded:null});
+ for(const id of permitted)load(id);
+ function warm(){
+  const ctx=villageSounds.wake();if(ctx)for(const id of permitted)decode(id,ctx);
  }
- async function importPack(f){
-  if(!f||reading)return false;
-  if(f.size>820000){status('Pack is too large. Choose the Khakata V32 JSON file.');return false;}
-  reading=true;
-  try{
-   const json=JSON.parse(await f.text()),rows=parsePack(json);
-   const c=villageSounds.wake();
-   const decoded=c?await Promise.all(rows.map(async ([id,b])=>[id,await c.decodeAudioData(b.slice(0))])):null;
-   if(decoded?.some(([,b])=>!b.duration||b.duration>5.2))throw new Error('clip length');
-   replace(rows);if(decoded)for(const [id,b] of decoded)map.get(id).decoded=b;
-   try{await transfer('save',json);status('5 sounds ready · saved in this browser');}catch{status('5 sounds ready · reload will require import');}
-   removeButton.disabled=false;return true;
-  }catch(e){status('Could not read the sound pack. Choose Khakata-V32-Local-Sounds.json.');return false;}
-  finally{reading=false;}
- }
+ window.addEventListener('pointerdown',warm,{once:true,passive:true});
+ window.addEventListener('keydown',warm,{once:true});
  function cue(id,pos=null,mult=1,gap=.2){
   if(!map.has(id)||villageSounds.muted||!villageSounds.audible||life<(cool.get(id)??-1))return false;
   if(pos&&Math.hypot(pos.x-x,pos.z-z)>pos.range)return false;
   const d=map.get(id),ctx=villageSounds.wake(),out=villageSounds.bus;if(!ctx||!out)return false;
   if(liveCues.has(id))return false;
   const plays=(buffer)=>{
-   if(!buffer||!villageSounds.audible||villageSounds.muted||map.get(id)!==d)return;
+   if(!buffer||!villageSounds.audible||villageSounds.muted||liveCues.has(id))return;
    const src=ctx.createBufferSource(),g=ctx.createGain();let pan=null;src.buffer=buffer;
    const dist=pos?Math.hypot(pos.x-x,pos.z-z):0;
    if(pos&&dist>pos.range)return;
@@ -64,21 +58,10 @@
   };
   cool.set(id,life+gap);if(d.decoded)plays(d.decoded);
   else{
-   d.pending??=ctx.decodeAudioData(d.buffer.slice(0)).then(b=>d.decoded=b).catch(()=>null);
-   const seen=performance.now();d.pending.then(b=>{if(performance.now()-seen<700)plays(b);});
+   const seen=performance.now();decode(id,ctx).then(b=>{if(performance.now()-seen<700)plays(b);});
   }
   return true;
  }
- const row=document.createElement('section');row.className='v7row kh32LocalAudio';
- const title=document.createElement('span');title.textContent='Optional local sound pack';
- desc=document.createElement('small');desc.setAttribute('aria-live','polite');status('No sound pack loaded');
- const picker=document.createElement('input');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;
- importButton=document.createElement('button');importButton.type='button';importButton.textContent='Load local sounds';importButton.onclick=()=>picker.click();
- removeButton=document.createElement('button');removeButton.type='button';removeButton.textContent='Remove sounds';removeButton.disabled=true;
- removeButton.onclick=async()=>{map.clear();for(const s of liveCues.values())try{s.stop()}catch{}liveCues.clear();removeButton.disabled=true;try{await transfer('remove');}catch{}status('No sound pack loaded');};
- picker.onchange=async()=>{const f=picker.files?.[0];await importPack(f);picker.value='';};
- const settingsPanel=settings.querySelector('[data-panel="audio"]');if(settingsPanel){row.append(title,importButton,removeButton,desc,picker);settingsPanel.append(row);}
- transfer('read').then(j=>{if(j&&!map.size&&!reading){replace(parsePack(j));removeButton.disabled=false;status('5 sounds ready · saved in this browser');}}).catch(()=>{});
  window.kh32PlayCue=cue;
  const isFemale=p=>p.female===true||p.v9Woman===true||typeof p.id==='string'&&/(?:woman|female|aaji)/i.test(p.id);
  const knownMale=p=>!isFemale(p)&&(p.female===false||typeof p.id==='string'&&/(?:man|sadhu|yogi)/i.test(p.id)&&!/woman|female/i.test(p.id));
@@ -102,5 +85,5 @@
   if(!found||life<maleNext||life-(heard.get(found.p)??-25)<15)return;
   if(cue('A02',{x:found.root.position.x,z:found.root.position.z,range:11},1,4.8))heard.set(found.p,life);
  };
- window.kh32LocalAudioState=()=>({ids:[...map.keys()],playing:[...liveCues.keys()]});
+ window.kh32LocalAudioState=()=>({ids:[...map].filter(([,d])=>d.buffer).map(([id])=>id),playing:[...liveCues.keys()]});
 })();

@@ -1,4 +1,4 @@
-// Player life: nearby prompts, social poses, weatherwear and footsteps.
+// Player life: nearby prompts, social poses, wet clothing and footsteps.
 const kh26LifePanel=document.createElement('section'),kh26LifeMenu=document.createElement('div'),kh26LifeToggle=document.createElement('button');
 const kh28Emotes=[
  ['wave','Wave','Wave',2.3,'✋'],['namaste','Namaste','Idle',1.8,'◇'],
@@ -112,73 +112,27 @@ window.kh26LifePose=(clip,heading)=>{
  if(life>=kh26IdleAt){kh26IdleAt=life+14+Math.random()*6;kh26IdleTill=life+2.3;}
  return {clip:life<kh26IdleTill?'Look around':'Idle',heading};
 };
-const kh26WetArt=new WeakMap();let kh26Wear='none',kh26Dirt=0,kh26BodyWet=0,kh26WeatherAt=0,kh26LastSurface='dry';
-try{const v=localStorage.getItem('kh26Weatherwear');if(['none','gamcha','coat'].includes(v))kh26Wear=v;}catch{}
-const kh26Wardrobe=v13AvatarPanel.querySelector('.v13Wardrobe'),kh26Layer=document.createElement('fieldset');kh26Layer.className='kh26Weatherwear';
-const kh26WearTitle=document.createElement('legend');kh26WearTitle.textContent='Weatherwear';kh26Layer.append(kh26WearTitle);
-function kh26WearUI(){for(const b of kh26Layer.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.wear===kh26Wear));}
-for(const [id,label] of [['none','None'],['gamcha','Gamcha'],['coat','Raincoat (in rain)']]){
- const b=document.createElement('button');b.type='button';b.dataset.wear=id;b.textContent=label;b.onclick=()=>{kh26Wear=id;try{localStorage.setItem('kh26Weatherwear',id);}catch{}kh26WearUI();kh26UpdateWear(avatar);kh26UpdateWear(indoorAvatar);kh26UpdateWear(v13PreviewRig);};kh26Layer.append(b);
-}
-(kh26Wardrobe||v13AvatarPanel).insertBefore(kh26Layer,kh26Wardrobe?.querySelector('.v13AvatarButtons')||null);kh26WearUI();
-const kh26Mat=(color,roughness)=>new T.MeshStandardMaterial({color,roughness});
-const kh26Tin=kh26Mat(0xe8e1c8,.46);
-const kh28FabricClock={value:0};
-function kh27FabricMaterial(original,kind){
- const m=original.clone();
- if(kind==='coat'){m.map=null;m.color.setHex(0x627454);m.roughness=.47;}
- m.customProgramCacheKey=()=>`kh27-weatherwear-${kind}`;
- m.onBeforeCompile=(shader)=>{
-  shader.uniforms.kh28FabricClock=kh28FabricClock;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;').replace('#include <begin_vertex>','#include <begin_vertex>\nkh27Bind = position;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 kh27Bind;\nuniform float kh28FabricClock;');
-  const art=kind==='coat'?`vec3 p = kh27Bind;
-   float isFront=smoothstep(.05,.108,p.z), zip=(1.-smoothstep(.006,.013,abs(p.x)))*isFront;
-   float teeth=.86+.14*sin(p.y*660.);
-   float stormFlap=smoothstep(.012,.018,abs(p.x))*(1.-smoothstep(.021,.031,abs(p.x)))*isFront;
-   float pocketLine=(1.-smoothstep(.005,.012,abs(p.y-(1.055+abs(p.x)*.16))))*smoothstep(.068,.095,abs(p.x))*(1.-smoothstep(.126,.166,abs(p.x)))*isFront;
-   float hem=1.-smoothstep(.858,.892,p.y);
-   diffuseColor.rgb*=1.-hem*.16-stormFlap*.1-pocketLine*.31;
-   diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.10,.12,.078)*teeth, zip*.83);`
-  :kind==='coat-skirt'?`vec3 p=kh27Bind; float shell=smoothstep(.505,.520,p.y); float edge=(1.-smoothstep(.507,.530,p.y))*shell; float front=smoothstep(.025,.10,p.z); float zip=(1.-smoothstep(.006,.013,abs(p.x)))*front; vec3 green=vec3(.124,.174,.089)*(1.-.32*edge-.40*zip); diffuseColor.rgb=mix(diffuseColor.rgb,green,shell);`
-  :`vec3 p = kh27Bind;
-   float drapeX = .135 + .035 * clamp((1.42-p.y)*2.1,0.,1.) + .009*sin(kh28FabricClock*2.5+p.y*8.)*(1.-smoothstep(1.06,1.43,p.y));
-   float edge = abs(p.x-drapeX);
-   float drape=(1.-smoothstep(.052,.057,edge))*smoothstep(1.012,1.032,p.y)*smoothstep(.018,.07,p.z);
-   float stripe=max(smoothstep(.040,.048,edge),(1.-smoothstep(.063,.10,abs(sin((p.y-1.018)*125.))))*.72);
-   vec3 cloth=mix(vec3(.72,.40,.145),vec3(.31,.078,.033),stripe);
-   float weave=.92+.06*sin(p.y*290.)*sin(p.x*450.)+.028*sin(kh28FabricClock*3.2+p.y*22.)*(1.-smoothstep(1.08,1.41,p.y));
-   diffuseColor.rgb=mix(diffuseColor.rgb,cloth*weave,drape);`;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+art);
- };
- return m;
-}
-function kh26GetWear(rig){
+const kh26WetArt=new WeakMap();let kh26Dirt=0,kh26BodyWet=0,kh26WeatherAt=0,kh26LastSurface='dry';
+// Retire the old standalone preference without touching avatar or backpack saves.
+try{localStorage.removeItem('kh26Weatherwear');}catch{}
+const kh26Tin=new T.MeshStandardMaterial({color:0xe8e1c8,roughness:.46});
+function kh26PlayerArt(rig){
  let w=kh26WetArt.get(rig);if(w)return w;
- const neck=rig.nodes.find(n=>n.name==='Neck'),spine=rig.nodes.find(n=>n.name==='Spine2'),hand=rig.nodes.find(n=>n.name==='RightHand');if(!neck||!spine||!hand)return null;
- const scarf=group(neck),coat=group(spine),cup=group(hand,.045,.09,.015);
+ const hand=rig.nodes.find(n=>n.name==='RightHand');if(!hand)return null;
+ const cup=group(hand,.045,.09,.015);
  cyl(cup,kh26Tin,0,0,0,.039,.032,.075,12);cyl(cup,0x794c31,0,.038,0,.035,.035,.003,10);
  const cloth=(v13PlayerMaterialCache.get(rig)||[]).filter(({i})=>i>=8&&i<=13);
- const shirts=[];let meshIndex=0;
- rig.model.traverse(o=>{if(!o.isSkinnedMesh)return;const i=meshIndex++;if(i===12||i===13)shirts.push({o,original:o.material,coat:kh27FabricMaterial(o.material,'coat'),gamcha:kh27FabricMaterial(o.material,'gamcha')});else if(i>=8&&i<=11)shirts.push({o,original:o.material,coat:kh27FabricMaterial(o.material,'coat-skirt'),gamcha:o.material});});
- w={scarf,coat,cup,cloth,shirts,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};cup.visible=false;kh26WetArt.set(rig,w);return w;
-}
-function kh26UpdateWear(rig){
- kh28FabricClock.value=life;
- if(!rig)return;const w=kh26GetWear(rig);if(!w)return;
- w.scarf.visible=kh26Wear==='gamcha';w.coat.visible=kh26Wear==='coat'&&(rig===v13PreviewRig||(raining&&!inside&&!controlled&&!mounted));
- for(const s of w.shirts){
-  const next=w.scarf.visible?s.gamcha:s.original;
-  if(next===s.gamcha&&next!==s.original){if(next.map!==s.original.map){next.map=s.original.map;next.needsUpdate=true;}next.color.copy(s.original.color);next.roughness=s.original.roughness;}
-  if(s.o.material!==next)s.o.material=next;
- }
- kh29Raincoat(rig,w.coat.visible&&(rig===v13PreviewRig||(raining&&thirdPerson)));
+ w={cup,cloth,base:cloth.map(({m})=>[m.color.clone(),m.roughness])};
+ cup.visible=false;kh26WetArt.set(rig,w);return w;
 }
 const kh26AvatarApply=v13ApplyAvatar;
 v13ApplyAvatar=function(rig){
- const q=kh26AvatarApply(rig);if(rig){const w=kh26WetArt.get(rig);if(w)w.base=w.cloth.map(({m},i)=>[m.color.clone(),w.base[i][1]]);kh26UpdateWear(rig);}return q;
+ const q=kh26AvatarApply(rig);
+ const w=rig&&kh26WetArt.get(rig);
+ if(w)w.base=w.cloth.map(({m},i)=>[m.color.clone(),w.base[i][1]]);
+ return q;
 };
-kh26UpdateWear(avatar);
+kh26PlayerArt(avatar);
 const kh26BaseStep=villageSounds.step,kh26SparkN=32,kh26SparkPos=new Float32Array(kh26SparkN*3).fill(-1000),kh26SparkGeo=new T.BufferGeometry();
 kh26SparkGeo.setAttribute('position',new T.BufferAttribute(kh26SparkPos,3));
 const kh26SparkObj=new T.Points(kh26SparkGeo,new T.PointsMaterial({color:0xb7dbe3,size:.037,transparent:true,opacity:.64,depthWrite:false}));kh26SparkObj.frustumCulled=false;kh26SparkObj.visible=false;street.add(kh26SparkObj);
@@ -208,14 +162,14 @@ const kh26OldProps=v12PlayerProps;
 v12PlayerProps=function(rig,dt,indoor=false){
  kh26OldProps(rig,dt,indoor);
  if(rig!==avatar||!kh26FreeFeet()||!thirdPerson){const w=rig&&kh26WetArt.get(rig);if(w)w.cup.visible=false;return;}
- const w=kh26GetWear(rig);if(!w)return;w.cup.visible=kh26Social==='tea';
+ const w=kh26PlayerArt(rig);if(!w)return;w.cup.visible=kh26Social==='tea';
  const chain=(s,u,v,f)=>reach([bone(s+'Arm'),bone(s+'ForeArm'),bone(s+'Hand')],rig.r.localToWorld(new T.Vector3(u,v,f)),4);
  if(kh26Social==='namaste'){chain('Left',.036,1.31,.20);chain('Right',-.038,1.31,.20);}
  else if(kh26Social==='tea')chain('Right',-.10,1.53,.19);
  else if(kh26Social==='salute')chain('Right',-.13,1.71,.133);
  else if(kh26Social==='point')chain('Right',-.25,1.34,.61);
  else if(kh26Social==='stretch'){chain('Right',-.29,1.94,.043);chain('Left',.29,1.94,.043);}
- else if(raining&&kh26Wear!=='coat'&&rig.current==='Look around'&&Math.sin(life*.55)>.7)chain('Left',.12,1.63,.16);
+ else if(raining&&rig.current==='Look around'&&Math.sin(life*.55)>.7)chain('Left',.12,1.63,.16);
 };
 tick(dt=>{
  const show=kh26FreeFeet()&&!document.body.classList.contains('clean');kh26LifePanel.hidden=!show;if(!show&&!kh26LifeMenu.hidden)kh26LifeShow(false);
@@ -227,6 +181,6 @@ tick(dt=>{
  if(face?.emissive){face.emissive.setRGB(.032,.018,.012);face.emissiveIntensity=(!inside&&!flight&&hour===3)? .71 : 0;}
  w.cloth.forEach(({m,i},j)=>{const [color,rough]=w.base[j];m.color.copy(color).multiplyScalar(1-kh26BodyWet*.17-(i<12?kh26Dirt*.15:0));m.roughness=Math.max(.28,rough-kh26BodyWet*.24);});
 });
-v13Guide.push(['Player life',[['Z · Actions','Action wheel में Wave, Namaste, Clap, Dance और बाकी actions चुनें। तीर से चुनें, Enter से चलाएँ।'],['F · Focused action','सामने वाले prompt का काम करें। वाहन और बात के पुराने controls भी चलते हैं।'],['Avatar · Weatherwear','Gamcha या Raincoat चुनें। Raincoat बारिश में दिखता है; पसंद इसी browser में रहती है।']]]);
+v13Guide.push(['Player life',[['Z · Actions','Action wheel में Wave, Namaste, Clap, Dance और बाकी actions चुनें। तीर से चुनें, Enter से चलाएँ।'],['F · Focused action','सामने वाले prompt का काम करें। वाहन और बात के पुराने controls भी चलते हैं।']]]);
 v13RenderGuide();
-window.kh26LifeTest=()=>({wear:kh26Wear,surface:kh26LastSurface,pose:kh26Social,focus:kh26Focus?.label,coat:kh26WetArt.get(avatar)?.coat.visible,scarf:kh26WetArt.get(avatar)?.scarf.visible,dirt:kh26Dirt,wet:kh26BodyWet});
+window.kh26LifeTest=()=>({surface:kh26LastSurface,pose:kh26Social,focus:kh26Focus?.label,dirt:kh26Dirt,wet:kh26BodyWet});
