@@ -15,5 +15,8 @@
   "src/sections/13b-lighting.js",
   "src/sections/13c-prayer.js",
   "src/sections/13d-drains.js",
+  "src/sections/13e-player-activities.js",
+  "src/sections/13f-player-detail.js",
+  "src/sections/13g-player-profile.js",
   "src/sections/14-main-loop.js"
 ]

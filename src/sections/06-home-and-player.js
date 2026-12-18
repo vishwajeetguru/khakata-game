@@ -248,26 +248,65 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer=[e.client
 canvas.onpointermove=e=>{if(!pointer)return;yaw-=(e.clientX-pointer[0])*.004*v7Sensitivity;pitch-=(e.clientY-pointer[1])*.0036*v7Sensitivity;pointer=[e.clientX,e.clientY]}
 canvas.onlostpointercapture=()=>pointer=null
 const clamp=T.MathUtils.clamp
+let kh26JumpTap=false;
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!inside&&!mounted&&!controlled&&!mapOpen&&!settings.open&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))kh26JumpTap=true;});
+const kh26Stride={vx:0,vz:0,hold:0,height:0,up:0,air:false,age:0,space:false,land:0,vault:null};
+const kh26Locomotion=window.kh26Locomotion={speed:0,moving:false,sprinting:false,gait:'idle',front:0,side:0,height:0,air:false,age:0,landing:false};
+function kh26ResetWalk(){
+ kh26JumpTap=false;
+ Object.assign(kh26Stride,{vx:0,vz:0,hold:0,height:0,air:false,up:0,age:0,land:0,vault:null,space:!!keys.Space});
+ Object.assign(kh26Locomotion,{speed:0,moving:false,sprinting:false,gait:'idle',front:0,side:0,height:0,air:false,age:0,landing:false});
+}
 function walk(dt){
- if(controlled){controlled.update(dt);camera.updateMatrixWorld();return}
- if(mapOpen){rideHint.hidden=true;return}if(mounted){drive(dt);return}hint();
- let f=code=>keys[code]?1:0,front=f('KeyW')-f('KeyS'),side=f('KeyD')-f('KeyA')
+ if(controlled){kh26ResetWalk();controlled.update(dt);camera.updateMatrixWorld();return}
+ if(mapOpen){kh26ResetWalk();rideHint.hidden=true;return}
+ if(mounted){kh26ResetWalk();drive(dt);return}
+ if(window.kh26PoseLocked?.()){kh26ResetWalk();return}
+ hint();dt=Math.max(0,Math.min(.125,dt));
+ const f=code=>+!!keys[code],touch=window.KHMobile?.axes;
+ let front=touch?.active?touch.front:f('KeyW')-f('KeyS'),side=touch?.active?touch.side:f('KeyD')-f('KeyA');
+ const raw=Math.hypot(front,side),amount=Math.min(1,raw);
+ if(raw>1){front/=raw;side/=raw;}
  yaw+=(f('ArrowLeft')-f('ArrowRight'))*dt*1.4;pitch=clamp(pitch+(f('ArrowUp')-f('ArrowDown'))*dt,-1.37,1.45)
- let speed=f('ShiftLeft')||f('ShiftRight')?5.7:2.08,step=speed*dt/Math.max(1,Math.hypot(front,side))
- let nx=x+step*(side*Math.cos(yaw)-front*Math.sin(yaw)),nz=clamp(z-step*(front*Math.cos(yaw)+side*Math.sin(yaw)),-175,389.7)
+ const run=amount>.1&&(f('ShiftLeft')||f('ShiftRight'));
+ kh26Stride.hold=run?Math.min(.75,kh26Stride.hold+dt):0;
+ const sprint=run&&front>.35&&amount>.68&&kh26Stride.hold>.35&&window.kh26CanSprint?.()!==false;
+ const max=sprint?5.7:run&&front>.05?3.55:2.08;
+ const u=(side*Math.cos(yaw)-front*Math.sin(yaw))*max,v=(-front*Math.cos(yaw)-side*Math.sin(yaw))*max;
+ const ease=1-Math.exp(-dt*(amount?12:17));
+ kh26Stride.vx+=(u-kh26Stride.vx)*ease;kh26Stride.vz+=(v-kh26Stride.vz)*ease;
+ if(!amount&&Math.hypot(kh26Stride.vx,kh26Stride.vz)<.07){kh26Stride.vx=0;kh26Stride.vz=0;}
+ const nx=x+dt*kh26Stride.vx,nz=clamp(z+dt*kh26Stride.vz,-175,389.7);
+ const jump=!!keys.Space||kh26JumpTap;kh26JumpTap=false;
+ if(jump&&!kh26Stride.space&&!kh26Stride.air&&kh26Stride.land<=0){
+  kh26Stride.air=true;kh26Stride.up=4.8;kh26Stride.age=0;
+  kh26Stride.vault=front>.2?window.kh26TryVault?.()||null:null;
+ }
+ kh26Stride.space=jump;
+ if(kh26Stride.air&&!kh26Stride.vault){
+  kh26Stride.age+=dt;kh26Stride.height+=kh26Stride.up*dt-7.2*dt*dt;kh26Stride.up-=14.4*dt;
+  if(kh26Stride.height<=0&&kh26Stride.up<=0){kh26Stride.height=0;kh26Stride.air=false;kh26Stride.land=.26;}
+ }else if(!kh26Stride.air)kh26Stride.land=Math.max(0,kh26Stride.land-dt);
  const free=(u,v)=>clearAt(u,v,.235,null)&&!folk.some(n=>!n.mintReplacement&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.47)&&!mintPeople.some(n=>n.route&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.53)
  let ox=x,oz=z;const bus=villageTraffic.bus;
  // A saved spawn or a debug teleport can start inside a stopped coach. Recover to
  // the nearest walkable edge rather than trapping the player in the collider.
- if(bus.penetration(x,z,.22)>0){
+ if(kh26Stride.vault){
+  const q=kh26Stride.vault;kh26Stride.age+=dt;
+  const t=Math.min(1,kh26Stride.age/.58),X=q.start[0]+(q.end[0]-q.start[0])*t,Z=q.start[1]+(q.end[1]-q.start[1])*t;
+  if(!q.clear(X,Z)){[x,z]=q.start;kh26Stride.height=0;kh26Stride.air=false;kh26Stride.vault=null;}
+  else{x=X;z=Z;kh26Stride.height=.77*Math.sin(Math.PI*t);if(t>=1){kh26Stride.air=false;kh26Stride.vault=null;kh26Stride.height=0;kh26Stride.land=.26;}}
+ }else if(bus.penetration(x,z,.22)>0){
   const a=bus.heading,b=bus.bounds,dx=x-bus.u,dz=z-bus.v,si=Math.sin(a),co=Math.cos(a),l=dx*co-dz*si,t=dx*si+dz*co;
   const exits=[[b.left-.39,t],[b.right+.39,t],[l,b.back-.39],[l,b.front+.39]].sort((p,q)=>Math.hypot(p[0]-l,p[1]-t)-Math.hypot(q[0]-l,q[1]-t));
   for(const [u,v] of exits){const X=bus.u+u*co+v*si,Z=bus.v-u*si+v*co;if(free(X,Z)){x=X;z=Z;break;}}
  }else{if(free(nx,z))x=nx;if(free(x,nz))z=nz}
- villageSounds.step(x,z,x-ox,z-oz,speed>3);where(x,z,yaw)
- sway+=(Number(!!(front||side))-sway)*Math.min(1,dt*9)
- phase+=dt*(speed>2?8.4:5.5)*sway
- camera.position.set(x+.021*sway*Math.cos(phase),ridgeHeight(x,z)+1.625+(x>HX-1.88&&x<HX+1.85&&z>=HZ?.68*Math.max(0,1-(z-HZ)/(x>HX+.74?1.3:2.7)):0)+.024*sway*Math.sin(2*phase)+.004*sway*Math.sin(life*1.6),z)
+ const actual=dt>0?Math.min(6,Math.hypot(x-ox,z-oz)/dt):0,moving=actual>.08;
+ Object.assign(kh26Locomotion,{speed:actual,moving,sprinting:sprint&&actual>3.5,gait:!moving?'idle':actual>4.05?'sprint':actual>2.25?'jog':'walk',front,side,height:kh26Stride.height,air:kh26Stride.air,age:kh26Stride.age,landing:kh26Stride.land>0});
+ if(!kh26Stride.air)villageSounds.step(x,z,x-ox,z-oz,actual>3);where(x,z,yaw);
+ sway+=(Math.min(1,actual/2.08)-sway)*Math.min(1,dt*9);
+ phase+=dt*(actual>2.25?8.4:5.5)*sway;
+ camera.position.set(x+.021*sway*Math.cos(phase),ridgeHeight(x,z)+1.625+kh26Stride.height+(x>HX-1.88&&x<HX+1.85&&z>=HZ?.68*Math.max(0,1-(z-HZ)/(x>HX+.74?1.3:2.7)):0)+.024*sway*Math.sin(2*phase)+.004*sway*Math.sin(life*1.6),z)
  camera.rotation.set(pitch+.003*sway*Math.sin(phase*2),yaw,.007*sway*Math.sin(phase),'YXZ');camera.updateMatrixWorld()
 }
 const flip=new T.Matrix4().makeScale(1,-1,1),horizontal=new T.Matrix4().makeScale(-1,1,1)

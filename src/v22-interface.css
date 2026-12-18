@@ -109,3 +109,20 @@ dialog#khSettings.kh22AtlasMenu :focus-visible{outline:2px solid #fff6b4;outline
 /* The visual loader is typography-only on the right. Keep stage progress for assistive tech. */
 #loader .kh20Progress{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #loader #v11Hint{margin-top:8px}
+
+/* V26 identity controls, above the custom Avatar preview. */
+.kh26PauseProfile{display:flex;flex-wrap:wrap;gap:.42rem .7rem;align-items:baseline;margin:.15rem 0 .7rem;color:#c4d6cf}
+.kh26PauseProfile span{font-size:.61rem;font-weight:800;letter-spacing:.11em;color:#e2c98f}
+.kh26PauseProfile strong{font-size:.89rem;overflow-wrap:anywhere;max-width:100%}
+#khSettings .kh26NameRow{flex-wrap:wrap;margin-bottom:1rem}
+#khSettings .kh26NameRow label{display:inline;margin:0}
+#khSettings .kh26NameRow .kh21Options{flex-wrap:wrap}
+#khSettings .kh26NameRow input{min-width:8rem;width:clamp(8rem,17vw,15rem);max-width:100%;box-sizing:border-box;background:#102529;color:#f2ead5;border:1px solid #597d80;border-radius:5px;padding:.48rem .64rem;font:inherit}
+#khSettings .kh26NameRow small{flex-basis:100%;color:#b9ccc3;letter-spacing:0}
+.kh26Life{position:fixed;left:max(12px,env(safe-area-inset-left));top:96px;z-index:11;max-width:min(245px,42vw);color:#f7ebd4}
+.kh26Life[hidden],.kh26Life div[hidden],body.mapOn .kh26Life,body:has(#khSettings[open]) .kh26Life{display:none}
+.kh26Life button{border-radius:10px;font-weight:760;background:#172a2cf0}
+.kh26Life>div{margin-top:.35rem;padding:.3rem;border-radius:12px;background:#142527ee;display:flex;flex-wrap:wrap;gap:.28rem}
+.kh26Weatherwear{margin:.5rem 0;padding:.46rem;min-width:0;border:1px solid #466467;border-radius:.5rem}
+.kh26Weatherwear button[aria-pressed=true]{color:#fae0ab;border-color:#dbb26c}
+@media(max-width:600px){.kh26Life{top:87px}.kh26Life button{padding:6px 8px}}

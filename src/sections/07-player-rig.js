@@ -2,7 +2,32 @@ const khPlayerModelData=JSON.parse(atob(window.KHAssets["player/veer-gltf"]));co
 function khPlayerAccessor(i){if(khAccessorCache.has(i))return khAccessorCache.get(i);const a=khPlayerModelData.accessors[i],v=khPlayerModelData.bufferViews[a.bufferView],size={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type],C={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array,5122:Int16Array,5120:Int8Array}[a.componentType];const offset=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||size*C.BYTES_PER_ELEMENT;let arr=new C(a.count*size);for(let k=0;k<a.count;k++)arr.set(new C(khPlayerModelBin,offset+k*stride,size),k*size);const attr=new T.BufferAttribute(arr,size,!!a.normalized);khAccessorCache.set(i,attr);return attr}
 function makeAvatar(parent,npc=false){const r=group(parent,0,0,0),model=new T.Group();r.add(model);const jointSet=new Set(khPlayerModelData.skins.flatMap(s=>s.joints));const nodes=khPlayerModelData.nodes.map((n,i)=>{let o=jointSet.has(i)?new T.Bone():new T.Group();o.name=n.name||'';if(n.matrix)new T.Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);return o});khPlayerModelData.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>nodes[i].add(nodes[c])));khPlayerModelData.scenes[0].nodes.forEach(i=>model.add(nodes[i]));model.updateMatrixWorld(true);const mats=khMaterials||(khMaterials=khPlayerModelData.materials.map(m=>{const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];let mat=new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),roughness:p.roughnessFactor??1,metalness:p.metallicFactor??0,side:T.DoubleSide,transparent:m.alphaMode==='BLEND',alphaTest:m.alphaMode==='MASK'?.5:0,depthWrite:m.alphaMode!=='BLEND'});if(p.baseColorTexture){let im=khPlayerModelData.images[khPlayerModelData.textures[p.baseColorTexture.index].source],v=khPlayerModelData.bufferViews[im.bufferView];let url=URL.createObjectURL(new Blob([new Uint8Array(khPlayerModelBin,v.byteOffset||0,v.byteLength)],{type:im.mimeType}));mat.map=new T.TextureLoader().load(url,t=>{t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;URL.revokeObjectURL(url)});mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;}return mat}));khPlayerModelData.nodes.forEach((n,i)=>{if(n.mesh===undefined)return;const sk=khPlayerModelData.skins[n.skin];for(const p of khPlayerModelData.meshes[n.mesh].primitives){let g=khGeometryCache.get(p);if(!g){g=new T.BufferGeometry();for(const [k,v] of Object.entries(p.attributes)){const name={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}[k];if(name)g.setAttribute(name,khPlayerAccessor(v))}g.setIndex(khPlayerAccessor(p.indices));khGeometryCache.set(p,g);}const mesh=new T.SkinnedMesh(g,mats[p.material]);nodes[i].add(mesh);mesh.updateMatrixWorld(true);const inv=khPlayerAccessor(sk.inverseBindMatrices).array;mesh.bind(new T.Skeleton(sk.joints.map(k=>nodes[k]),sk.joints.map((k,j)=>new T.Matrix4().fromArray(inv,j*16))),mesh.matrixWorld);mesh.normalizeSkinWeights();mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;}});const mixer=new T.AnimationMixer(model),actions={};for(const clip of khPlayerModelData.animations){if(npc&&! ["Idle","Walk","Run","Talk","Wave","Sit idle (chair)","Fall"].includes(clip.name))continue;let tracks=[];for(const ch of clip.channels){const sp=clip.samplers[ch.sampler],path=ch.target.path;if(!['rotation','translation','scale'].includes(path))continue;let times=khPlayerAccessor(sp.input).array,values=khPlayerAccessor(sp.output).array.slice();if(path==='translation'&&ch.target.node===2){for(let k=0;k<values.length;k+=3){values[k]=0;values[k+2]=0;}}let C=path==='rotation'?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack;tracks.push(new C(nodes[ch.target.node].uuid+'.'+({rotation:'quaternion',translation:'position',scale:'scale'}[path]),times,values));}actions[clip.name]=mixer.clipAction(new T.AnimationClip(clip.name,-1,tracks));}actions.Idle.play();r.visible=false;return {r,model,nodes,mixer,actions,current:'Idle',heading:0};}
 function setAvatarAction(a,name,dt,rate=1){if(!a.actions[name])name='Idle';if(name!==a.current){a.mixer.stopAllAction();a.actions[name].reset().setEffectiveWeight(1).setEffectiveTimeScale(rate).play();a.current=name;}a.actions[name].setEffectiveTimeScale(rate);a.mixer.update(dt);}
-function avatarPose(a,u,v,h,dt,moving){let dx=u-a.r.position.x,dz=v-a.r.position.z;a.r.position.set(u,h,v);if(moving&&Math.hypot(dx,dz)<1){let target=Math.atan2(dx,dz);a.heading+=Math.atan2(Math.sin(target-a.heading),Math.cos(target-a.heading))*(1-Math.exp(-dt*16));}else if(!moving)a.heading=yaw+Math.PI;a.r.rotation.y=a.heading;setAvatarAction(a,moving?(keys.ShiftLeft||keys.ShiftRight?'Run':'Walk'):'Idle',dt);}
+function avatarPose(a,u,v,h,dt,moving){
+ const lp=a===avatar&&!inside?kh26Locomotion:null,dx=u-a.r.position.x,dz=v-a.r.position.z;
+ a.r.position.set(u,h+(lp?.height||0),v);
+ if(!lp){if(moving&&Math.hypot(dx,dz)<1){let target=Math.atan2(dx,dz);a.heading+=Math.atan2(Math.sin(target-a.heading),Math.cos(target-a.heading))*(1-Math.exp(-dt*16));}else if(!moving)a.heading=yaw+Math.PI;a.r.rotation.y=a.heading;setAvatarAction(a,moving?(keys.ShiftLeft||keys.ShiftRight?'Run':'Walk'):'Idle',dt);return;}
+ let clip='Idle',heading=yaw+Math.PI,rate=1;
+ const exitClip=typeof kh26RideExitPose==='function'?kh26RideExitPose(lp.moving):null;
+ if(lp.air){clip=lp.age<.22?'Jump start':'Jump (in air)';rate=lp.age<.22?1.9:1;}
+ else if(lp.landing){clip='Jump land';rate=1.95;}
+ else if(!lp.moving&&exitClip)clip=exitClip;
+ else if(lp.moving){
+  if(lp.gait==='sprint'||lp.gait==='jog'){clip='Run';if(Math.hypot(dx,dz)>.001&&Math.hypot(dx,dz)<1)heading=Math.atan2(dx,dz);rate=Math.max(.66,Math.min(1.25,lp.speed/5.1));}
+  else if(lp.front<-.36){clip='Walk backwards';rate=Math.max(.55,Math.min(1.22,lp.speed/1.9));}
+  else if(Math.abs(lp.side)>.36&&Math.abs(lp.front)<.56){clip=lp.side<0?'Strafe left':'Strafe right';rate=Math.max(.55,Math.min(1.22,lp.speed/1.9));}
+  else{clip='Walk';if(Math.hypot(dx,dz)>.001&&Math.hypot(dx,dz)<1)heading=Math.atan2(dx,dz);rate=Math.max(.42,Math.min(1.28,lp.speed/2.08));}
+ }
+ if(window.kh26LifePose)({clip,heading}=window.kh26LifePose(clip,heading));
+ a.heading+=Math.atan2(Math.sin(heading-a.heading),Math.cos(heading-a.heading))*(1-Math.exp(-dt*16));a.r.rotation.y=a.heading;
+ if(!a.actions[clip])clip=a.actions.Walk&&lp.moving?'Walk':'Idle';
+ const action=a.actions[clip],fades=a.kh26Fades??(a.kh26Fades=new Map());
+ for(const [name,left] of fades){if(name===a.current||left<=dt){if(name!==a.current)a.actions[name]?.stop();fades.delete(name);}else fades.set(name,left-dt);}
+ if(a.current!==clip){const last=a.actions[a.current];const once=/^(Jump start|Jump land|Alight from)/.test(clip);
+  action.reset().setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity).setEffectiveWeight(1).setEffectiveTimeScale(rate);action.clampWhenFinished=once;action.play();
+  if(last?.isRunning()){action.crossFadeFrom(last,.15,false);fades.set(a.current,.16);}else last?.stop();fades.delete(clip);a.current=clip;
+ }
+ action.setEffectiveTimeScale(rate);a.mixer.update(dt);
+}
 
 const avatar=makeAvatar(street);let indoorAvatar=null;
 const parkedAutoFleet=autoModels.map((model,i)=>{let f={u:model.position.x,v:model.position.z,heading:model.rotation.y,speed:0};let solids=blocks.filter(b=>Math.hypot(b[0]-f.u,b[1]-f.v)<.08&&b[2]>.5&&b[3]>.5);if(!solids.length){solids=[[f.u,f.v,.85,1.3]];blocks.push(...solids);}f.solids=solids;action(()=>f.u,()=>f.v,4,'Drive parked auto · I',()=>driveLife(f,'Auto Driver',model,solids,1.65,6),'KeyI');action(()=>f.u,()=>f.v,4,'Auto passenger · U',()=>driveLife(f,'Auto Passenger',model,solids,1.65,5,true),'KeyU');return {f,model};});
@@ -24,30 +49,111 @@ function updateFullNPCs(dt){
  }
 }
 window.criticalNPCDebug=()=>({legacy:folk.filter(p=>!p.mintReplacement&&!p.khFull).length,converted:khNPCs.size,fullMale:[...khNPCs.values()].filter(a=>a.rig).length,approxFemale:[...khNPCs.values()].filter(a=>!a.rig).length});let lastPX=x,lastPZ=z;
-function chase(cam,u,v,h,indoor=false){let bx=Math.sin(yaw),bz=Math.cos(yaw),d=indoor?2.1:4.2;let valid=(a,b)=>indoor?!limits.some(([X,Z,w,l])=>Math.abs(a-X)<w+.08&&Math.abs(b-Z)<l+.08):!blocks.some(([X,Z,w,l])=>Math.abs(a-X)<w+.12&&Math.abs(b-Z)<l+.12);let safe=0;for(let t=.15;t<=d;t+=.15){if(!valid(u+bx*t,v+bz*t))break;safe=t}let lift=indoor?1.95:2.35;if(safe<1.1){lift=indoor?2.55:3.3;safe=Math.max(.05,safe)}cam.position.set(u+bx*safe,h+lift,v+bz*safe);cam.lookAt(u,h+.95,v);cam.rotateX(pitch);cam.updateMatrixWorld();}
-function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=ridgeHeight(x,z)+v12SalonFloor(x,z)+(x>HX-1.88&&x<HX+1.85&&z>=HZ?.68*Math.max(0,1-(z-HZ)/(x>HX+.74?1.3:2.7)):0);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(thirdPerson){avatar.r.updateMatrixWorld(true);chase(camera,x,z,h)}else{avatar.r.rotation.y=yaw+PI;avatar.r.updateMatrixWorld(true);let eye=headBone.getWorldPosition(new T.Vector3());headBone.scale.setScalar(.001);camera.position.copy(eye).add(new T.Vector3(-Math.sin(yaw)*.24,.09,-Math.cos(yaw)*.24));camera.rotation.set(pitch,yaw,0,"YXZ");camera.updateMatrixWorld(true);}}lastPX=x;lastPZ=z;}
-
+const kh26CameraSpring=new WeakMap();
+function kh26CamDistance(cam,u,v,h,d,lift,focus,dt,indoor=false,ignore=null){
+ const bx=Math.sin(yaw),bz=Math.cos(yaw),pad=indoor?.15:.23;
+ let safe=d;
+ for(const box of indoor?limits:blocks){
+  if(ignore?.solids?.includes(box)||box.kh23BusProxy||(!indoor&&window.v13SkipBlock?.(box,u,v)))continue;
+  const [X,Z,w,l]=box,minX=X-w-pad,maxX=X+w+pad,minZ=Z-l-pad,maxZ=Z+l+pad;
+  let enter=-Infinity,leave=Infinity;
+  if(Math.abs(bx)<1e-6){if(u<minX||u>maxX)continue;}else{const a=(minX-u)/bx,b=(maxX-u)/bx;enter=Math.max(enter,Math.min(a,b));leave=Math.min(leave,Math.max(a,b));}
+  if(Math.abs(bz)<1e-6){if(v<minZ||v>maxZ)continue;}else{const a=(minZ-v)/bz,b=(maxZ-v)/bz;enter=Math.max(enter,Math.min(a,b));leave=Math.min(leave,Math.max(a,b));}
+  if(leave>=Math.max(.035,enter)&&enter<safe){
+   if(enter<0&&leave<pad+.12)continue;
+   safe=Math.max(.035,enter-.09);
+  }
+ }
+ if(!indoor){
+  const bus=villageTraffic.bus;
+  for(let t=.16;t<safe;t+=.16){
+   const px=u+bx*t,pz=v+bz*t,py=h+focus+(lift-focus)*t/d;
+   if(py<ridgeHeight(px,pz)+.20||(bus&&bus!==ignore&&py<ridgeHeight(bus.u,bus.v)+3.3&&bus.blocksPoint?.(px,pz,.23))){safe=Math.max(.035,t-.16);break;}
+  }
+ }
+ const old=kh26CameraSpring.get(cam);
+ if(old&&old.indoor===indoor&&old.d===d&&Math.hypot(old.u-u,old.v-v)<3){safe=Math.min(safe,old.safe+(safe-old.safe)*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*8)));}
+ kh26CameraSpring.set(cam,{u,v,safe,d,indoor});
+ cam.position.set(u+bx*safe,h+focus+(lift-focus)*Math.min(1,safe/d),v+bz*safe);
+ cam.lookAt(u,h+focus,v);cam.rotateX(pitch);cam.updateMatrixWorld(true);
+}
+function chase(cam,u,v,h,indoor=false,dt=1/60){kh26CamDistance(cam,u,v,h,indoor?2.1:4.2,indoor?1.95:2.35,.95,dt,indoor);}
+function kh26FirstPerson(tilt=0,walking=false){
+ avatar.r.updateMatrixWorld(true);const eye=headBone.getWorldPosition(new T.Vector3());
+ headBone.scale.setScalar(.001);
+ camera.position.copy(eye).add(new T.Vector3(-Math.sin(yaw)*.15,.09,-Math.cos(yaw)*.15));
+ camera.rotation.set(pitch,yaw,tilt,'YXZ');camera.updateMatrixWorld(true);
+ if(walking&&!kh26RideExitPose(false)&&!window.kh26PoseLocked?.()){
+  const stride=Math.min(1,Math.hypot(x-lastPX,z-lastPZ)*24);
+  for(const [name,side] of [['Left',-1],['Right',1]]){
+   const bob=Math.sin(life*13+(side>0?Math.PI:0))*.05*stride;
+   const grip=new T.Vector3(side*.23,-.37+bob,-.42+bob).applyMatrix4(camera.matrixWorld);
+   reach([bone(name+'Arm'),bone(name+'ForeArm'),bone(name+'Hand')],grip,3);
+  }
+  avatar.r.updateMatrixWorld(true);
+ }
+}
+function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=ridgeHeight(x,z)+v12SalonFloor(x,z)+(x>HX-1.88&&x<HX+1.85&&z>=HZ?.68*Math.max(0,1-(z-HZ)/(x>HX+.74?1.3:2.7)):0);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h);
+ if(thirdPerson){avatar.r.updateMatrixWorld(true);chase(camera,x,z,avatar.r.position.y,false,dt);}
+ else{avatar.r.rotation.y=yaw+PI;kh26FirstPerson(0,true);}
+ }lastPX=x;lastPZ=z;
+}
+function kh26SlopeFeet(h){
+ const ground=ridgeHeight(x,z);
+ if(Math.abs(h-ground)>.08||(ridgeHeight(x+.35,z)-ridgeHeight(x-.35,z))**2+(ridgeHeight(x,z+.35)-ridgeHeight(x,z-.35))**2<.0016)return;
+ avatar.r.updateMatrixWorld(true);
+ for(const side of ['Left','Right']){
+  const foot=bone(side+'Foot');if(!foot)continue;
+  const target=foot.getWorldPosition(new T.Vector3()),offset=target.y-h;
+  if(offset>.18)continue;
+  const difference=ridgeHeight(target.x,target.z)-ground;
+  if(Math.abs(difference)<.012)continue;
+  target.y+=clamp(difference,-.12,.15);
+  reach([bone(side+'UpLeg'),bone(side+'Leg'),foot],target,3);
+ }
+}
 // Unified vehicle view: world vehicle and rig share the same camera mode.
 let lastRide=null,footDown=0;
 const bone=(name)=>avatar.nodes.find(n=>n.name===name);
 const headBone=bone('Head'),headScale=headBone.scale.clone();
 function rideAction(name,dt,rate=1){setAvatarAction(avatar,name,dt,rate);}
-function reach(chain,target){if(chain.some(b=>!b)||!target.toArray().every(Number.isFinite))return;for(let k=0;k<7;k++)for(let i=chain.length-2;i>=0;i--){let b=chain[i],end=chain[chain.length-1];avatar.r.updateMatrixWorld(true);let o=b.getWorldPosition(new T.Vector3()),a=end.getWorldPosition(new T.Vector3()).sub(o),d=target.clone().sub(o);if(a.lengthSq()<1e-8||d.lengthSq()<1e-8)continue;let q=new T.Quaternion().setFromUnitVectors(a.normalize(),d.normalize()),parent=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));}}
-function vehicleCamera(h,d,lift){let bx=Math.sin(yaw),bz=Math.cos(yaw),safe=d;for(let t=.3;t<d;t+=.2){if(blocks.some(b=>!controlled?.vehicle?.f?.solids?.includes(b)&&Math.abs(x+bx*t-b[0])<b[2]+.12&&Math.abs(z+bz*t-b[1])<b[3]+.12)){safe=Math.max(.25,t-.25);break;}}camera.position.set(x+bx*safe,h+lift+(safe<1?1:0),z+bz*safe);camera.lookAt(x,h+lift*.42,z);camera.rotateX(pitch);camera.updateMatrixWorld(true);}
+function reach(chain,target,iterations=7){if(chain.some(b=>!b)||!target.toArray().every(Number.isFinite))return;for(let k=0;k<iterations;k++)for(let i=chain.length-2;i>=0;i--){let b=chain[i],end=chain[chain.length-1];avatar.r.updateMatrixWorld(true);let o=b.getWorldPosition(new T.Vector3()),a=end.getWorldPosition(new T.Vector3()).sub(o),d=target.clone().sub(o);if(a.lengthSq()<1e-8||d.lengthSq()<1e-8)continue;let q=new T.Quaternion().setFromUnitVectors(a.normalize(),d.normalize()),parent=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));}}
+function vehicleCamera(h,d,lift,dt=1/60){kh26CamDistance(camera,x,z,h,d,lift,lift*.42,dt,false,controlled?.vehicle?.f);}
+let kh26Boarding=null,kh26BoardStart=0,kh26ExitAnim=null;
+function kh26RideExitPose(moving){
+ if(moving||kh26ExitAnim&&life>kh26ExitAnim.until)kh26ExitAnim=null;
+ return kh26ExitAnim?.clip||null;
+}
+function kh26StartAlight(ride,vehicle){
+ const name=vehicle?.name||'';
+ kh26ExitAnim={clip:ride?(ride.cycle?'Alight from bicycle':'Alight from motorcycle'):/Horse/.test(name)?'Alight from horse':'Stand up (chair)',until:life+.56};
+}
+function kh26BoardPose(ride,clip,steady){
+ if(kh26Boarding!==ride){kh26Boarding=ride;kh26BoardStart=life;kh26ExitAnim=null;}
+ return life-kh26BoardStart<.58?clip:steady;
+}
 function playerCamera(dt){
  headBone.scale.copy(headScale);
  if(lastRide&&lastRide!==mounted){lastRide.model.visible=true;lastRide=null;footDown=0;}
  if(mounted&&!flight){lastRide=mounted;let b=mounted,h=ridgeHeight(x,z),speed=Math.abs(velocity),cycle=!!b.cycle,sc=!!b.scoot;
  b.model.visible=true;b.model.position.set(x,h+.012,z);b.model.rotation.set(0,yaw+PI,-lean,'YXZ');
- avatar.r.visible=true;avatar.r.position.set(x,h,z);avatar.r.rotation.set(0,yaw+PI,0);rideAction(cycle?'Ride bicycle':'Ride motorcycle',dt,cycle?Math.min(2,speed*.35):0);
+ avatar.r.visible=true;avatar.r.position.set(x,h,z);avatar.r.rotation.set(0,yaw+PI,0);const steady=cycle?'Ride bicycle':'Ride motorcycle',action=kh26BoardPose(b,cycle?'Board bicycle':'Board motorcycle',steady);rideAction(action,dt,action!==steady?1:cycle?Math.min(2,speed*.35):0);
  // Align the pelvis to the saddle, then solve hands and feet against vehicle contact points.
  avatar.r.updateMatrixWorld(true);let hip=bone('Hips').getWorldPosition(new T.Vector3());let seat=b.model.localToWorld(new T.Vector3(0,cycle?.95:sc?.80:.88,cycle?-.28:sc?-.42:-.22));avatar.r.position.add(seat.sub(hip));avatar.r.updateMatrixWorld(true);
  footDown+=(Number(speed<.18)-footDown)*Math.min(1,dt*8);
  for(let side of ['Left','Right']){let q=side==='Left'?1:-1;let grip=b.model.localToWorld(new T.Vector3(q*(cycle?.30:sc?.35:.36),cycle?1.06:sc?1.13:1.12,cycle?.35:sc?.31:.46));reach([bone(side+'Arm'),bone(side+'ForeArm'),bone(side+'Hand')],grip);let phase=life*speed*2+(q<0?PI:0),peg=new T.Vector3(q*(sc?.15:.17),cycle?.35+Math.sin(phase)*.12:sc?.34:.32,cycle?-.04+Math.cos(phase)*.12:sc?.06:-.08);if(side==='Left')peg.lerp(new T.Vector3(.36,.045,-.16),footDown);let target=b.model.localToWorld(peg);reach([bone(side+'UpLeg'),bone(side+'Leg'),bone(side+'Foot')],target);}
- avatar.r.updateMatrixWorld(true);if(thirdPerson)vehicleCamera(h,4.8,2.65);else{let eye=headBone.getWorldPosition(new T.Vector3());headBone.scale.setScalar(.001);camera.position.copy(eye).add(new T.Vector3(-Math.sin(yaw)*.23,.09,-Math.cos(yaw)*.23));camera.rotation.set(pitch,yaw,lean*.4,'YXZ');camera.updateMatrixWorld(true);}lastPX=x;lastPZ=z;return;
+ avatar.r.updateMatrixWorld(true);if(thirdPerson)vehicleCamera(h,4.8,2.65,dt);else kh26FirstPerson(lean*.4);lastPX=x;lastPZ=z;return;
  }
- if(controlled?.vehicle&&!flight){let {f,height,passenger}=controlled.vehicle,h=ridgeHeight(x,z),name=controlled.name,horse=name.includes('Horse'),bus=name.includes('ST')||controlled.vehicle.v13Kind==='bus',tractor=name.includes('Tractor'),cityTaxi=controlled.vehicle.v13Kind==='taxi',cityCar=controlled.vehicle.v13Kind==='car'||cityTaxi;avatar.r.visible=true;avatar.r.position.set(x,h,z);avatar.r.rotation.set(0,f.heading,0);rideAction(horse?'Ride horse (trot)':'Sit idle (chair)',dt,horse?Math.min(1.5,(f.speed||0)*.3):1);avatar.r.updateMatrixWorld(true);let hip=bone('Hips').getWorldPosition(new T.Vector3()),seat=new T.Vector3(cityCar?(cityTaxi?(passenger?-.38:.40):(passenger?.38:-.38)):bus?(passenger?-.55:.62):0,cityCar?(cityTaxi?.62:.66):horse?v11HorseSeat[1]+.06:tractor?1.52:bus?1.22:.88,cityCar?(cityTaxi?(passenger?-.73:.37):-.13):bus?(passenger?2.0:3.34):horse?v11HorseSeat[2]:tractor?-.35:passenger?-.62:.22);if(controlled.vehicle.v15Seat)seat.set(...controlled.vehicle.v15Seat);seat.applyAxisAngle(new T.Vector3(0,1,0),f.heading).add(new T.Vector3(x,h,z));avatar.r.position.add(seat.sub(hip));if(thirdPerson)vehicleCamera(h,bus?9:tractor?6:5.5,bus?4.8:3.2);else{avatar.r.updateMatrixWorld(true);let eye=headBone.getWorldPosition(new T.Vector3());headBone.scale.setScalar(.001);camera.position.copy(eye).add(new T.Vector3(-Math.sin(yaw)*.24,.09,-Math.cos(yaw)*.24));camera.rotation.set(pitch,yaw,0,"YXZ");camera.updateMatrixWorld(true);}lastPX=x;lastPZ=z;return;}
- walkingCamera(dt);
+ if(controlled?.vehicle&&!flight){let {f,height,passenger}=controlled.vehicle,h=ridgeHeight(x,z),name=controlled.name,horse=name.includes('Horse'),bus=name.includes('ST')||controlled.vehicle.v13Kind==='bus',tractor=name.includes('Tractor'),cityTaxi=controlled.vehicle.v13Kind==='taxi',cityCar=controlled.vehicle.v13Kind==='car'||cityTaxi;avatar.r.visible=true;avatar.r.position.set(x,h,z);avatar.r.rotation.set(0,f.heading,0);const steady=horse?'Ride horse (trot)':'Sit idle (chair)',action=kh26BoardPose(controlled,horse?'Board horse':'Sit down (chair)',steady);rideAction(action,dt,action!==steady?1:horse?Math.min(1.5,(f.speed||0)*.3):1);avatar.r.updateMatrixWorld(true);let hip=bone('Hips').getWorldPosition(new T.Vector3()),seat=new T.Vector3(cityCar?(cityTaxi?(passenger?-.38:.40):(passenger?.38:-.38)):bus?(passenger?-.55:.62):0,cityCar?(cityTaxi?.62:.66):horse?v11HorseSeat[1]+.06:tractor?1.52:bus?1.22:.88,cityCar?(cityTaxi?(passenger?-.73:.37):-.13):bus?(passenger?2.0:3.34):horse?v11HorseSeat[2]:tractor?-.35:passenger?-.62:.22);if(controlled.vehicle.v15Seat)seat.set(...controlled.vehicle.v15Seat);const localSeat=seat.clone(),up=new T.Vector3(0,1,0),base=new T.Vector3(x,h,z);seat.applyAxisAngle(up,f.heading).add(base);avatar.r.position.add(seat.sub(hip));
+ if(!passenger){
+  const steer=Math.max(-1,Math.min(1,(+!!keys.KeyA-+!!keys.KeyD)*.45));
+  for(const [side,sign] of [['Left',1],['Right',-1]]){
+   const grip=new T.Vector3(localSeat.x+sign*.19,localSeat.y+(bus?.35:.31)+steer*sign*.14,localSeat.z+(horse?.44:.50)).applyAxisAngle(up,f.heading).add(base);
+   reach([bone(side+'Arm'),bone(side+'ForeArm'),bone(side+'Hand')],grip,4);
+  }
+ }
+ if(thirdPerson)vehicleCamera(h,bus?9:tractor?6:5.5,bus?4.8:3.2,dt);else kh26FirstPerson();lastPX=x;lastPZ=z;return;}
+ kh26Boarding=null;walkingCamera(dt);
 }
 window.criticalTest={camera:chooseCamera,step(dt=1/60){walk(dt);playerCamera(dt);updateFullNPCs(dt);},mount(i){if(mounted)interactBike();if(mounted||controlled)return false;let b=rides[i];x=b.x;z=b.z;interactBike();return !!mounted;},exit(){if(mounted)interactBike();else if(controlled)land();},get rides(){return rides.map(b=>b.name)}};
 window.vehicleViewDebug=()=>({mode:thirdPerson?'third':'first',mounted:mounted?.name,controlled:controlled?.name,vehicleVisible:mounted?.model.visible,playerVisible:avatar.r.visible,animation:avatar.current,footDown,camera:camera.position.toArray()});

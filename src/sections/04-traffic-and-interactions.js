@@ -76,11 +76,19 @@ function pilot(config){
  previous='';dirty=true}
 function land(){
  if(!controlled)return
- let old=controlled;controlled=null;[x,z,yaw,pitch]=landPose;keys={};flight=false
- kh21Lift=1;kh21PaintBeforeLift=false;kh21EagleUI(false);old.exit?.();$('tips').innerHTML=baseTips;dirty=true;tipUntil=0;$('eagle').classList.remove('on');$('eagle').textContent='Eagle · Q'
+ let old=controlled,arrival=null,vehicle=old.vehicle;
+ if(vehicle&&!flight&&!/boat/i.test(old.name)&&Number.isFinite(vehicle.f?.u)&&Number.isFinite(vehicle.f?.v)&&Number.isFinite(vehicle.f?.heading)){
+  const f=vehicle.f;
+  if(Math.abs(f.speed||0)>1.2){message('Wait for the vehicle to stop');return false;}
+  const half=f.v15Width?f.v15Width*.5:/Bus|ST |Tractor/i.test(old.name)?1.24:.88;
+  arrival=kh26SafeVehicleExit(f.u,f.v,f.heading,half);
+  if(!arrival){message('No clear space to get out here');return false;}
+ }
+ controlled=null;[x,z,yaw,pitch]=landPose;keys={};flight=false
+ kh21Lift=1;kh21PaintBeforeLift=false;kh21EagleUI(false);old.exit?.();if(arrival){[x,z]=arrival;kh26StartAlight(null,old);}$('tips').innerHTML=baseTips;dirty=true;tipUntil=0;$('eagle').classList.remove('on');$('eagle').textContent='Eagle · Q'
 }
 function unseat(){
- if(controlled)land()
+ if(controlled){land();if(controlled)return false;}
  if(mounted)interactBike()
  if(mapOpen)toggleMap()
  return !mounted}

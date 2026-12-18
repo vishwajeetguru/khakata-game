@@ -1,12 +1,18 @@
-# Khakata GTA • V25 Steady Roads
+# Khakata GTA • V26 Player Edition
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
 **V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. It does not use the V25–V27 playtest changes. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, bundled voice recordings and the jukebox music, as in the previous public editions.
 
-- **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **Y:** Camera. **N:** Day/night. **Esc:** Settings.
+- **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V26 update
+- Player Edition retains the original model. The default name is **VISHWAJWET** and can be changed in **Avatar**.
+- Includes progressive walk/jog/sprint, analog touch movement, jump/landing, a practice vault, camera clearance, vehicle entry/contact poses, and safe exits.
+- Adds focused actions, weatherwear, sound/splash feedback, three optional village errands, safe return, photo poses and opt-in stamina.
+- [Step-by-step player playtest](PLAYER-PLAYTEST.md).
 
 ## V25 update
 - Wet-road reflections use a smaller buffer at bounded refresh intervals. Reflection failures no longer stop the game loop. If the browser restores a temporarily lost graphics context, the game resumes at the current position with lighter graphics.

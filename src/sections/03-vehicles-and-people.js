@@ -511,6 +511,16 @@ function slopeOK(u,v,r){
 function clearAt(u,v,r,ignore){
  return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&!blocks.some(b=>{if(b.kh23BusProxy)return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
+function kh26SafeVehicleExit(u,v,heading,half,ride=null){
+ const candidates=[];
+ for(const gap of [.55,.95,1.5,2.15])for(const sign of [1,-1])for(const forward of [0,-.62,.62,-1.25,1.25]){
+  const side=sign*(half+gap),px=u+Math.cos(heading)*side+Math.sin(heading)*forward,pz=v-Math.sin(heading)*side+Math.cos(heading)*forward;
+  if(Math.abs(ridgeHeight(px,pz)-ridgeHeight(u,v))>.72||!clearAt(px,pz,.33,ride))continue;
+  if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
+  candidates.push({px,pz,score:gap+Math.abs(forward)*.4+(roadNear(px,pz,.15)?.9:0)});
+ }
+ candidates.sort((a,b)=>a.score-b.score);const p=candidates[0];return p?[p.px,p.pz]:null;
+}
 function interactBike(){
  if(mapOpen)return
  if(!mounted){
@@ -518,11 +528,11 @@ function interactBike(){
  mounted=b;x=b.x;z=b.z;yaw=b.a;pitch=-.081;velocity=lean=0;b.model.visible=false;tank.material=b.paint;rearTime=-1;motorSound(true)
  $('tips').textContent='W Accelerate　 S Brake / reverse　 A D Steer　 Space Stop　 E Get off　 B Horn　 G Whistle　 M Map'
  }else{
- let b=mounted,landing
- for(let radius of [1.63,1.14,2.05]){for(let da of [PI/2,-PI/2,PI,0,PI*.75,-PI*.75]){
- let u=x+radius*Math.sin(yaw+da),v=z+radius*Math.cos(yaw+da)
- if(clearAt(u,v,.24,null)&&!folk.some(n=>!n.mintReplacement&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.58)){landing=[u,v];break}}if(landing)break}
- if(!landing){message('Move to an open spot first');return}
+ let b=mounted;
+ if(Math.abs(velocity)>1.2){message('Stop before getting off');return;}
+ const landing=kh26SafeVehicleExit(x,z,yaw+PI,.43,b);
+ if(!landing){message('Move to an open spot first');return;}
+ kh26StartAlight(b,null);
  b.model.position.set(x,ridgeHeight(x,z)+.027,z);b.model.rotation.set(Math.atan2(ridgeHeight(x+.7*Math.sin(yaw),z+.7*Math.cos(yaw))-ridgeHeight(x-.7*Math.sin(yaw),z-.7*Math.cos(yaw)),1.4),yaw+PI,0,"YXZ");b.model.visible=true;mounted=null;motorSound(false)
  ;[x,z]=landing;yaw=Math.atan2(x-b.x,z-b.z);pitch=-.53;velocity=lean=0;$('tips').innerHTML=baseTips
  }
