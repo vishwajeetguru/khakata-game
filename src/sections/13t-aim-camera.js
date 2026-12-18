@@ -7,7 +7,7 @@
  const mat=new T.LineBasicMaterial({color:0xff544c,transparent:true,opacity:.52,depthWrite:false,toneMapped:false});
  const beam=new T.Line(geo,mat);beam.name='kh37-aim-visual';beam.frustumCulled=false;beam.visible=false;street.add(beam);
  let mix=0,limit=0,current=false,kind=-1,haveTarget=false,lastTargetAt=-10,hitDistance=24;
- const armed=()=>kh28Selected===0||kh28Selected===1;
+ const armed=()=>kh28Selected===0||kh28Selected===1||!!window.kh41CombatConfig?.(kh28Selected);
  window.kh37ShoulderMix=()=>thirdPerson?mix:0;
  window.kh37AlignShoulder=(cam,t)=>{
   if(t<.001)return;
@@ -37,7 +37,7 @@
   mix=can?mix+(Number(current)-mix)*ease:0;
   if(!current&&mix<.002)mix=0;
   baseCamera(dt);
-  updateFov(72-(thirdPerson?23:16)*mix);
+  const profile=window.kh41CombatConfig?.(kh28Selected),hip=profile?.hipFov??72,ads=thirdPerson?49:profile?.adsFov??56;updateFov(hip+(ads-hip)*mix);
   if(can&&!thirdPerson)avatar.r.visible=false; // the separate held-view arms replace the body arms
   camera.updateMatrixWorld(true);
   haveTarget=can&&thirdPerson&&mix>.035;

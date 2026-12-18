@@ -241,11 +241,11 @@ for(let [label,key] of [['Ride','KeyU'],['Drive','KeyI']]){let b=document.create
 window.onkeydown=e=>{keys[e.code]=true;
 if(!e.repeat&&e.code==='KeyJ'&&(inside||atHouse())){indoors(!inside);return}
 if(inside){if(e.code==='Escape'){if(!$('photos').hidden)$('photos').hidden=true;else indoors(false)}return}
-if(e.repeat||controls(e))return;if(e.code==='KeyN'){setClock(hour+1);return}if(e.code==='KeyF'){if(atHouse())bellPress();else useHapsi();return}if(e.code==='KeyT'){talk();return}if(e.code==='KeyB'){toot();return}if(e.code==='KeyE'){interactBike();return}if(e.code==="KeyM")toggleMap();if(e.code==="Escape"&&mapOpen)toggleMap();if(e.code==='KeyH')document.body.classList.toggle('clean');if(e.code==='KeyR')reset();if(e.code==='Escape')document.body.classList.remove('clean')}
+if(e.repeat||controls(e))return;if(e.code==='KeyN'){setClock(hour+1);return}if(e.code==='KeyF'){if(atHouse())bellPress();else useHapsi();return}if(e.code==='KeyT'){talk();return}if(e.code==='KeyB'){toot();return}if(e.code==='KeyE'){interactBike();return}if(e.code==="KeyM")toggleMap();if(e.code==="Escape"&&mapOpen)toggleMap();if(e.code==='KeyH')document.body.classList.toggle('clean');if(e.code==='KeyR'&&!window.kh41ReloadKey?.())reset();if(e.code==='Escape')document.body.classList.remove('clean')}
 window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>keys={}
 let pointer=null
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer=[e.clientX,e.clientY]}
-canvas.onpointermove=e=>{if(!pointer)return;yaw-=(e.clientX-pointer[0])*.004*v7Sensitivity;pitch-=(e.clientY-pointer[1])*.0036*v7Sensitivity;pointer=[e.clientX,e.clientY]}
+canvas.onpointermove=e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.004*v7Sensitivity;pitch=clamp(pitch-e.movementY*.0036*v7Sensitivity,-1.37,1.45);return;}if(!pointer)return;yaw-=(e.clientX-pointer[0])*.004*v7Sensitivity;pitch-=(e.clientY-pointer[1])*.0036*v7Sensitivity;pointer=[e.clientX,e.clientY]}
 canvas.onlostpointercapture=()=>pointer=null
 const clamp=T.MathUtils.clamp
 let kh26JumpTap=false;

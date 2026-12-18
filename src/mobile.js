@@ -52,6 +52,7 @@
    const aim=extra('aim','Aim','<circle cx="12" cy="12" r="7"/><path d="M12 7v10m-5-5h10"/>',()=>window.kh28CombatTouch?.('aim'));
    const fireButton=extra('fire','Use item','<path d="M12 2l2.2 6.2 6.5-2.2-3.1 6 4.4 4-6.3.4L12 22l-3.7-5.6-6.3-.4 4.4-4-3.1-6 6.5 2.2z"/>',()=>window.kh28CombatTouch?.('fire'));
    const gear=extra('gear','Next item','<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',()=>window.kh28CombatTouch?.('next'));
+   const reload=extra('reload','Reload','<path d="M19 9a7 7 0 1 0 1 6M19 5v5h-5"/>',()=>window.kh41ReloadKey?.());
    const loot=extra('loot','Pick up','<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 11h16m-8-1v4"/>',()=>window.kh28CombatTouch?.('loot'));
 
    const jumpOrBrake=actions.querySelector('[data-action=brake]'),interact=actions.querySelector('[data-action=interact]'),run=actions.querySelector('[data-action=run]');let groundAction='',interactAction='',runAction='';
@@ -61,7 +62,9 @@
       wheel.hidden=false;
       shoulder.hidden=!window.kh28Shoulder;center.hidden=!window.kh28CameraRecenter;
       const equipped=!!status.equipped||!!status.hands;aim.hidden=!equipped;fireButton.hidden=!equipped;gear.hidden=!(status.count>1);loot.hidden=!status.near;const lootLabel=status.pickLabel||'Pick up';if(loot.getAttribute('aria-label')!==lootLabel){loot.setAttribute('aria-label',lootLabel);loot.title=status.pickHint?lootLabel+' · '+status.pickHint:lootLabel;loot.querySelector('span').textContent=status.pickHint?.includes('School')?'Backpack at School':lootLabel;}
-      const pressed=String(!!status.aiming);if(aim.getAttribute('aria-pressed')!==pressed)aim.setAttribute('aria-pressed',pressed);
+      const boxing=!!(status.hands&&window.kh41BoxingState?.()?.active);reload.hidden=!window.kh41CombatConfig?.(status.itemId);
+      for(const [button,label] of [[aim,boxing?'Block':'Aim'],[fireButton,boxing?'Punch':'Use item']])if(button.getAttribute('aria-label')!==label){button.setAttribute('aria-label',label);button.title=label;button.querySelector('span').textContent=label;}
+      const pressed=String(boxing?!!window.kh41BoxingState?.()?.guarding:!!status.aiming);if(aim.getAttribute('aria-pressed')!==pressed)aim.setAttribute('aria-pressed',pressed);
       if(!gestureOwnsUI&&(look[0]||look[1]))api.look(look[0]*dt,look[1]*dt);
     }requestAnimationFrame(frame)}
    requestAnimationFrame(frame);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});

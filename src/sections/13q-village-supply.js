@@ -1,5 +1,5 @@
 // Paan Tapri gear, shared refills, contextual pickup, and the game HUD.
-const kh32Caps=[100,150];
+const kh32Caps={0:100,1:150,7:35,8:65},kh41TapriGear=[0,1,7,8];
 let kh32SupplyNext=-1,kh32HandsNext=-1,kh32HandAt=-10,kh32HP=100,kh32PrevAir=false,kh32Peak=0,kh32HpAt=-20;
 const kh33PaanShops=marketUpdate.shops.filter(s=>s.open&&s.label.includes('पान')).flatMap(shop=>{
  const su=Math.sin(shop.a),cv=Math.cos(shop.a),choices=[];
@@ -21,14 +21,14 @@ const kh36StarterNeeded=id=>!kh28Bag.has(id)&&!kh29Found.has(id)&&!kh29Stash.has
 function kh36TapriCollect(){
  if(!kh32SupplyNear())return false;
  if(!kh29HasBag)return true;
- const needed=[0,1].filter(kh36StarterNeeded);
+ const needed=kh41TapriGear.filter(kh36StarterNeeded);
  if(needed.length){
   for(const id of needed){kh28Bag.set(id,kh28Gear[id].a);kh29Found.add(id);kh29PickSlot(id);}
   if(kh28Selected===null)kh29Select(needed[0]);
   kh29Save();villageSounds.menuCue('select');message('Gear collected · come back to the Paan Tapri for ammo');return true;
  }
  const id=kh28Selected;
- if((id!==0&&id!==1)||!kh28Bag.has(id)){message('Equip your pistol or rifle to refill its ammo');return true;}
+ if(!kh32Caps[id]||!kh28Bag.has(id)){message('Equip a firearm to refill its ammo');return true;}
  if(kh28Bag.get(id)>=kh32Caps[id]){message(kh28Gear[id].n+' ammo is full');return true;}
  if(life<kh32SupplyNext){message('Paan Tapri restocks in '+Math.ceil(kh32SupplyNext-life)+' s');return true;}
  kh28Bag.set(id,kh32Caps[id]);kh32SupplyNext=life+18;kh29Save();villageSounds.menuCue('select');
@@ -40,7 +40,7 @@ function kh36PickupAction(){
  if(!kh28Allowed())return null;
  if(kh32SupplyNear()){
   if(!kh29HasBag)return {label:'Backpack first',tip:'School classroom · Seth Bansidhar Vidyalaya',blocked:true};
-  if([0,1].some(kh36StarterNeeded))return {label:'Collect gear',tip:'Paan Tapri'};
+  if(kh41TapriGear.some(kh36StarterNeeded))return {label:'Collect gear',tip:'Paan Tapri'};
   return {label:'Collect ammo',tip:''};
  }
  if(kh29SchoolNear())return {label:'Pick up backpack',tip:''};
@@ -58,7 +58,7 @@ kh36Prompt.addEventListener('pointerdown',e=>e.stopPropagation());
 document.body.append(kh36Prompt);
 window.kh36PickupAction=kh36PickupAction;
 const kh32PriorStatus=window.kh28CombatStatus;
-window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),pick=kh36PickupAction();return {...s,near:!!pick&&!pick.blocked,pickLabel:pick?.label,pickHint:pick?.tip,hands:kh28Allowed()&&kh28Selected===null};};
+window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),pick=kh36PickupAction();return {...s,itemId:kh28Selected,near:!!pick&&!pick.blocked,pickLabel:pick?.label,pickHint:pick?.tip,hands:kh28Allowed()&&kh28Selected===null};};
 const kh32Vitals=kh29El('div','kh32Vitals');kh32Vitals.id='kh32Vitals';
 function kh32MakeMeter(key,label){
  const row=kh29El('div','kh32Meter'),name=kh29El('span','',label),meter=document.createElement('progress'),output=kh29El('output','','100');
@@ -68,9 +68,9 @@ const kh32Endurance=kh32MakeMeter('Stamina','Stamina'),kh32Health=kh32MakeMeter(
 kh29Main.append(kh32Vitals);
 const kh32Quick=kh29El('div','kh32Quick');
 const kh32Throw=kh29Button('',()=>{
- const items=[4,5,6].filter(id=>kh28Bag.has(id));if(items.length)kh29Select(items[(items.indexOf(kh28Selected)+1)%items.length]);
+ const items=[4,5,6].filter(id=>Number(kh28Bag.get(id))>0);if(items.length)kh29Select(items[(items.indexOf(kh28Selected)+1)%items.length]);
 });
-const kh32Med=kh29Button('',()=>{});kh32Med.disabled=true;kh32Med.title='No medkit equipped';kh32Med.setAttribute('aria-label','No medkit equipped');kh32Med.innerHTML=kh29SVG('<rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>')+'<span>Medkit</span>';
+const kh32Med=kh29Button('',()=>{});kh32Med.disabled=true;kh32Med.title='No medkit equipped';kh32Med.setAttribute('aria-label','No medkit equipped');kh32Med.innerHTML=kh29SVG('<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V5h6v3m-3 3v6m-3-3h6"/>')+'<span>Medkit</span>';
 kh32Quick.append(kh32Throw,kh32Med);kh29Main.append(kh32Quick);
 let kh32QuickSig='';
 function kh32MeterVal(widget,n){
@@ -103,7 +103,7 @@ function kh32HUD(){
  kh32Vitals.hidden=!walk;kh32Quick.hidden=!walk;
  kh32MeterVal(kh32Endurance,s?.staminaOn?s.stamina:100);kh32Endurance.meter.title=s?.staminaOn?'Sprint stamina':'Stamina limit is off in Settings';
  kh32MeterVal(kh32Health,kh32HP);
- const ids=[4,5,6].filter(id=>kh28Bag.has(id)),id=ids.includes(kh28Selected)?kh28Selected:ids[0],n=kh28Bag.get(id)||0;
+ const ids=[4,5,6].filter(id=>Number(kh28Bag.get(id))>0),id=ids.includes(kh28Selected)?kh28Selected:ids[0],n=kh28Bag.get(id)||0;
  const sig=String(id)+':'+n+':'+kh28Selected;
  if(kh32QuickSig!==sig){
   kh32QuickSig=sig;kh32Throw.disabled=id===undefined;kh32Throw.classList.toggle('active',id!==undefined&&id===kh28Selected);
@@ -119,6 +119,7 @@ window.kh28CombatFrame=(dt)=>{kh32Frame(dt);kh32HUD();
  }
 };
 function kh32HandUse(){
+ if(window.kh41BoxingTouch)return window.kh41BoxingTouch('punch');
  if(!kh28Allowed()||kh28Selected!==null||!kh28ActiveAim()||life<kh32HandsNext)return false;
  kh32HandsNext=life+.60;kh32HandAt=life;
  camera.updateMatrixWorld();kh28AimRay.setFromCamera(kh28MID,camera);
@@ -129,12 +130,13 @@ function kh32HandUse(){
  return true;
 }
 window.kh32HandSwing=()=>{
+ if(window.kh41BoxingState)return 0;
  const d=life-kh32HandAt;return d>=0&&d<.35?Math.sin(Math.PI*d/.35):0;
 };
 const kh32OldCombatTouch=window.kh28CombatTouch;
 window.kh28CombatTouch=action=>{
  if(kh28Allowed()&&kh28Selected===null){
-  if(action==='aim'){kh28AimLock=!kh28AimLock;return true;}
+  if(action==='aim'){if(window.kh41BoxingTouch)return window.kh41BoxingTouch('guard');kh28AimLock=!kh28AimLock;return true;}
   if(action==='fire')return kh32HandUse();
  }
  return kh32OldCombatTouch(action);

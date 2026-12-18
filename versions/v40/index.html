@@ -1,0 +1,383 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><base href="../../"><link rel="icon" type="image/svg+xml" href="assets/khakata-favicon.svg"><link rel="apple-touch-icon" href="assets/khakata-touch-icon.png"><meta name="khakata-build" content="v40-follow-camera-main"><link rel="stylesheet" href="versions/v40/src/v29-backpack.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v35-backpack.css?v=V40-Follow-Camera.1"><link rel="stylesheet" href="versions/v40/src/v30-photo.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v32-loadout.css?v=V40-Follow-Camera"><link rel="preload" href="assets/v22-ghat-dusk.webp" as="image"><link rel="stylesheet" href="versions/v40/src/v20-roadbook.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v21-hud.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v22-interface.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v22-touch.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v22-atlas.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v28-emote-photo.css?v=V40-Follow-Camera"><link rel="stylesheet" href="versions/v40/src/v39-interactions.css?v=V40-Follow-Camera"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover"><title>खाकटा · Village Life V40 · Follow Camera | Dakus</title>
+<style>
+body{background:#09111d;color:#f4ede1;margin:0;overflow:hidden;font:14px system-ui;user-select:none}canvas{display:block;touch-action:none}#loader{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 45% 90%,#55323a,#131b31 60%);z-index:4}h1{font:36px Georgia;letter-spacing:.14em;margin:0 0 20px}#tips{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border:1px solid #fff2;border-radius:30px;background:#09111dd4;padding:11px 19px;white-space:nowrap;font-size:13px}#tools{position:fixed;top:18px;right:18px}button{background:#081422ba;color:inherit;font:inherit;font-size:12px;border-radius:20px;border:1px solid #e2e8ff44;padding:9px 16px;cursor:pointer}button:hover{background:#172439}#tips,#tools{transition:opacity .6s}body.clean button,body.clean #tips,body.clean #tools{opacity:0;pointer-events:none}#tools:hover{opacity:1}
+@media(max-width:960px){#tips{white-space:normal;text-align:center;width:80vw;font-size:11px}}
+</style><style>
+#tools{max-width:calc(100% - 220px);text-align:right}
+#tools button{margin-bottom:4px;padding:8px 12px}
+#family,#ring{background:#ffc569;color:#21170c;font-weight:700}
+#ring{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);padding:10px 22px;font-size:15px;z-index:5}
+#ring[hidden],body.clean #ring{display:none}
+@media(max-width:750px){#tools{top:68px;max-width:96%}#tools button{padding:5px 8px;font-size:11px}#ring{bottom:105px}}
+</style><style>#tools,#wide,#stamp,#tips,#ring,#enterHouse,#leave{display:none!important}#khHUD{position:fixed;top:14px;right:14px;z-index:10;display:flex;gap:8px;align-items:flex-start}#khHUD button{background:#111b22e8;border:1px solid #ffffff65;border-radius:24px;color:white;padding:10px 14px}#khRadar{width:clamp(112px,15vw,180px);height:auto;border-radius:50%;border:5px solid #101719;box-shadow:0 3px 12px #0008;cursor:pointer;background:#819563}body.mapOn #khHUD,body.clean #khHUD,body.indoors #khRadar{display:none}#khSettings{background:#142025;color:#fff;border:1px solid #77878b;border-radius:15px;padding:22px;width:min(420px,85vw);max-height:80vh;overflow:auto}#khSettings::backdrop{background:#0009}#khSettings button,#khSettings select{margin:5px;padding:9px;border-radius:7px}#khSettings label{display:block;margin:12px 0}#khSettings .actions{display:flex;flex-wrap:wrap}#khSettings h2{margin-top:0} </style><style>/* V12 original radio and handset interface */
+#v12MusicHUD{position:fixed;left:16px;bottom:18px;z-index:14;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px)}
+#v12MusicHUD button{cursor:pointer;border:1px solid #ffffff40;border-radius:22px;background:#13211eed;color:#f9e7c4;padding:9px 13px;font:600 12px system-ui;white-space:nowrap}
+#v12MusicHUD button:hover{background:#54432c}#v12MusicHint{font:11px system-ui;color:#e3d6be;background:#111b16e8;border-radius:8px;padding:7px 9px;max-width:33vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.clean #v12MusicHUD,body.mapOn #v12MusicHUD{display:none}#v12MusicHUD [hidden],#v12MusicPanel[hidden]{display:none!important}
+#v12MusicPanel{position:fixed;z-index:35;right:22px;bottom:20px;width:min(345px,calc(100vw - 24px));height:min(640px,calc(100dvh - 45px));box-sizing:border-box;background:#101a21;color:#e9e9e3;border:5px solid #2c3339;border-radius:35px;box-shadow:0 20px 55px #000b,0 0 0 1px #c2c8bf88;display:flex;flex-direction:column;padding:17px 17px 14px;font:13px system-ui;overflow:hidden}
+#v12MusicPanel.radio{width:min(415px,calc(100vw - 24px));height:min(580px,calc(100dvh - 45px));border-radius:18px;border:3px solid #a17b48;background:linear-gradient(130deg,#2d231a,#171c19 65%);color:#f0dfbf;padding:18px;}
+#v12MusicPanel .v12top{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.04em;color:#c5cfc5;margin-bottom:7px}
+#v12MusicPanel .v12app{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:7px}
+#v12MusicPanel .v12app h2{font:800 22px system-ui;margin:0;color:#f4efdf;letter-spacing:-.04em}#v12MusicPanel .v12app p{font-size:11px;margin:2px 0 0;color:#aeb9ad}
+#v12MusicPanel button{color:inherit;background:#ffffff0d;border:1px solid #ffffff28;border-radius:11px;cursor:pointer;font:600 13px system-ui;padding:8px 11px;line-height:1.2}
+#v12MusicPanel button:hover,#v12MusicPanel button:focus-visible{background:#ffffff25;outline:1px solid #d7b16c}
+#v12MusicPanel #v12Close{font-size:20px;line-height:1;padding:7px 10px}
+.v12art{height:95px;flex:0 0 95px;border-radius:14px;background:radial-gradient(circle at 70% 40%,#c39954 0,#674a27 30%,transparent 60%),linear-gradient(108deg,#2d211a,#605135);position:relative;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;overflow:hidden;box-sizing:border-box}
+.v12art::after{content:"";width:88px;height:88px;border-radius:50%;background:repeating-radial-gradient(circle,#151a19 0 2px,#28332c 3px 4px);box-shadow:0 3px 12px #0008;position:absolute;right:15px;top:4px}
+.v12art::before{content:"";width:26px;height:26px;position:absolute;z-index:1;right:46px;top:35px;border-radius:50%;background:#b87639;border:1px solid #dbbb75}
+.v12art strong{font:900 24px/1.03 system-ui;color:#fff2c9;max-width:66%;z-index:2}.v12art small{font:700 10px system-ui;color:#c9c2a9;display:block;letter-spacing:.09em;margin-top:5px}
+#v12MusicPanel.radio .v12art{background:linear-gradient(85deg,#3f2d20,#98673c,#51412e)}#v12MusicPanel.radio .v12art::after{border-radius:8px;background:repeating-linear-gradient(90deg,#151a19 0 3px,#564936 3px 5px);width:100px;height:73px;top:11px}#v12MusicPanel.radio .v12art::before{display:none}
+.v12trackhead{margin-top:11px;display:flex;justify-content:space-between;align-items:center;gap:6px}.v12trackhead strong{font-size:16px;line-height:1.15}.v12trackhead small{font-size:10px;color:#d4b879}.v12out{color:#c2d9cb;font-size:11px;margin:5px 0 5px;min-height:16px}
+#v12Seek,#v12Volume{accent-color:#e0ad5b;cursor:pointer;width:100%;margin:4px 0;box-sizing:border-box}.v12times{display:flex;justify-content:space-between;color:#abb5ad;font-size:10px;font-variant-numeric:tabular-nums}
+.v12controls{display:flex;justify-content:center;align-items:center;gap:10px;margin:7px 0}.v12controls button{min-width:42px}.v12controls #v12Play{min-width:87px;background:#d6a759;color:#171c19;border:none;font-size:14px;padding:10px 12px}
+.v12vol{display:flex;align-items:center;gap:9px;font-size:11px;color:#c5cbbb;margin:1px 0 8px}.v12vol input{flex:1;min-width:38px}.v12vol output{min-width:31px;text-align:right}
+.v12playlist-label{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#c1ccbf;border-top:1px solid #ffffff25;padding-top:9px;padding-bottom:4px}
+#v12TrackList{min-height:50px;flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#987c4a #25302e;display:flex;flex-direction:column;gap:4px}
+#v12TrackList button{border:0;border-radius:6px;text-align:left;font-weight:500;display:flex;justify-content:space-between;align-items:center;padding:8px 8px;flex:0 0 auto;font-size:12px}
+#v12TrackList button.active{background:#d6a75926;color:#ffd28b;border-left:3px solid #d6a759}#v12TrackList button small{color:#afbaad;font-size:10px}
+.v12foot{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bac4b8;font-size:10px}
+#v12MusicPanel .v12foot button{font-size:10px;padding:5px 7px;white-space:nowrap}#v12MusicError{font-size:10px;color:#ffc987;line-height:1.35;max-height:38px;overflow:auto;margin-top:4px}
+@media(max-height:570px){#v12MusicPanel{padding:9px 12px;height:calc(100dvh - 16px);bottom:8px;border-radius:20px}.v12art{height:61px;flex-basis:61px}.v12art strong{font-size:19px}.v12art::after{transform:scale(.68);transform-origin:top right}.v12art::before{display:none}.v12trackhead{margin-top:6px}#v12MusicPanel .v12app{margin-bottom:6px}.v12controls{margin:4px 0}.v12vol{margin:0 0 3px}.v12playlist-label{padding-top:5px}}
+#v12Carry[hidden]{display:none!important}
+
+#v12MusicPanel #v12Play{background:#d6a759;color:#171c19;border:none}#v12MusicPanel #v12Play:hover,#v12MusicPanel #v12Play:focus-visible{background:#f6cb7c;color:#171c19}
+</style>
+<style>/* Coordinate-driven tactical map, separate from the old illustrated atlas. */
+#atlasWrap.v13MapWrap{position:fixed!important;inset:0!important;background:#1c3345!important;width:100vw!important;height:100dvh!important;overflow:hidden!important;z-index:22!important;--bar:0px!important}
+#atlasWrap.v13MapWrap aside,#atlasWrap.v13MapWrap footer,#atlasWrap.v13MapWrap #atlasExit,#atlasWrap.v13MapWrap #pinFocus{display:none!important}
+#atlasWrap.v13MapWrap #atlas{position:absolute!important;width:100vw!important;height:100dvh!important;left:0!important;top:0!important;object-fit:fill!important;touch-action:none;cursor:grab}
+body.mapOn #tools,body.mapOn #stamp,body.mapOn #clock,body.mapOn #khHUD,#atlasWrap[hidden]{display:none!important}
+.v13MapTop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 24px;background:linear-gradient(180deg,#0e1b24f5,#10232ad9);border-bottom:1px solid #b4c7ba32;font:14px system-ui;color:#f6f0dc;z-index:2}
+.v13MapTop h2{font-size:22px;margin:0;font-weight:800}.v13MapTop>div>span{font-size:10px;letter-spacing:.13em;color:#f0cb81}.v13MapModes{display:flex;gap:4px}.v13MapWrap button{background:#162630e6;color:#f1e9d8;border:1px solid #879c9b50;border-radius:7px;padding:9px 13px;font:600 12px system-ui;cursor:pointer}.v13MapWrap button:hover,.v13MapModes button.active{background:#d9b474;color:#14252d;border-color:#e8c88c}
+.v13MapTools{position:absolute;right:17px;top:130px;display:flex;flex-direction:column;gap:5px}.v13MapTools button{font-size:19px;width:42px;height:41px;padding:3px}
+.v13MapLegend{position:absolute;bottom:14px;left:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:11px 13px;border:1px solid #d5d5c54a;background:#111f2be9;border-radius:9px;color:#e3e2d0;font:11px system-ui;max-width:calc(100vw - 34px)}.v13MapLegend b{font-size:15px}.v13MapLegend small{color:#9cbdc5;font-size:10px}
+.v13MapCard{position:absolute;right:18px;bottom:75px;width:min(310px,88vw);padding:15px;border:1px solid #b69b69;background:#122630f0;border-radius:11px;color:white;font:13px system-ui;box-shadow:0 18px 30px #0006}.v13MapCard[hidden]{display:none!important}.v13CardTop{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:16px}.v13MapCard p{color:#b9d5d5;margin:8px 0 13px}.v13MapCard>div:last-child{display:flex;gap:8px}.v13MapCard #v13SetPoint{background:#e3bd76;color:#12232b}
+#v7Tabs{display:flex!important;flex-wrap:wrap;gap:5px!important}#v7Tabs button{flex:1 1 auto;white-space:nowrap}
+#khSettings:has([data-panel="avatar"]:not([hidden])) .v7setting,#khSettings:has([data-panel="features"]:not([hidden])) .v7setting{width:min(860px,96vw)}
+.v13AvatarLayout{display:grid;grid-template-columns:minmax(170px,.86fr) minmax(215px,1fr);gap:14px}.v13Preview{background:#1c292f;border:1px solid #ffffff20;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:360px}.v13Preview canvas{position:relative!important;width:100%!important;height:350px!important;display:block!important;touch-action:none;cursor:grab}.v13Preview>div{display:flex;justify-content:space-between;align-items:center;padding:8px;font-size:10px;color:#b2c6cc}.v13Preview>div button{font-size:17px;padding:4px 10px}
+.v13Wardrobe{display:flex;flex-direction:column;gap:7px}.v13Wardrobe label{display:flex;justify-content:space-between;align-items:center;padding:7px!important;background:#ffffff08;border-radius:6px;margin:0!important}.v13Wardrobe input[type=color]{width:54px;height:31px;padding:2px;border:1px solid #7c857a;background:#28343c;cursor:pointer}.v13Wardrobe select{max-width:60%}.v13Skin{padding:7px;background:#ffffff08;border-radius:6px}.v13Skin>span{font-size:12px}.v13Skin div{display:flex;gap:5px;margin-top:6px}.v13Skin button{border:2px solid transparent!important;border-radius:50%!important;width:27px;height:27px;padding:0!important}.v13Skin button.active{border-color:#ffca6c!important;box-shadow:0 0 0 2px #fff6!important}
+.v13AvatarButtons{display:flex;gap:6px}.v13AvatarButtons button{flex:1}#v13SaveAvatar{background:#e1b951!important;color:#18232c!important;font-weight:800}#v13AvatarStatus{color:#b3c4c3;font-size:11px;display:block;margin-top:9px}
+.v13FeaturePanel input[type=search]{background:#111e27;color:#eee;border:1px solid #70818b;border-radius:6px;padding:9px;width:min(280px,65%)}
+#v13Guide{margin-top:7px;max-height:53vh;overflow:auto;padding-right:6px;scrollbar-width:thin}.v13FeaturePanel details{background:#111e25b8;border:1px solid #b0b9a62f;margin-bottom:6px;border-radius:8px;overflow:hidden}.v13FeaturePanel summary{cursor:pointer;padding:12px;color:#ecc67e;font-weight:750;font-size:14px}.v13GuideRow{padding:9px 13px;border-top:1px solid #ffffff14;display:grid;grid-template-columns:124px 1fr;gap:9px;align-items:start}.v13GuideRow b{font-size:12px;color:#f0e0bd}.v13GuideRow p{font-size:12px;color:#d1d9d7;margin:0;line-height:1.6}
+@media(max-width:640px){.v13MapTop{padding:10px;gap:5px}.v13MapTop h2{font-size:16px}.v13MapWrap button{padding:7px 9px;font-size:11px}.v13MapLegend{gap:6px;font-size:10px}.v13MapLegend small{display:none}.v13MapTools{right:8px;top:100px}.v13MapTools button{width:33px;height:34px}.v13AvatarLayout{grid-template-columns:1fr}.v13Preview canvas{height:260px!important}.v13Preview{min-height:293px}.v13GuideRow{grid-template-columns:92px 1fr}.v13GuideRow p{font-size:11px}}
+
+#atlasWrap.v13MapWrap #atlas{z-index:0!important}
+#atlasWrap.v13MapWrap .v13MapTop,#atlasWrap.v13MapWrap .v13MapTools,#atlasWrap.v13MapWrap .v13MapLegend,#atlasWrap.v13MapWrap .v13MapCard{z-index:25!important}
+#atlasWrap.v13MapWrap .v13MapTop h2{font:800 22px/1.1 system-ui;margin:3px 0}
+#atlasWrap.v13MapWrap .v13MapLegend small{font:10px system-ui;letter-spacing:0;color:#a4bec6}
+</style>
+<body><div id="loader" class="kh20Load" aria-label="Khakata loading">
+<header class="kh22LoadTitle">
+ <div class="kh22RouteBadge"><b>MH 30</b> VIDARBHA ROADBOOK</div>
+ <p lang="mr">खाकटा</p><h1>KHAKATA</h1><div class="kh22LoadCaption">The Road to Akola</div>
+</header>
+<section class="kh20LoadingCard">
+ <div class="kh20LoadStatus" role="status" aria-live="polite"><span id="step">Opening the roadbook…</span><strong id="v11Percent">0%</strong></div>
+ <div class="kh20Progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Game loading"><span id="v11Fill"></span></div>
+ <p id="v11Hint">Loading the first game files.</p>
+ <div class="kh20Tip">
+  <div class="kh20TipTop"><span id="kh20TipLabel">ON FOOT</span><div><button type="button" id="kh20PrevTip" aria-label="Previous loading tip">‹</button><span class="kh20Count" id="kh20Count">01 / 05</span><button type="button" id="kh20NextTip" aria-label="Next loading tip">›</button></div></div>
+  <p id="kh20TipText">WASD to move · Drag to look · Shift to run.</p>
+ </div>
+ <div id="kh24Status" hidden></div><span id="kh24Profile" hidden></span>
+ <button type="button" class="kh20Retry" id="kh20Reload" hidden>Reload game</button>
+</section>
+</div>
+
+<script src="versions/v40/src/v20-roadbook.js?v=V40-Follow-Camera"></script>
+<div id="tips">WASD Walk　 Drag Look　 Shift Run　 F Interact　 E Ride　 T Talk　 G Whistle　 M Map　 H Hide</div><button id="ring" hidden>घंटी बजाएँ　·　F</button><div id="tools"><button id="tour">Places · L</button> <button id="eagle">Eagle · Q</button> <button id="roadBtn">Dry road · P</button>
+
+<button id="family">Home</button> <button id="clock">सुबह · N</button> <button id="officeGo">Panchayat</button> <button id="showMap">Map · M</button> <button id="home">Village gate</button> <button id="quality">Quality · Auto</button>
+</div>
+<style>
+#stamp{position:fixed;top:18px;left:18px;background:#10181ede;padding:10px 16px;border-left:3px solid #ffb855;font-size:12px;letter-spacing:.04em;pointer-events:none}#stamp strong{display:block;color:#ffcc77;letter-spacing:.13em;font-size:11px}#atlas{position:fixed;inset:0;margin:auto;max-width:94vw;max-height:90vh;border-radius:14px;box-shadow:0 12px 120px 70px #081018ab;cursor:pointer}#atlas[hidden],body.clean #stamp{display:none} @media(max-width:760px){#stamp{top:66px}}
+</style><style>
+#tools{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:calc(100% - 245px)}
+#tools button{font-weight:550;backdrop-filter:blur(8px);background:#0a171edb;margin:0}
+#tools #family{color:#fff2d7}#tools button:hover,#tools button.on,#tools #tour{color:#281f15;background:#ffd18a}
+#tools #officeGo,#tools #home{display:none}
+#stamp{max-width:175px;border-radius:2px 9px 9px 2px}
+#atlas{z-index:9}
+#guide{max-height:78vh;width:min(740px,84vw);color:#fff3db;border:1px solid #dfc49055;border-radius:18px;background:#102224f7;padding:24px;box-shadow:0 20px 90px #0007}
+#guide::backdrop{background:#020b1299;backdrop-filter:blur(6px)}
+#guide h2{font:26px Georgia;margin:0 0 7px}#guide small{color:#ffcb83;letter-spacing:.13em}
+#placesList{display:grid;grid-template-columns:repeat(auto-fit,minmax(164px,1fr));gap:7px;margin:18px 0}
+#placesList button{background:#273a3a;border:1px solid #f8e9c620;border-radius:8px;padding:10px 12px;font-size:13px;text-align:left}
+#placesList button:hover,#placesList button:first-child{background:#ffce88;color:#181810}
+#closeTour{float:right}#guide footer{font-size:12px;color:#cad5cc}#guide footer button{margin-left:5px}
+@media(max-width:750px){#tools{top:8px;max-width:96vw;right:8px}#stamp{top:88px;left:8px}}
+</style>
+<style>
+body{touch-action:none}#wide,#enterHouse,#roomBar,#pad{position:fixed;z-index:8}#wide{top:76px;right:13px;z-index:19}#enterHouse{bottom:138px;left:50%;transform:translateX(-50%);background:#ffd593;color:#212623;font-weight:bold}
+#roomBar,#pad,.mapOn #enterHouse,.indoors #tools,.indoors #ring,.indoors #tips,.indoors #enterHouse{display:none!important}
+.indoors #roomBar{display:flex!important;right:10px;top:12px;gap:8px}
+#photos{position:fixed;inset:0;background:#080d13;z-index:50;text-align:center}#still{display:block;width:100%;height:82%;object-fit:contain}#slide{width:57vw;vertical-align:middle;margin:10px}
+#pad{bottom:12px;left:14px;grid-template-columns:repeat(3,46px);gap:3px}#pad button{height:44px;touch-action:none;padding:0;font-size:18px}#pad button:active{background:#b57933}
+@media(pointer:coarse),(max-width:940px){body:not(.mapOn) #pad{display:grid!important}#tips{display:none}#tools button{padding:5px 7px;font-size:10px}#tools{top:8px;right:8px}#wide{top:54px;padding:7px}#stamp{top:48px;left:6px;font-size:10px}#enterHouse{bottom:100px}#ring{bottom:45px}body.mapOn #wide{top:auto;bottom:54px}#atlasWrap aside{bottom:48px}}
+</style>
+<button id="wide">⛶ Fullscreen</button><button id="enterHouse" hidden>Enter Home · J</button>
+<div id="roomBar"><button id="viewer">Video views</button><button id="leave">Exit home · J</button></div>
+<div id="pad"><span></span><button data-key="W">W</button><button data-key="F">F</button><button data-key="A">A</button><button data-key="S">S</button><button data-key="D">D</button><button data-key="E">E</button></div>
+<div id="photos" hidden><img id="still" alt="Home tour"><input id="slide" type="range" min="0" value="0"><button id="back3">Back to 3D</button></div>
+<div id="stamp"></div>
+<style>
+#atlasWrap{position:fixed;inset:0;z-index:11;background:#162d29;--bar:clamp(58px,9vh,88px);--side:clamp(215px,20vw,360px);color:#fff4da}
+#atlasWrap[hidden]{display:none}
+body.mapOn #tools,body.mapOn #stamp{display:flex;z-index:15;top:clamp(29px,4.5vh,44px);transform:translateY(-50%);align-items:center}
+body.mapOn #stamp{display:block;font-size:12px;padding:5px 13px;left:1.3vw}
+body.mapOn #tools{right:1.4vw;max-width:calc(100vw - 206px)}
+body.mapOn #tools button{font-size:clamp(11px,1vw,16px);border:1px solid #ffffff48;padding:.61em .92em}
+#atlasWrap aside{position:absolute;left:1.3vw;top:calc(var(--bar) + 2vh);bottom:9vh;width:var(--side);box-sizing:border-box;background:linear-gradient(130deg,#112c26f7,#112727f7);border:1px solid #bbc59769;border-radius:18px;box-shadow:0 8px 35px #15241177;z-index:13;padding:1.25vw;display:flex;flex-direction:column}
+#atlasWrap h2{margin:4px 0 6px;font:bold clamp(18px,1.55vw,29px) Georgia,serif}
+#atlasWrap small{font-size:clamp(10px,.82vw,15px);letter-spacing:.12em;color:#ffcf88}
+#placesList{display:flex;flex-direction:column;gap:8px;margin:18px -8px 0 0;padding-right:5px;overflow:auto;scrollbar-width:thin;scrollbar-color:#bca77b5e transparent}
+#placesList button,#placesList button:first-child{display:flex;gap:8px;align-items:center;color:#fff9ec;background:#314643aa;border:1px solid #e0e7d841;border-radius:10px;padding:6px 8px;min-height:clamp(43px,6vh,66px);font-size:clamp(12px,1vw,18px);flex:none}
+#placesList button:hover,#placesList button:focus-visible{color:#ffcf88;background:#455d53;border-color:#efc88c}
+#placesList canvas{width:clamp(28px,2.5vw,48px);height:auto;pointer-events:none}
+#atlas{position:absolute;inset:0;top:var(--bar);width:100%;height:calc(100% - var(--bar));max-width:none;max-height:none;cursor:default;box-shadow:none;border-radius:0}
+#atlasWrap footer{position:absolute;bottom:1.4vh;left:1.3vw;display:flex;align-items:center;gap:16px;z-index:13;background:#122a27f7;padding:9px 16px;border:1px solid #fff4;border-radius:12px;font-size:clamp(11px,1vw,16px)}
+#atlasWrap footer b{color:#ffd072}#atlasWrap footer button,#atlasExit{color:#ffe2ad;border:0;padding:3px 6px;background:transparent;font-size:inherit}
+#atlasExit{position:absolute;right:1.4vw;bottom:2vh;background:#112b28f5;padding:11px 20px;z-index:13;border:1px solid #ffdf9980;border-radius:22px}
+#pinFocus{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #ffef88;box-shadow:0 0 0 6px #fff4b771;z-index:12;width:4vw;height:4vw}
+@media(max-width:910px){body.mapOn #tools{max-width:98vw;gap:2px}body.mapOn #stamp{display:none}#atlasWrap{--side:175px}body.mapOn #tools button{padding:6px;font-size:10px}#placesList button,#placesList button:first-child{font-size:11px;padding:3px;gap:4px}#atlasWrap h2{font-size:15px}#atlasWrap aside{bottom:12vh}#atlasWrap footer{padding:6px 10px}}
+@media(max-aspect-ratio:1/1){#atlasWrap{--bar:75px}#atlas{height:52vh}#atlasWrap aside{top:calc(52vh + 76px);width:98%;bottom:55px;padding:6px}#placesList{display:grid;grid-template-columns:1fr 1fr;margin:4px;gap:4px}#atlasWrap small,#atlasWrap h2{display:none}#atlasWrap footer{font-size:10px;gap:7px}#atlasExit{font-size:11px;padding:8px}body.mapOn #tools{top:36px;justify-content:center}}
+</style>
+<div id="atlasWrap" hidden>
+<canvas id="atlas"></canvas><div id="pinFocus" hidden></div>
+<aside><h2>खाकटा　·　KHAKATA</h2><small>CHOOSE A PLACE TO VISIT</small><div id="placesList"></div></aside>
+<footer><span><i style="display:inline-block;background:#5abfff;width:12px;height:14px;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%)"></i>　Your position</span><span><b style="display:inline-block;width:10px;height:10px;background:#ffd16a;border-radius:50%"></b>　Gold dots to travel</span></footer>
+<button id="atlasExit">Explore village　·　M</button>
+</div>
+
+
+<style>
+#clock.v7clock{position:fixed!important;z-index:12;left:16px;top:15px;display:grid!important;grid-template-columns:25px auto;align-items:center;column-gap:8px;min-width:126px;text-align:left;background:#141a20dc;color:#fff;border:1px solid #d6b16a80;border-radius:10px;padding:9px 13px;font:600 15px system-ui;box-shadow:0 4px 16px #0003}
+.v7clock span{grid-row:span 2;font-size:25px;color:#ffc54a}.v7clock b{font-size:21px;font-variant-numeric:tabular-nums}.v7clock small{font:11px system-ui;color:#d8dbdb}
+#khSettings{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:linear-gradient(90deg,#090b0dfc 0%,#101316f5 32%,#11161abf 54%,#11131520 100%);color:#e8e6e1;overflow:auto;font-family:system-ui,sans-serif}
+#khSettings::backdrop{background:#080b0f36;backdrop-filter:blur(2px)}
+.v7setting{width:min(560px,94vw);padding:clamp(27px,6vh,60px) clamp(20px,4vw,60px);min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.v7wordmark{display:flex;flex-direction:column;gap:0}.v7wordmark small{font-size:23px;color:#f5bf51;font-weight:800}.v7wordmark strong{font-size:clamp(48px,8vw,90px);font-weight:1000;font-style:italic;letter-spacing:-5px;line-height:.94;color:#ffcb55;text-shadow:3px 4px #714d20,5px 6px #192330}.v7wordmark span{font-size:11px;letter-spacing:2.5px;color:#aab0b5;margin-top:12px}
+.v7pause{font-size:11px;font-weight:700;letter-spacing:2px;color:#aeada4;margin-top:6px}
+#khSettings button{cursor:pointer;color:#ddd;border:1px solid #ffffff27;background:#20252a;border-radius:6px;padding:10px 14px;font:600 13px system-ui}
+#khSettings button:hover,#khSettings button:focus-visible{border-color:#f8bf55;color:#ffcf6d;outline:none}
+#khSettings .v7resume{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#4d3d1c,#251f15);border:1px solid #ffcc63;box-shadow:0 0 14px #edac2f25;color:#ffd16c;text-align:left;font-size:18px;letter-spacing:1px;padding:18px 16px;font-weight:850}
+.v7resume span{font-size:11px;color:#e6d5b6;border:1px solid #bda66d60;padding:3px 7px;border-radius:4px}
+#v7Tabs{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid #ffffff24;padding-bottom:10px}#v7Tabs button{border:0;background:transparent;padding:10px 11px;font-size:13px;color:#b8bbc0}#v7Tabs button.active{color:#ffd16c;background:#4f3e21;border-bottom:2px solid #ffca58;border-radius:3px}
+.v7panel[hidden]{display:none!important}.v7panel{display:flex;flex-direction:column;gap:10px}.v7panel h2{font-size:21px;margin:0 0 7px;color:#fff;letter-spacing:.2px}
+#khSettings .v7panel label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff19;font-size:14px}
+#khSettings select{background:#171b20;color:#f3e8d3;border:1px solid #87764d;border-radius:5px;min-width:140px;padding:8px 10px;font:600 13px system-ui}#khSettings input{accent-color:#ffc350;width:20px;height:20px}
+.v7row{display:flex;gap:8px;flex-wrap:wrap}.v7controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;color:#d1d2d3}.v7controls kbd{display:inline-block;padding:3px 6px;color:#ffda88;border:1px solid #ffffff29;border-radius:4px;background:#171a1d;margin-right:5px;font-weight:bold}.v7setting footer{font-size:10px;color:#8b9096;letter-spacing:1.5px;margin-top:auto;padding-top:15px}
+@media(max-width:600px){#khSettings{background:linear-gradient(90deg,#0a0c0ef5,#111820be)}.v7setting{gap:12px}.v7controls{grid-template-columns:1fr 1fr}.v7wordmark strong{letter-spacing:-2px}}
+</style>
+
+
+<script src="versions/v40/src/mobile.js?v=V40-Follow-Camera"></script>
+<script src="src/asset-registry.js"></script>
+<script src="src/public-art.js"></script>
+<script src="assets/models/city-npcs/npcs-01.js"></script>
+<script src="assets/models/city-npcs/npcs-02.js"></script>
+<script src="assets/models/city-npcs/npcs-03.js"></script>
+<script src="assets/models/city-npcs/npcs-04.js"></script>
+<script src="assets/models/city-npcs/npcs-05.js"></script>
+<script src="assets/models/city-npcs/npcs-06.js"></script>
+<script src="assets/models/city-npcs/npcs-07.js"></script>
+<script src="assets/models/city-npcs/npcs-08.js"></script>
+<script src="assets/models/city-npcs/npcs-09.js"></script>
+<script src="assets/models/city-npcs/npcs-10.js"></script>
+<script src="assets/models/city-npcs/npcs-11.js"></script>
+<script src="assets/models/city-npcs/npcs-12.js"></script>
+<script src="assets/models/city-npcs/npcs-13.js"></script>
+<script src="assets/models/city-npcs/npcs-14.js"></script>
+<script src="assets/models/city-npcs/npcs-15.js"></script>
+<script src="assets/models/city-npcs/npcs-16.js"></script>
+<script src="assets/models/city-npcs/npcs-17.js"></script>
+<script src="assets/models/city-npcs/npcs-18.js"></script>
+<script src="assets/models/city-npcs/npcs-19.js"></script>
+<script src="assets/models/city-npcs/npcs-20.js"></script>
+<script src="assets/models/city-npcs/npcs-21.js"></script>
+<script src="assets/models/city-npcs/npcs-22.js"></script>
+<script src="assets/models/city-npcs/npcs-23.js"></script>
+<script src="assets/models/city-npcs/npcs-24.js"></script>
+<script src="assets/models/city-npcs/npcs-25.js"></script>
+<script src="assets/models/city-npcs/npcs-26.js"></script>
+<script src="assets/models/city-npcs/npcs-27.js"></script>
+<script src="assets/models/city-npcs/npcs-28.js"></script>
+<script src="assets/models/city-npcs/npcs-29.js"></script>
+<script src="assets/models/city-npcs/npcs-30.js"></script>
+<script src="assets/models/city-npcs/npcs-31.js"></script>
+<script src="assets/models/city-npcs/npcs-32.js"></script>
+<script src="assets/models/city-npcs/npcs-33.js"></script>
+<script src="assets/models/city-npcs/npcs-34.js"></script>
+<script src="assets/models/city-npcs/npcs-35.js"></script>
+<script src="assets/models/city-npcs/npcs-36.js"></script>
+<script src="assets/models/city-npcs/npcs-37.js"></script>
+<script src="assets/models/city-npcs/npcs-38.js"></script>
+<script src="assets/models/city-npcs/npcs-39.js"></script>
+<script src="assets/models/city-npcs/npcs-40.js"></script>
+<script src="assets/models/city-npcs/npcs-41.js"></script>
+<script src="assets/models/city-npcs/npcs-42.js"></script>
+<script src="assets/models/city-npcs/npcs-43.js"></script>
+<script src="assets/models/city-npcs/npcs-44.js"></script>
+<script src="assets/models/city-npcs/npcs-45.js"></script>
+<script src="assets/models/city-npcs/npcs-46.js"></script>
+<script src="assets/models/city-npcs/npcs-47.js"></script>
+<script src="assets/models/city-npcs/npcs-48.js"></script>
+<script src="assets/models/city-npcs/npcs-49.js"></script>
+<script src="assets/models/city-npcs/npcs-50.js"></script>
+<script src="assets/models/vehicles/akolaModels-bus.js"></script>
+<script src="assets/models/vehicles/akolaModels-busFar.js"></script>
+<script src="assets/models/vehicles/akolaModels-taxi.js"></script>
+<script src="assets/models/metadata/akolaModels-stats.js"></script>
+<script src="src/packs/akola-models.js"></script>
+<script src="assets/models/city-buildings/nadezhin0.js"></script>
+<script src="assets/models/city-buildings/nadezhin1.js"></script>
+<script src="assets/models/city-buildings/nadezhin2.js"></script>
+<script src="assets/models/city-buildings/nadezhin3.js"></script>
+<script src="assets/models/city-buildings/nadezhin4.js"></script>
+<script src="assets/models/city-buildings/nadezhin5.js"></script>
+<script src="assets/models/city-buildings/multi.js"></script>
+<script src="assets/models/city-buildings/residential.js"></script>
+<script src="assets/models/city-buildings/stylized.js"></script>
+<script src="assets/models/city-buildings/moscow.js"></script>
+<script src="assets/models/city-buildings/mall1.js"></script>
+<script src="assets/models/city-buildings/mall2.js"></script>
+<script src="assets/models/city-vehicles/vehicles-01.js"></script>
+<script src="assets/models/city-vehicles/vehicles-02.js"></script>
+<script src="assets/models/city-vehicles/vehicles-03.js"></script>
+<script src="assets/models/city-vehicles/vehicles-04.js"></script>
+<script src="assets/models/city-vehicles/vehicles-05.js"></script>
+<script src="assets/models/city-vehicles/vehicles-06.js"></script>
+<script src="assets/models/city-vehicles/vehicles-07.js"></script>
+<script src="assets/models/city-vehicles/vehicles-08.js"></script>
+<script src="assets/models/city-vehicles/vehicles-09.js"></script>
+<script src="assets/models/city-vehicles/vehicles-10.js"></script>
+<script src="assets/models/city-vehicles/vehicles-11.js"></script>
+<script src="assets/models/city-vehicles/vehicles-12.js"></script>
+<script src="assets/models/city-vehicles/vehicles-13.js"></script>
+<script src="assets/models/city-vehicles/vehicles-14.js"></script>
+<script src="assets/models/city-vehicles/vehicles-15.js"></script>
+<script src="assets/models/city-vehicles/vehicles-16.js"></script>
+<script src="assets/models/city-vehicles/vehicles-17.js"></script>
+<script src="assets/models/city-vehicles/vehicles-18.js"></script>
+<script src="assets/models/city-vehicles/vehicles-19.js"></script>
+<script src="assets/models/city-vehicles/vehicles-20.js"></script>
+<script src="assets/models/city-vehicles/vehicles-21.js"></script>
+<script src="assets/models/city-vehicles/vehicles-22.js"></script>
+<script src="assets/models/city-vehicles/vehicles-23.js"></script>
+<script src="assets/models/metadata/akolaV15Models-stats.js"></script>
+<script src="assets/models/environment/akolaV15Models-bridge.js"></script>
+<script src="assets/models/environment/akolaV15Models-road.js"></script>
+<script src="src/packs/akola-v15-models.js"></script>
+<script src="assets/models/animals/cattleAsset.js"></script>
+<script src="assets/models/landmarks/ambedkar.js"></script>
+<script src="assets/models/landmarks/shivaji.js"></script>
+<script src="assets/models/vehicles/auto-rickshaw.js"></script>
+<script src="assets/models/vehicles/red-commuter-motorcycle.js"></script>
+<script src="assets/models/village-npcs/indian-old-man-in-dhoti.js"></script>
+<script src="assets/models/village-npcs/indian-old-woman-in-sari.js"></script>
+<script src="assets/models/village-npcs/indian-sadhu-holy-man.js"></script>
+<script src="assets/models/village-npcs/indian-street-food-cart.js"></script>
+<script src="assets/models/village-npcs/indian-tea-seller.js"></script>
+<script src="assets/models/village-npcs/indian-tea-stall.js"></script>
+<script src="assets/models/village-npcs/indian-village-woman.js"></script>
+<script src="assets/models/village-npcs/indian-yogi-meditating.js"></script>
+<script src="assets/models/village-npcs/realistic-young-indian-man.js"></script>
+<script src="assets/models/village-npcs/realistic-young-indian-woman.js"></script>
+<script src="assets/models/vehicles/tractorAsset.js"></script>
+<script src="assets/models/vehicles/bus.js"></script>
+<script src="assets/models/vehicles/scooter.js"></script>
+<script src="assets/models/vehicles/cycle.js"></script>
+<script src="assets/models/environment/trees.js"></script>
+<script src="assets/models/environment/grass.js"></script>
+<script src="assets/models/environment/truck.js"></script>
+<script src="assets/models/animals/hen.js"></script>
+<script src="assets/models/animals/labrador.js"></script>
+<script src="assets/models/animals/rooster.js"></script>
+<script src="assets/models/animals/basenji.js"></script>
+<script src="assets/models/animals/woman.js"></script>
+<script src="assets/models/animals/cat.js"></script>
+<script src="assets/models/routes/bus.js"></script>
+<script src="assets/models/routes/vendor.js"></script>
+<script src="assets/models/textures/payload-001.js"></script>
+<script src="assets/models/textures/payload-002.js"></script>
+<script src="assets/models/textures/payload-003.js"></script>
+<script src="assets/models/textures/payload-007.js"></script>
+<script src="assets/models/textures/payload-008.js"></script>
+<script src="assets/models/textures/payload-094.js"></script>
+<script src="assets/models/textures/payload-095.js"></script>
+<script src="assets/models/textures/payload-096.js"></script>
+<script src="assets/models/textures/payload-097.js"></script>
+<script src="assets/models/textures/payload-098.js"></script>
+<script src="assets/models/textures/payload-099.js"></script>
+<script src="assets/models/textures/payload-100.js"></script>
+<script src="assets/models/textures/payload-101.js"></script>
+<script src="assets/models/textures/payload-102.js"></script>
+<script src="assets/models/textures/payload-103.js"></script>
+<script src="assets/models/textures/payload-104.js"></script>
+<script src="assets/models/textures/payload-105.js"></script>
+<script src="assets/models/textures/payload-106.js"></script>
+<script src="assets/models/textures/payload-107.js"></script>
+<script src="assets/models/textures/payload-108.js"></script>
+<script src="assets/models/textures/payload-109.js"></script>
+<script src="assets/models/textures/payload-110.js"></script>
+<script src="assets/models/textures/payload-111.js"></script>
+<script src="assets/models/textures/payload-112.js"></script>
+<script src="assets/models/textures/payload-113.js"></script>
+<script src="assets/models/textures/payload-114.js"></script>
+<script src="assets/models/textures/payload-115.js"></script>
+<script src="assets/models/textures/payload-116.js"></script>
+<script src="assets/models/textures/payload-117.js"></script>
+<script src="assets/models/textures/payload-118.js"></script>
+<script src="assets/models/textures/payload-119.js"></script>
+<script src="assets/models/textures/payload-120.js"></script>
+<script src="assets/models/textures/payload-121.js"></script>
+<script src="assets/models/textures/payload-122.js"></script>
+<script src="assets/models/player/veer-gltf.js"></script>
+<script src="assets/models/player/veer-buffer-part00.js"></script>
+<script src="assets/models/player/veer-buffer-part01.js"></script>
+<script src="assets/models/player/veer-buffer-part02.js"></script>
+<script src="assets/models/player/veer-buffer-part03.js"></script>
+<script src="assets/models/animals/horse.js"></script>
+<script src="src/vendor/three.js"></script>
+<script src="src/meshopt.js"></script><script src="versions/v40/src/v30-photo-ui.js?v=V40-Follow-Camera"></script><script src="versions/v40/src/game.js?v=V40-Follow-Camera"></script><!--
+Thela references (no exact Sketchfab file embedded; temporary original geometry):
+https://sketchfab.com/3d-models/thela-street-food-stall-9407e18db7404bd5855707dd12ecd149
+https://sketchfab.com/3d-models/thela-c4066cfd83e547e4bbd530a362be62a3
+Vehicle assets: interim textured CC0 1.0 models:
+https://mint.gg/free-3d-models/auto-rickshaw
+https://mint.gg/free-3d-models/red-commuter-motorcycle
+Original authored panipuri tricycle cart inspired by the user-provided visual reference.
+Requested Sketchfab references (not embedded or exact):
+https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d
+https://sketchfab.com/3d-models/red-motorcycle-94cbc0051ad6490b94a99ad4e047a9eb
+https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+--></body><!-- Supplied 3D assets: Mumbai BEST Bus by chiragMoolyaOfficial; Honda Activa by Bhavik Suthar; Cycle Bike Lowpoly by 00amza. Source meshes embedded from user-provided archives; new material colors. -->
+</html>
+<!-- V8 supplied geometry: Gravel Rally tree pack (deni_spa), Grass land (teachung), HK Garbage Truck 001 (animod); new reconstructed materials, no source textures in archives. -->
+
+<!-- V9 supplied GLBs: Indian Woman by Tamko Dmitry; Labrador by Frank.Zwick; Basenji by Nyilonelycompany; Cat Walk by LostBoyz2078; Hen and Rooster by Bilal Creation Production. Original archives omit textures. Three.js GLTFLoader MIT; same locally bundled runtime. -->
+
+<!-- V11 horse: Horse.glb by kenchoo, user-supplied archive (source https://sketchfab.com/3d-models/horse-86d47bdcd5ab41238ba44547e4d21f9c); model supplied without textures. V11 reaction voices are original synthesized alternatives, not audio ripped from the YouTube compilation. -->
+
+<!-- V12: original manually authored rural salon meshes and procedural weathered texture maps, based on user-provided reference; external audio assets/barber-jukebox.mp3 (original user supplied file). No jukebox audio embedded. Track boundaries are estimated from silence analysis. -->

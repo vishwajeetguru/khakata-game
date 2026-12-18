@@ -40,7 +40,7 @@
  function warm(){
   const ctx=villageSounds.wake();if(ctx)for(const id of permitted)decode(id,ctx);
  }
- window.addEventListener('pointerdown',warm,{once:true,passive:true});
+ window.addEventListener('pointerdown',warm,{once:true,passive:true,capture:true});
  window.addEventListener('keydown',warm,{once:true});
  function cue(id,pos=null,mult=1,gap=.2){
   if(!map.has(id)||villageSounds.muted||!villageSounds.audible||life<(cool.get(id)??-1))return false;

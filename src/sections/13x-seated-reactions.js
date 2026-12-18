@@ -9,7 +9,7 @@
   list.push({p,root:rig.r,h:.86,r:.32,human:true,kh38Seat:{f,rig,model,half,pass}});
  }
  window.kh38Targets=list=>{
-  if(kh28Selected===0||kh28Selected===1){
+  if(kh28Selected===0||kh28Selected===1||window.kh41CombatConfig?.(kh28Selected)){
    for(const o of trafficDrivers)add(list,o.f,o.rig,o.model,o.bus?1.31:.88);
    for(const o of parkedAutoFleet)add(list,o.f,o.rig,o.model,.88);
    for(const o of v13City.traffic){

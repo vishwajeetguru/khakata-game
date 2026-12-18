@@ -39,5 +39,8 @@
   "src/sections/13y-traffic-detours.js",
   "src/sections/13z-short-auto-ride.js",
   "src/sections/13zz-directional-camera.js",
+  "src/sections/13ab-combat-loadout.js",
+  "src/sections/13zzz-boxing.js",
+  "src/sections/13aa-fp-viewmodel.js",
   "src/sections/14-main-loop.js"
 ]

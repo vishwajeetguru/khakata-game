@@ -29,6 +29,7 @@ function avatarPose(a,u,v,h,dt,moving){
  if(lp.moving&&lp.front>.22&&!lp.air&&Math.hypot(dx,dz)>.002&&Math.hypot(dx,dz)<1)kh28TravelHeading=Math.atan2(dx,dz);
  if(window.kh26LifePose)({clip,heading}=window.kh26LifePose(clip,heading));
  if(a===avatar&&window.kh31AimWalk?.()){heading=yaw+PI;if(!lp.air&&lp.moving&&(clip==='Run'||clip==='Walk')){clip='Walk';rate=Math.min(rate,.85);}}
+ if(a===avatar&&window.kh41BoxLockLook?.())heading=yaw+PI;
  const turn=kh29TurnDelta(heading,a.heading,dt,lp.moving,lp.air);
  const resetTurn=Math.hypot(dx,dz)>1.6;
  a.kh29Pivot=lp.moving||lp.air||resetTurn?0:turn/Math.max(.004,dt);

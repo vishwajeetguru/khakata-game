@@ -1,12 +1,14 @@
 // Fictional arcade equipment. Quantities, hit rules and effects are game units.
 const kh28Gear=[
- {n:'Pistol',c:0xefd291,r:26,d:38,t:.27,a:20,m:100},
+ {n:'Pistol 9mm',c:0xefd291,r:26,d:38,t:.27,a:20,m:100},
  {n:'Rifle',c:0xc2dfed,r:42,d:58,t:.21,a:20,m:150},
  {n:'Stick',c:0xbf9d69,r:2.3,d:32,t:.47,a:Infinity},
  {n:'Knife',c:0xe4e6d9,r:1.7,d:48,t:.51,a:Infinity},
  {n:'Smoke',c:0xc4c8d5,r:11,d:0,t:.85,a:4,b:3.5},
  {n:'Bomb',c:0xffc377,r:10,d:100,t:1.15,a:3,b:2.4},
- {n:'Molotov',c:0xe88c50,r:9,d:72,t:1.05,a:3,b:2.0}
+ {n:'Molotov',c:0xe88c50,r:9,d:72,t:1.05,a:3,b:2.0},
+ {n:'Desi Katta',c:0xbda387,r:16,d:44,t:.52,a:9,m:35},
+ {n:'Shotgun',c:0xd6ab78,r:20,d:62,t:.64,a:15,m:65}
 ];
 const kh28Bag=new Map(),kh28Caches=[],kh28Down=new Map(),kh28Health=new WeakMap(),kh28Effects=[];
 let kh28Selected=null,kh28AimLock=false,kh28AimPointer=null,kh28NextUse=0,kh28Near=null,kh28Init=false,kh28HudState='';
@@ -89,9 +91,9 @@ function kh28Damage(q,damage,pt){
  kh28Down.set(q.p,{...q,at:life,pos:p.clone(),heading:q.root.rotation.y});
 }
 function kh28Use(){
- if(!kh28Allowed()||kh28Selected===null||!kh28ActiveAim()||life<kh28NextUse||!kh28Bag.has(kh28Selected))return false;
- const id=kh28Selected,w=kh28Gear[id],a=kh28Bag.get(id);if(a<=0){message(w.n+' is empty · choose another item');kh28NextUse=life+.45;return false;}
- if(Number.isFinite(a))kh28Bag.set(id,a-1);kh28NextUse=life+w.t;kh28Tone(id);window.kh31UsePulse?.(id);
+ if(!kh28Allowed()||kh28Selected===null||!kh28ActiveAim()&&!window.kh41CombatConfig?.(kh28Selected)||life<kh28NextUse||!kh28Bag.has(kh28Selected))return false;
+ const id=kh28Selected,w=kh28Gear[id],a=kh28Bag.get(id);if(window.kh41CombatConfig?.(id)&&!window.kh41Consume?.(id))return false;if(a<=0){message(w.n+' is empty · choose another item');kh28NextUse=life+.45;return false;}
+ if(Number.isFinite(a))kh28Bag.set(id,a-1);kh28NextUse=life+w.t;kh28Tone(id===7?0:id===8?1:id);window.kh31UsePulse?.(id);
  camera.updateMatrixWorld();kh28AimRay.setFromCamera(kh28MID,camera);const ray=kh28AimRay.ray;
  const start=new T.Vector3(x,groundFor(x,z)+1.25,z);
  const targetPoint=q=>new T.Vector3(q.root.position.x,Math.max(groundFor(q.root.position.x,q.root.position.z),q.root.position.y)+q.h,q.root.position.z);
@@ -153,11 +155,14 @@ window.kh28CombatTouch=action=>{
 canvas.addEventListener('contextmenu',e=>{if(kh28Allowed())e.preventDefault();});
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'||!kh28Allowed())return;
+ if(e.button===0||e.button===2)window.kh41CaptureLook?.(e);
+ if(window.kh41BoxPointer?.(e))return;
  if(e.button===2){kh28AimPointer=e.pointerId;}
- else if(e.button===0&&kh28ActiveAim()){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
+ else if(e.button===0&&(kh28ActiveAim()||window.kh41CombatConfig?.(kh28Selected))){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
 },true);
 // A physical mouse chord emits mousedown for the second button, not pointerdown.
 canvas.addEventListener('mousedown',e=>{
+ if((e.button===2||e.button===0&&(e.buttons&2))&&window.kh41BoxPointer?.(e))return;
  if(e.button!==0||!(e.buttons&2)||!kh28Allowed()||!kh28ActiveAim())return;
  e.preventDefault();e.stopImmediatePropagation();kh28Use();
 },true);

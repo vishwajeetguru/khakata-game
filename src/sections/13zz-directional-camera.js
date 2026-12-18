@@ -39,7 +39,7 @@ function kh40FollowFrame(dt,du,dv){
   s.heading=Math.atan2(du,dv);s.target=s.heading-Math.PI;
  }
  if(pointer)s.holdUntil=Math.max(s.holdUntil,life+.27);
- if(s.target!==null&&life>=s.holdUntil&&!kh26Locomotion.air){
+ if(s.target!==null&&life>=s.holdUntil&&!kh26Locomotion.air&&!window.kh41BoxLockLook?.()){
   const delta=kh40Angle(s.target-yaw);
   if(Math.abs(delta)>.015&&Math.abs(delta)<Math.PI-.024)s.turn=Math.sign(delta);
   yaw=kh40YawStep(yaw,s.target,dt,s.turn);

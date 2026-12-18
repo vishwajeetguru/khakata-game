@@ -168,7 +168,9 @@ const kh27PlayerTools=(()=>{
   lastPX=x;lastPZ=z;
  };
  window.addEventListener('keydown',e=>{
-  if(window.kh30PhotoActive?.()||!window.ready||settings.open||mapOpen||!v12Panel.hidden||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(window.kh30PhotoActive?.()||!window.ready||settings.open||mapOpen||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(e.code==='KeyR'&&!e.repeat&&window.kh41ReloadKey?.()){e.preventDefault();e.stopImmediatePropagation();return;}
+  if(!v12Panel.hidden)return;
   if(e.code==='KeyR'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();resetTo('safe');return;}
   if(v18PhotoOn&&e.code==='KeyH'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();cleanPhoto(!photoClean);return;}
   if(v18PhotoOn&&['KeyF','KeyE','KeyI','KeyU','KeyJ','KeyC','KeyQ','KeyP','KeyZ'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();return;}

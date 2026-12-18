@@ -1,0 +1,31 @@
+/* V22 survey atlas: geographic data from the world, muted maritime UI. */
+#atlasWrap.v13MapWrap{background:#113240!important;color:#e5eddf}
+#atlasWrap.v13MapWrap .v13MapTop{gap:clamp(6px,1vw,16px);padding:12px clamp(8px,1.7vw,24px);background:linear-gradient(180deg,#112b33f7,#0c2730f7);border-bottom:1px solid #92bfc17b}
+#atlasWrap.v13MapWrap .v13MapTop h2{margin:0;font:800 clamp(14px,1.45vw,22px)/1.05 system-ui;color:#eeeade}
+.v13MapTop>div:first-child>span{display:block;margin:0 0 3px;color:#a4c3bf;font-size:9px}
+.v13MapTop .v13MapModes{gap:4px;justify-content:center;flex-wrap:wrap}
+#atlasWrap.v13MapWrap button{box-sizing:border-box;background:#122d37ed;color:#deebe6;border:1px solid #9cc5c65d;box-shadow:none;border-radius:5px;padding:6px 8px;font:700 11px system-ui;white-space:nowrap}
+#atlasWrap.v13MapWrap button:hover,#atlasWrap.v13MapWrap button:focus-visible{border-color:#d3e7df;background:#294957;color:#f6f1e4;outline:0}
+#atlasWrap.v13MapWrap .v13MapModes button.active,#atlasWrap.v13MapWrap #v13SetPoint{background:#eac481;border-color:#ffe3a5;color:#182c33}
+#atlasWrap.v13MapWrap .v13MapTools{align-items:center;top:36%;right:max(12px,env(safe-area-inset-right));padding:3px;gap:4px;background:#0b202acf;border:1px solid #92b3c075;border-radius:7px}
+#atlasWrap.v13MapWrap .v13MapTools button{width:29px;height:29px;padding:2px;font-size:17px}
+#atlasWrap.v13MapWrap .v13MapLegend{left:0;right:0;bottom:0;max-width:none;padding:8px clamp(8px,1.5vw,22px);border:0;border-top:1px solid #86a8ac80;border-radius:0;background:#0b2632f5;gap:clamp(5px,1.3vw,20px);font-size:clamp(9px,.9vw,12px)}
+#atlasWrap.v13MapWrap .v13MapLegend small{margin-left:auto}
+#atlasWrap.v13MapWrap .v13MapCard{background:#112c36f5;border-color:#9cc4c6;right:13px;bottom:51px;padding:12px;box-sizing:border-box}
+#atlasWrap.v13MapWrap .v13MapTop{display:grid;grid-template-columns:minmax(60px,1fr) auto minmax(42px,1fr);gap:10px;min-height:48px;box-sizing:border-box;padding:7px clamp(8px,1.7vw,24px)}
+#atlasWrap.v13MapWrap .v13MapTop h2{font:850 clamp(15px,1.5vw,23px)/1 system-ui;letter-spacing:.09em}
+#atlasWrap.v13MapWrap #v13MapClose{width:34px;height:34px;padding:6px;justify-self:end;display:grid;place-items:center}
+#v13MapClose svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+@media(max-width:600px){#atlasWrap.v13MapWrap .v13MapTop{gap:5px;grid-template-columns:minmax(36px,1fr) auto minmax(34px,1fr)}#atlasWrap.v13MapWrap .v13MapTop button{padding:6px 5px;font-size:9px}#atlasWrap.v13MapWrap .v13MapLegend small{display:none}#atlasWrap.v13MapWrap .v13MapCard{bottom:52px}}
+
+#atlasWrap.v13MapWrap .v24AtlasSurvey{color:#c8d8c8;white-space:nowrap;font-size:10px;border-left:1px solid #8aa9a56d;padding-left:9px}
+@media(max-width:620px){#atlasWrap.v13MapWrap .v24AtlasSurvey{font-size:8px;border-left:0;padding-left:0}}
+
+#atlasWrap.v13MapWrap .v13MapTools button:disabled{opacity:.45;cursor:default;color:#acbdc2;background:#122d37ed}
+#atlasWrap.v13MapWrap .v25AtlasDrain b{color:#57cfdf}
+.v25DrainDetails{display:block;margin-top:5px;color:#e6efec;line-height:1.4}
+
+/* V36: both equipment suppliers use this legend glyph and the matching atlas badge. */
+#atlasWrap .v36AtlasGear{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#f6e8b1}
+#atlasWrap .v36AtlasGear svg{width:15px;height:15px;flex:none;background:#292936;border:1px solid #edca79;border-radius:4px;padding:1px;fill:#fff0bc}
+@media(max-width:420px){#atlasWrap .v36AtlasGear svg{width:13px;height:13px}}

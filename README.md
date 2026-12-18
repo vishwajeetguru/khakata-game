@@ -1,4 +1,4 @@
-# Khakata GTA • V40 Follow Camera
+# Khakata GTA • V41 First Person
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V41 update
+- The first-person overlay keeps its own camera and depth buffer. Original beveled game models and two connected sleeves and hands replace old silhouettes.
+- **1** selects hands: left click alternates jab/cross; right click holds guard. **2–5** are favorites, with new close-range gear found at Paan Tapri. **R** reloads while equipped; ammo is finite and the HUD shows loaded and reserve separately.
+- Smooth first-person ADS, subtle fire and reload animation, and third-person shoulder framing remain distinct. Touch has Punch/Block and an explicit Reload control.
+- [V41 test and source integration notes](V41-PLAYTEST.md). Try the [pinned V40 browser build](https://vishwajeetguru.github.io/khakata-game/versions/v40/) separately.
 
 ## V40 update
 - Both Paan Tapris and the uncollected school backpack share one world-space yellow beacon: a glowing floor ring, a see-through column, and a top ring.

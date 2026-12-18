@@ -9,6 +9,7 @@
  let mix=0,oldId=-1,lastPulse=-10,pulseId=-1,gripDist=0,supportDist=0;
  const left=['LeftArm','LeftForeArm','LeftHand'].map(n=>bones.get(n)),rightArm=['RightArm','RightForeArm','RightHand'].map(n=>bones.get(n));
  const sockets=[{strong:[0,-.047,-.028],support:[.039,-.055,.01]},{strong:[0,-.043,-.028],support:[.024,.001,.206]}];
+ const longSet=new Set([1,8]);
  const sleepH=new T.MeshStandardMaterial({color:0xa96e51,roughness:.72}),sleeve=new T.MeshStandardMaterial({color:0x672c3a,roughness:.83});
  const hands=new T.Group();kh28Held.add(hands);hands.visible=false;
  function pill(x,y,z,a,b,c,m){
@@ -57,7 +58,7 @@
  window.kh31GripState=()=>({mix,gripDist,supportDist});
  window.kh31Grip=(aim,off,dt)=>{
   const id=kh28Selected;
-  if(off||id!==0&&id!==1){
+  if(off||!(id===0||longSet.has(id)||window.kh41CombatConfig?.(id))){
    mix=0;oldId=-1;hands.visible=false;fingers('Right',false);fingers('Left',false);return false;
   }
   const d=Math.max(.001,Math.min(.07,dt||.016));if(oldId!==id){mix=0;oldId=id;}
@@ -65,7 +66,7 @@
   const age=life-lastPulse,recoil=id===pulseId&&age>=0&&age<.20?Math.sin(PI*age/.20):0;
   kh28Held.visible=true;kh28Shapes.forEach((m,i)=>{m.visible=i===id;});
   const useRig=thirdPerson&&avatar.r.visible&&rightArm.every(Boolean)&&left.every(Boolean);
-  hands.visible=!useRig;supportArt.visible=!useRig&&(id===1||mix>.035);armArt.visible=supportArt.visible;for(const o of supportFingers)o.visible=supportArt.visible;
+  hands.visible=!useRig;supportArt.visible=!useRig&&(longSet.has(id)||mix>.035);armArt.visible=supportArt.visible;for(const o of supportFingers)o.visible=supportArt.visible;
   camera.getWorldDirection(guide).normalize();
   if(!useRig){
    fingers('Right',false);fingers('Left',false);
@@ -97,20 +98,20 @@
   worldQ.setFromRotationMatrix(rot.makeBasis(b1,contact,wish));targetQ.slerp(worldQ,mix);
   targetQ.multiply(worldP.setFromAxisAngle(new T.Vector3(1,0,0),-.10*recoil));
   kh28Held.quaternion.copy(targetQ);
-  const s=sockets[id],palm=.064;
+  const s=sockets[longSet.has(id)?1:0],palm=.064;
   direction.set(0,.23,.97).normalize().applyQuaternion(targetQ);
   oldHand.copy(anchor).addScaledVector(direction,-palm);solve(rightArm,oldHand);
   wrist(rightArm,direction,1,.62+.25*mix);rightArm[2].getWorldPosition(fit);
   kh28Held.position.copy(fit).addScaledVector(direction,palm).sub(contact.fromArray(s.strong).applyQuaternion(targetQ));
   gripDist=fit.distanceTo(oldHand);
-  if(id===1||mix>.19){
+  if(longSet.has(id)||mix>.19){
    contact.fromArray(s.support).applyQuaternion(targetQ).add(kh28Held.position);
    const leftDir=new T.Vector3(-.18,.18,.94).normalize().applyQuaternion(targetQ);
    contact.addScaledVector(leftDir,-.063);
-   left[2].getWorldPosition(oldHand);contact.lerp(oldHand,1-Math.max(mix,id===1?.64:0));solve(left,contact);
+   left[2].getWorldPosition(oldHand);contact.lerp(oldHand,1-Math.max(mix,longSet.has(id)?.64:0));solve(left,contact);
    wrist(left,leftDir,-1,.65+.19*mix);left[2].getWorldPosition(fit);supportDist=contact.distanceTo(fit);
   }else supportDist=0;
-  fingers('Right',true);fingers('Left',id===1||mix>.19);
+  fingers('Right',true);fingers('Left',longSet.has(id)||mix>.19);
   avatar.r.updateWorldMatrix(true,true);return true;
  };
  // The UI reticle uses the same center ray as hit selection. Vertical game

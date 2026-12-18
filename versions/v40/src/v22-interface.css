@@ -1,0 +1,130 @@
+:root{--kh22-ink:#0c2530;--kh22-deep:#071820;--kh22-teal:#acd7d3;--kh22-ivory:#edf1dc;--kh22-amber:#f7cb78;--kh22-line:#7eafb246}
+/* Full-bleed loading art. All type is live UI, not part of the image. */
+#loader.kh20Load{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(160px,.65fr);align-items:end;justify-content:stretch;align-content:end;gap:clamp(18px,5vw,90px);padding:clamp(26px,7vh,92px) clamp(22px,6vw,125px);background:#121e22;overflow:hidden}
+#loader.kh20Load::before{background:linear-gradient(0deg,#09191fed 0%,#10232b76 28%,transparent 66%),linear-gradient(95deg,#0b1b22a8 2%,transparent 64%),radial-gradient(circle at 77% 24%,#fff3cb 0%,#ffebb7 1.35%,#ffca7958 2.1%,#eaa25d27 12%,transparent 26%),url('../assets/v22-ghat-dusk.webp') 57% 51%/cover no-repeat #233739}
+.kh22LoadTitle{align-self:end;min-width:0;color:#fff4db;text-shadow:0 5px 36px #041215cc}
+.kh22RouteBadge{color:#f6d69a;font-size:clamp(9px,1.05vw,14px);font-weight:800;letter-spacing:.17em;white-space:nowrap}
+.kh22RouteBadge b{padding:4px 7px;margin-right:7px;border:1px solid #f6d697a8;border-radius:4px}
+.kh22LoadTitle p{font-size:clamp(17px,2.6vw,39px);font-weight:800;margin:.9em 0 .05em;color:#ffe0a9;line-height:1}
+#loader .kh22LoadTitle h1{font:750 clamp(39px,9.2vw,185px)/.86 Georgia,serif;letter-spacing:-.075em;margin:0;color:#fff4dc}
+.kh22LoadCaption{font:italic 650 clamp(14px,2.2vw,36px)/1.15 Georgia,serif;color:#f4d59b;margin:.38em 0 0}
+#loader .kh20LoadingCard{width:auto;max-width:390px;margin:0 0 0 auto;padding:0;background:none;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;text-align:right;min-width:0}
+#loader .kh20LoadStatus{position:relative;flex-direction:column-reverse;align-items:flex-end;gap:4px;color:#e7eeeb;text-shadow:0 2px 12px #0c1018;font-size:clamp(10px,1.1vw,16px);letter-spacing:.09em;text-transform:uppercase}
+#loader .kh20LoadStatus #v11Percent{font:700 clamp(30px,7vw,110px)/.93 Georgia,serif;letter-spacing:-.06em;color:#ffe6b1}
+#loader .kh20Progress{height:2px;border-radius:0;opacity:.75;margin:7px 0;background:#e8e4c344}
+#loader .kh20Progress #v11Fill{background:#f7d797}
+#loader #v11Hint{color:#e0e9df;text-shadow:0 2px 10px #030913;line-height:1.25}
+#loader .kh20Tip{margin:1.25em 0 0;padding:0;border:0}
+#loader .kh20TipTop{justify-content:flex-end;gap:10px;font-size:9px}
+#loader .kh20TipTop button{border:0;background:#15252d55;color:#f7db9d}
+#loader .kh20Tip p{margin-top:2px;color:#e5e9dc}
+#loader[data-state=error] .kh20LoadingCard{max-width:440px}
+@media(max-width:600px) and (orientation:portrait){
+ #loader.kh20Load{grid-template-columns:1fr;gap:5dvh;align-content:end;padding:24px max(22px,env(safe-area-inset-left)) max(30px,calc(env(safe-area-inset-bottom) + 24px))}
+ #loader.kh20Load::before{background-position:center,center,59% 50%}
+ #loader .kh22LoadTitle h1{font-size:clamp(46px,15vw,102px)}
+ #loader .kh20LoadStatus #v11Percent{font-size:48px}
+ #loader .kh20LoadingCard{max-width:min(85vw,330px)}
+}
+@media(max-height:450px) and (orientation:landscape){
+ #loader.kh20Load{padding:18px 5vw;gap:18px}
+ #loader .kh20LoadStatus #v11Percent{font-size:clamp(32px,8vh,58px)}
+ #loader .kh20Tip{margin-top:6px}
+}
+dialog#khSettings.kh22AtlasMenu{position:fixed;inset:0;box-sizing:border-box;margin:0;border:0;border-radius:0;width:100vw;max-width:none;height:100dvh;max-height:none;overflow:hidden;background:#081e28;color:var(--kh22-ivory);padding:0}
+dialog#khSettings.kh22AtlasMenu::backdrop{background:#06161e;backdrop-filter:none}
+dialog#khSettings.kh22AtlasMenu .v7setting.kh22Desk{
+ display:grid;grid-template-columns:minmax(190px,.32fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;width:100%;height:100%;min-height:0;max-height:none;max-width:none;padding:0;border:0;border-radius:0;
+ background:repeating-linear-gradient(0deg,transparent 0 69px,#bddedc0c 70px 71px),repeating-linear-gradient(90deg,transparent 0 69px,#bddedc0c 70px 71px),radial-gradient(ellipse at 82% 24%,#214755,#0a2733 59%,#081a23);
+ text-align:left;color:var(--kh22-ivory);box-shadow:none
+}
+dialog#khSettings.kh22AtlasMenu .kh20MenuHero{background:linear-gradient(150deg,#192c2c,#122b37 37%,#091d26 98%);border:0;border-right:1px solid var(--kh22-line);display:flex;align-items:stretch;justify-content:flex-start;gap:5px;padding:clamp(13px,3vw,50px);overflow:auto;scrollbar-width:thin;min-height:0}
+dialog#khSettings.kh22AtlasMenu .kh20MenuMast{position:static;display:block;color:var(--kh22-teal);font-size:clamp(8px,.8vw,12px);line-height:1.3;margin-bottom:8px}
+dialog#khSettings.kh22AtlasMenu .kh20MenuTitle{font:750 clamp(27px,4.1vw,79px)/.86 Georgia,serif!important;letter-spacing:-.075em;color:var(--kh22-ivory)!important;white-space:nowrap;margin:0!important}
+dialog#khSettings.kh22AtlasMenu .kh20MenuSubtitle{color:var(--kh22-amber);font:italic 650 clamp(11px,1.45vw,24px) Georgia,serif;letter-spacing:0;margin:3px 0 clamp(9px,3vh,33px)}
+dialog#khSettings.kh22AtlasMenu .kh20MenuTime,dialog#khSettings.kh22AtlasMenu .kh20MenuStamp{display:block;color:var(--kh22-teal);line-height:1.25;margin:8px 0 0}
+dialog#khSettings.kh22AtlasMenu .kh20MenuStamp{color:#a8ad96}
+dialog#khSettings.kh22AtlasMenu #v7Tabs.kh20MenuNav{grid-template-columns:1fr;gap:5px!important;margin:0}
+dialog#khSettings.kh22AtlasMenu .kh22Desk :is(#khClose,.kh21Map,#v7Tabs button){
+ position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:clamp(34px,5.2vh,64px);box-sizing:border-box;text-align:left;padding:8px clamp(8px,1.15vw,20px);margin:0;
+ background:#193744a6;border:1px solid #b4d3d637;border-radius:5px;color:var(--kh22-ivory);box-shadow:none;text-shadow:none;cursor:pointer;font:760 clamp(10px,1.03vw,16px)/1.18 system-ui;letter-spacing:.055em
+}
+dialog#khSettings.kh22AtlasMenu .kh22Desk #khClose{background:#f3ce84;color:#122833;border-color:#f8dea4}
+dialog#khSettings.kh22AtlasMenu .kh22Desk #khClose span,dialog#khSettings.kh22AtlasMenu .kh22Desk #khClose kbd{color:#142732}
+dialog#khSettings.kh22AtlasMenu .kh20TabIcon{color:var(--kh22-teal)}
+dialog#khSettings.kh22AtlasMenu .kh22Desk #v7Tabs button.active{background:#355851;border-color:#ebc981;color:#fff6d6}
+dialog#khSettings.kh22AtlasMenu .kh22Desk #v7Tabs button.active::before{content:'';width:3px;position:absolute;inset:1px auto 1px 1px;background:var(--kh22-amber);border-radius:4px}
+dialog#khSettings.kh22AtlasMenu .kh22Desk :is(#khClose,.kh21Map,#v7Tabs button):hover{filter:brightness(1.19)}
+dialog#khSettings.kh22AtlasMenu .kh20MenuBody{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;gap:clamp(9px,1.5vw,24px);padding:clamp(13px,3vw,50px);overflow:hidden}
+dialog#khSettings.kh22AtlasMenu .kh20MenuTop{justify-content:space-between;align-items:end;margin:0;padding:0 0 clamp(6px,1.1vw,14px);border-color:var(--kh22-line);gap:14px}
+.kh22Kicker{color:var(--kh22-teal);font-size:clamp(8px,.87vw,13px);letter-spacing:.13em;font-weight:800}
+dialog#khSettings.kh22AtlasMenu .kh20Micro{font-size:clamp(26px,4vw,72px);font-weight:775;color:var(--kh22-ivory);text-transform:none;line-height:.95;letter-spacing:-.05em;margin:4px 0 0}
+dialog#khSettings.kh22AtlasMenu .kh20PauseChip{flex:none;padding:7px 9px;color:var(--kh22-amber);border-color:#dfbd7477;font-size:clamp(8px,.85vw,12px)}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck{border:1px solid var(--kh22-line);background:#0b2531b5;border-radius:7px;padding:clamp(12px,2.3vw,38px);box-sizing:border-box;overflow:auto;min-height:0;max-height:none;scrollbar-width:thin;scrollbar-color:#729b9a #0c2530}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck h2{color:var(--kh22-teal)!important;font-size:clamp(18px,2.3vw,38px)!important;line-height:1;margin:0 0 .75em!important}
+dialog#khSettings.kh22AtlasMenu .kh21OptionRow,dialog#khSettings.kh22AtlasMenu .kh20MenuDeck label:not([hidden]){
+ border:1px solid #b0d8d43c;border-radius:5px;background:#2647518f;min-height:48px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;margin:0 0 8px!important;padding:clamp(6px,1.05vw,15px)!important;box-sizing:border-box
+}
+dialog#khSettings.kh22AtlasMenu .kh21OptionName{color:var(--kh22-ivory);font:760 clamp(11px,1.02vw,16px) system-ui;letter-spacing:.045em}
+dialog#khSettings.kh22AtlasMenu .kh21Options{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck :is(button,summary,input:not([type=color])){
+ background:#183641;border:1px solid #acd7d367;color:var(--kh22-ivory);border-radius:5px;padding:7px 10px;font:720 clamp(10px,.95vw,15px)/1.2 system-ui;margin:0;box-sizing:border-box
+}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck button{cursor:pointer;min-height:31px}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck button[aria-pressed=true]{background:#f7cb78;color:#122733;border-color:#f7cb78}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck button:disabled{cursor:default;opacity:.38}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck button:disabled[aria-pressed=true]{opacity:.86}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck [hidden]{display:none!important}
+dialog#khSettings.kh22AtlasMenu .kh22TouchSetting{display:none}
+body.kh22Mobile dialog#khSettings.kh22AtlasMenu .kh22TouchSetting{display:flex}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck button.kh22Swatch{height:27px;width:26px;min-height:0;padding:0;background:var(--swatch);border-color:#fff7}
+dialog#khSettings.kh22AtlasMenu .kh20MenuDeck button.kh22Swatch[aria-pressed=true]{border-color:#ffdb8f;outline:1px solid #ffdb8f;outline-offset:2px}
+dialog#khSettings.kh22AtlasMenu .kh22Hex{width:76px;text-align:center}
+dialog#khSettings.kh22AtlasMenu .kh21Stats{color:#b5e0df;font-size:clamp(11px,1.1vw,16px)}
+dialog#khSettings.kh22AtlasMenu .kh20MenuFooter{display:flex;gap:clamp(6px,2vw,28px);flex-wrap:wrap;justify-content:flex-end;color:#d7e4d9;font-size:clamp(8px,.9vw,14px);margin:0;line-height:1.4}
+.kh22KeyHelp{display:flex;align-items:center;gap:5px}
+.kh22KeyHelp kbd{border:1px solid #90aaa580;padding:2px 4px;border-radius:3px;color:#f8dca5}
+dialog#khSettings.kh22AtlasMenu :focus-visible{outline:2px solid #fff6b4;outline-offset:2px}
+@media(max-width:650px) and (orientation:portrait){
+ dialog#khSettings.kh22AtlasMenu .v7setting.kh22Desk{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuHero{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px 11px;border:0;border-bottom:1px solid var(--kh22-line)}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuMast,dialog#khSettings.kh22AtlasMenu .kh20MenuStamp,dialog#khSettings.kh22AtlasMenu .kh20MenuTime{display:none}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuTitle{font-size:34px!important}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuSubtitle{margin:0;align-self:center}
+ dialog#khSettings.kh22AtlasMenu #v7Tabs.kh20MenuNav{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px!important}
+ dialog#khSettings.kh22AtlasMenu .kh22Desk :is(#khClose,.kh21Map,#v7Tabs button){min-height:35px;padding:5px;font-size:10px}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuBody{padding:10px 11px 13px;gap:8px}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuDeck .v13AvatarLayout{grid-template-columns:1fr}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuFooter{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+ dialog#khSettings.kh22AtlasMenu .v7setting.kh22Desk{grid-template-columns:minmax(130px,.36fr) minmax(0,1fr)}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuHero{padding:10px;gap:3px}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuSubtitle,dialog#khSettings.kh22AtlasMenu .kh20MenuMast{margin:0 0 5px}
+ dialog#khSettings.kh22AtlasMenu .kh22Desk :is(#khClose,.kh21Map,#v7Tabs button){min-height:25px;padding:4px 7px}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuBody{padding:10px;gap:7px}
+ dialog#khSettings.kh22AtlasMenu .kh20MenuDeck{padding:10px}
+ dialog#khSettings.kh22AtlasMenu .kh21OptionRow{min-height:36px;padding:5px!important}
+}
+/* The visual loader is typography-only on the right. Keep stage progress for assistive tech. */
+#loader .kh20Progress{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#loader #v11Hint{margin-top:8px}
+
+/* V26 identity controls, above the custom Avatar preview. */
+.kh26PauseProfile{display:flex;flex-wrap:wrap;gap:.42rem .7rem;align-items:baseline;margin:.15rem 0 .7rem;color:#c4d6cf}
+.kh26PauseProfile span{font-size:.61rem;font-weight:800;letter-spacing:.11em;color:#e2c98f}
+.kh26PauseProfile strong{font-size:.89rem;overflow-wrap:anywhere;max-width:100%}
+#khSettings .kh26NameRow{flex-wrap:wrap;margin-bottom:1rem}
+#khSettings .kh26NameRow label{display:inline;margin:0}
+#khSettings .kh26NameRow .kh21Options{flex-wrap:wrap}
+#khSettings .kh26NameRow input{min-width:8rem;width:clamp(8rem,17vw,15rem);max-width:100%;box-sizing:border-box;background:#102529;color:#f2ead5;border:1px solid #597d80;border-radius:5px;padding:.48rem .64rem;font:inherit}
+#khSettings .kh26NameRow small{flex-basis:100%;color:#b9ccc3;letter-spacing:0}
+.kh26Life{position:fixed;left:max(12px,env(safe-area-inset-left));top:96px;z-index:11;max-width:min(245px,42vw);color:#f7ebd4}
+.kh26Life[hidden],.kh26Life div[hidden],body.mapOn .kh26Life,body:has(#khSettings[open]) .kh26Life{display:none}
+.kh26Life button{border-radius:10px;font-weight:760;background:#172a2cf0}
+.kh26Life>div{margin-top:.35rem;padding:.3rem;border-radius:12px;background:#142527ee;display:flex;flex-wrap:wrap;gap:.28rem}
+@media(max-width:600px){.kh26Life{top:87px}.kh26Life button{padding:6px 8px}}
+/* V27 accessible keyboard/touch vehicle seat selection */
+#kh27SeatPicker:not([hidden]){position:fixed;z-index:24;left:50%;bottom:max(128px,24vh);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:#172a2bf7;color:#ffdf9e;padding:12px 16px;border:1px solid #bca56b;border-radius:12px;text-align:center;font:650 14px system-ui;box-shadow:0 10px 32px #0009}
+#kh27SeatPicker button{margin:9px 4px 0;min-height:44px;border-radius:6px;background:#294946;color:#fff5dc;border:1px solid #91a08c;padding:7px 11px;cursor:pointer}
+#kh27SeatPicker button:focus-visible{outline:2px solid #ffd481;outline-offset:2px}

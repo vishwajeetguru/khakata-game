@@ -27,6 +27,7 @@ const kh29Icons=[
  '<rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9 8V5h6v3m-5 5h4m-4 3h4"/>',
  '<circle cx="11" cy="14" r="7"/><path d="m14 8 3-4m0 0 2-1m-2 1 3 2"/>',
  '<path d="M10 3h4v6l3 4v7H7v-7l3-4zm4 0 5-1m-4 14h-6"/>'
+, '<path d="M2 10h16l3 2v3h-9l-2 5H7l1-6H2z"/>','<path d="M1 10h12l2-2h7v4h-9l-2 3H8l-2 4H2l1-5H1z"/>'
 ],kh29HandArt='<path d="M6 14V9a1 1 0 0 1 2 0v3-7a1 1 0 0 1 2 0v6-7a1 1 0 0 1 2 0v7-5a1 1 0 0 1 2 0v6-3a1 1 0 0 1 2 0v7l-2 5H8l-3-5a1.5 1.5 0 0 1 1-2z"/>',
  kh29BagArt='<path d="M8 6V5a4 4 0 0 1 8 0v1M6 10V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2M6 10h12l2 3v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6zm2 7h8"/>',
  kh29WheelArt='<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/>';
@@ -150,7 +151,7 @@ function kh29ClosestDrop(){if(!kh29HasBag||!kh28Allowed())return null;let d=2.05
 function kh29PickSlot(id){if(!kh29Slots.includes(id)){const n=kh29Slots.indexOf(null);if(n>=0)kh29Slots[n]=id;}}
 function kh29Select(id){
  if(id!==null&&!kh28Bag.has(id))return false;
- if(kh28Selected!==id){kh28Selected=id;kh28AimLock=false;kh28AimPointer=null;villageSounds.menuCue('select');kh29Save();}return true;
+ if(kh28Selected!==id){window.kh41BoxReset?.();kh28Selected=id;window.kh41SlotChanged?.(id);kh28AimLock=false;kh28AimPointer=null;villageSounds.menuCue('select');kh29Save();}return true;
 }
 function kh29ArmCycle(dir=1){const l=[null,...kh29Slots.filter(n=>kh28Bag.has(n)),...[...kh28Bag.keys()].filter(n=>!kh29Slots.includes(n))];if(l.length<2)return false;const i=Math.max(0,l.indexOf(kh28Selected));return kh29Select(l[(i+dir+l.length)%l.length]);}
 function kh29DropModel(id){const o=kh29Drops.get(id);if(!o||kh29DropModels.has(id))return;
@@ -159,7 +160,7 @@ function kh29DropModel(id){const o=kh29Drops.get(id);if(!o||kh29DropModels.has(i
 function kh29RemoveDrop(id){kh29Drops.delete(id);kh29DropModels.get(id)?.removeFromParent();kh29DropModels.delete(id);}
 function kh29Take(id,n){kh28Bag.set(id,n);kh29PickSlot(id);kh29Select(id);kh29Save();}
 function kh29Remove(id){
- if(!kh28Bag.has(id))return false;kh28Bag.delete(id);const i=kh29Slots.indexOf(id);if(i>=0)kh29Slots[i]=null;
+ if(!kh28Bag.has(id))return false;kh28Bag.delete(id);window.kh41Removed?.(id);const i=kh29Slots.indexOf(id);if(i>=0)kh29Slots[i]=null;
  if(kh28Selected===id)kh29Select(null);kh29Save();return true;
 }
 function kh29PlaceDrop(id){
@@ -191,7 +192,7 @@ const kh29BaseUse=kh28Use;
 kh28Use=()=>{const ok=kh29BaseUse();if(ok)kh29Save();return ok;};
 const kh29OldStatus=window.kh28CombatStatus;
 window.kh28CombatStatus=()=>({...kh29OldStatus(),near:!!(kh29SchoolNear()||kh29ClosestDrop()||kh28Find()),pack:kh29HasBag});
-const kh29Main=document.createElement('div');kh29Main.id='kh29Kit';
+const kh29Main=document.createElement('div');kh29Main.id='kh29Kit';kh29Main.classList.add('kh41Dock');kh29Main.setAttribute('aria-label','Equipment and player status');
 const kh29Active=kh29El('div','kh29Active'),kh29Belt=kh29El('div','kh29Belt'),kh29Tools=kh29El('div','kh29Tools');
 kh29Main.append(kh29Active,kh29Belt,kh29Tools);
 const kh29PackButton=kh29Button('',()=>kh29Open('bag')),kh29WheelButton=kh29Button('',()=>kh29Open('wheel'));
@@ -215,7 +216,7 @@ window.kh29LoadoutOpen=()=>!!kh29Overlay;
 const kh29AtHome=()=>inside||atHouse();
 const kh29Count=n=>Number.isFinite(n)?'×'+n:'∞';
 const kh35Tabs=[['all','All'],['weapons','Weapons'],['ammo','Ammo'],['health','Health'],['supplies','Supplies']];
-const kh35Text=['Sidearm · refills at Paan Tapri.','Primary gear · refills at Paan Tapri.','Reusable melee item.','Reusable melee item.','Throwable · creates a brief smoke effect.','Throwable · limited uses.','Throwable · limited uses.'];
+const kh35Text=['Sidearm · refills at Paan Tapri.','Primary gear · refills at Paan Tapri.','Reusable melee item.','Reusable melee item.','Throwable · creates a brief smoke effect.','Throwable · limited uses.','Throwable · limited uses.','Compact fictional sidearm · refills at Paan Tapri.','Close-range arcade gear · refills at Paan Tapri.'];
 const kh35AmmoArt='<rect x="3" y="8" width="17" height="12" rx="2"/><path d="m3 10 5-5h13v12m-13-5h8m-8 4h4m6-1v4"/>';
 const kh35HealthArt='<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>';
 let kh35Filter='all',kh35Choice=null,kh35Confirm=false,kh35Notice='';
@@ -223,8 +224,8 @@ function kh35Items(){
  const out=[];
  for(const [id,qty] of kh28Bag){
   const title=kh28Gear[id].n;
-  out.push({key:'gear'+id,id,title,category:id<4?'weapons':'supplies',art:kh29Icons[id],qty});
-  if(id<2&&qty>0)out.push({key:'ammo'+id,id,title:title+' ammo',category:'ammo',art:kh35AmmoArt,qty});
+  out.push({key:'gear'+id,id,title,category:id<4||id>=7?'weapons':'supplies',art:kh29Icons[id],qty});
+  if((id<2||id>=7)&&qty>0)out.push({key:'ammo'+id,id,title:title+' ammo',category:'ammo',art:kh35AmmoArt,qty});
  }
  return out;
 }
@@ -246,7 +247,7 @@ function kh35DropAll(){
   if(!q){kh35Notice='Not enough room to drop items. Close the bag and move to open ground.';kh35Confirm=false;kh29RenderPanel();return;}
   occupied.push(q);todo.push([id,q]);
  }
- for(const [id,q] of todo){kh29Drops.set(id,q);kh28Bag.delete(id);kh29DropModel(id);}
+ for(const [id,q] of todo){kh29Drops.set(id,q);kh28Bag.delete(id);window.kh41Removed?.(id);kh29DropModel(id);}
  kh29Slots.fill(null);kh29Select(null);kh29Save();kh35Choice=null;kh35Confirm=false;kh35Notice='All carried items dropped. Pick them back up nearby.';kh29RenderPanel();
 }
 function kh35RenderBag(){
@@ -273,7 +274,7 @@ function kh35RenderBag(){
  equip.append(kh29El('h3','','Equipped'));
  const secondary=kh29El('div','kh35Secondary');
  const firstOwned=list=>list.includes(kh28Selected)?kh28Selected:list.find(id=>kh28Bag.has(id));
- for(const [i,label,id,icon] of [[0,'Primary gear',firstOwned([1]),kh29Icons[1]],[1,'Sidearm',firstOwned([0]),kh29Icons[0]],[2,'Melee',firstOwned([2,3]),kh29Icons[3]],[3,'Throwable',firstOwned([4,5,6]),kh29Icons[4]],[4,'Health item',undefined,kh35HealthArt]]){
+ for(const [i,label,id,icon] of [[0,'Primary gear',firstOwned([1,8]),kh29Icons[1]],[1,'Sidearm',firstOwned([0,7]),kh29Icons[0]],[2,'Melee',firstOwned([2,3]),kh29Icons[3]],[3,'Throwable',firstOwned([4,5,6]),kh29Icons[4]],[4,'Health item',undefined,kh35HealthArt]]){
   const filled=kh28Bag.has(id),on=filled&&kh28Selected===id;
   const tile=filled?press(button('equip'+i,'',()=>pick('gear'+id,'all',true),'kh35EquippedTile'),on):kh29El('div','kh35EquippedTile kh35Empty');
   tile.append(art(filled?kh29Icons[id]:icon),kh29El('strong','',filled?kh28Gear[id].n:label),kh29El('small','',filled?(on?'Equipped':label)+(kh29Slots.includes(id)?' · Slot '+(kh29Slots.indexOf(id)+2):''):'Empty'));
@@ -361,13 +362,24 @@ function kh29Frame(){
  const walk=kh28Allowed(),visible=(!kh29Overlay&&(walk||kh29ModalAllowed('bag'))&&!document.body.classList.contains('clean'));
  kh29Main.hidden=!visible||(!walk&&!kh29HasBag);
  kh29Active.hidden=!walk;kh29Belt.hidden=!walk;kh29Tools.hidden=!kh29HasBag;kh29WheelButton.hidden=!walk;
- const state=JSON.stringify([kh28Selected,kh28Bag.get(kh28Selected),kh29Slots,kh29Slots.map(n=>kh29Count(kh28Bag.get(n)))]);
+ const summaries=[null,...kh29Slots].map((id,i)=>{
+  const gear=i>0&&kh28Bag.has(id)?kh28Gear[id]:null,raw=gear?window.kh41AmmoRead?.(id):null;
+  const ammo=raw&&Number.isFinite(raw.mag)&&Number.isFinite(raw.reserve)?raw:null;
+  return {id,gear,ammo,count:gear?kh28Bag.get(id):null};
+ });
+ const state=JSON.stringify([kh28Selected,summaries.map(({id,gear,ammo,count})=>[id,!!gear,ammo?.mag,ammo?.reserve,!!ammo?.reloading,count])]);
  if(state!==kh29HUDState){
-  kh29HUDState=state;const chosen=kh28Gear[kh28Selected];kh29Active.textContent=chosen?chosen.n+' · '+kh29Count(kh28Bag.get(kh28Selected)):'Hands';
-  kh29HUDButtons.forEach((b,i)=>{const id=i===0?null:kh29Slots[i-1];const d=id===null?null:kh28Gear[id];const label=i===0?'Unarmed':d?.n||'Empty slot';
-   b.dataset.kind=i===0?'hands':d?.n.toLowerCase()||'empty';
-   b.innerHTML='<kbd>'+(i+1)+'</kbd>'+kh29SVG(i===0?kh29HandArt:d?kh29Icons[id]:'<path d="M5 12h14"/>')+'<span>'+label+'</span>'+(d?'<small>'+kh29Count(kh28Bag.get(id))+'</small>':'');
-   b.disabled=i>0&&id===null;b.title=label;b.classList.toggle('active',i===0?kh28Selected===null:id!==null&&id===kh28Selected);b.setAttribute('aria-pressed',String(b.classList.contains('active')));});
+  kh29HUDState=state;kh29Active.textContent='';
+  kh29HUDButtons.forEach((b,i)=>{
+   const {id,gear,ammo,count}=summaries[i],kind=i===0?'hands':gear?.n.toLowerCase()||'empty',label=i===0?'Unarmed':gear?.n||'Empty';
+   const sub=ammo?(ammo.reloading?'Reloading…':ammo.mag+' / '+ammo.reserve):Number.isFinite(count)?'×'+count:'';
+   const a11y=ammo?' · '+ammo.mag+' loaded, '+ammo.reserve+' reserve'+(ammo.reloading?', reloading':''):sub?' · '+sub:'';
+   b.dataset.kind=kind;b.dataset.reloading=String(!!ammo?.reloading);b.replaceChildren(kh29El('kbd','',String(i+1)));
+   b.insertAdjacentHTML('beforeend',kh29SVG(i===0?'<path d="m4 13 1-4 3-1 1-3h3l1 2 3-1 2 3 2 1v5l-4 5H8l-4-4zm3-3 4 2 4-3"/>':gear?kh29Icons[id]:'<path d="M5 12h14"/>'));
+   b.append(kh29El('span','kh41GearName',label));if(sub)b.append(kh29El('small','kh41AmmoLine',sub));
+   b.disabled=i>0&&!gear;b.title=label+a11y;b.setAttribute('aria-label','Slot '+(i+1)+': '+label+a11y);b.setAttribute('aria-keyshortcuts',String(i+1));
+   b.classList.toggle('active',i===0?kh28Selected===null:!!gear&&id===kh28Selected);b.setAttribute('aria-pressed',String(b.classList.contains('active')));
+  });
  }
  kh29SchoolRoot.visible=!kh29HasBag&&Math.hypot(x-kh29School[0],z-kh29School[1])<75;
  kh40SchoolBeacon.root.visible=kh29SchoolRoot.visible&&kh40BeaconVisible(...kh29School,37);
