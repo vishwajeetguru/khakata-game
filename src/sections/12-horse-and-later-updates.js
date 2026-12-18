@@ -29,7 +29,7 @@ await stage("KHAKATA / Finalizing world");
 // One supplied MP3, external relative URL; one shared playhead, no embedded audio or duplicate playback.
 const v12TrackStarts=[0,329.07,804.88,1163.68,1451.58,1776.36,2249.04,2606.60,2967.24,3302.69,3677.20,4040.78,4339.18,4699.30,5032.48,5437.20,5871.42,6243.60,6585.13,6988.01];
 const v12MusicFile=null,v12Duration=7305.456327;
-const v12Audio=document.createElement('audio');v12Audio.id='v12ExternalAudio';v12Audio.preload='none';if(v12MusicFile)v12Audio.src=v12MusicFile;v12Audio.loop=true;v12Audio.volume=.65;document.body.append(v12Audio);
+const v12Audio=document.createElement('audio');v12Audio.id='v12ExternalAudio';v12Audio.preload='metadata';if(v12MusicFile)v12Audio.src=v12MusicFile;v12Audio.loop=true;v12Audio.volume=.65;document.body.append(v12Audio);
 const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';v12Hud.innerHTML='<button id="v12PhoneButton" title="Open mobile music player · O">▣ Mobile · O</button><button id="v12RadioButton" title="Control salon radio · K" hidden>♫ Salon radio · K</button><span id="v12MusicHint" hidden></span>';document.body.append(v12Hud);
 const v12Panel=document.createElement('section');v12Panel.id='v12MusicPanel';v12Panel.hidden=true;v12Panel.setAttribute('aria-label','Music controls');
 v12Panel.innerHTML='<div class="v12top"><span id="v12PhoneClock">07:00</span><span id="v12Device">KHAKATA PHONE</span></div><div class="v12app"><div><h2 id="v12PanelTitle">Music</h2><p id="v12PanelSubtitle">Local jukebox</p></div><button id="v12Close" aria-label="Close music controls">×</button></div><div class="v12art"><strong>90s<br>HINDI HITS<small>RETRO JUKEBOX</small></strong></div><div class="v12trackhead"><strong id="v12TrackTitle">Track 01</strong><small id="v12TrackCount">01 / 20</small></div><div id="v12Output" class="v12out">Choose Play to connect earphones</div><label id="v12Carry" hidden style="font-size:11px;display:flex;align-items:center;gap:5px;color:#ded4b6"><input id="v12CarryCheck" type="checkbox"> Continue on earphones when leaving salon</label><input id="v12Seek" type="range" min="0" max="1000" value="0" aria-label="Seek current track"><div class="v12times"><span id="v12Elapsed">0:00</span><span id="v12TrackLength">0:00</span></div><div class="v12controls"><button id="v12Prev" aria-label="Previous track">◀◀</button><button id="v12Play" aria-label="Play or pause">▶ Play</button><button id="v12Next" aria-label="Next track">▶▶</button></div><div class="v12vol"><span>Volume</span><input id="v12Volume" type="range" min="0" max="100" value="65" aria-label="Music volume"><output id="v12VolLabel">65%</output></div><div class="v12playlist-label"><span>PLAYLIST</span><span>Approx. track markers</span></div><div id="v12TrackList"></div><div id="v12MusicError" role="status" hidden></div><div class="v12foot"><span id="v12MusicFileText">External MP3 · shared playback</span><button id="v12ChooseFile">Choose MP3</button><input id="v12File" type="file" accept="audio/*,.mp3" hidden></div>';
@@ -471,7 +471,7 @@ for(let [m,arr] of v13CityBatches){let im=new T.InstancedMesh(v13CityGeo,m,arr.l
 // Complete Traffic Rider pack: one moving instance of each distinct model.
 const v15Routes=[[-98,0,215,265],[-52,52,215,265],[0,98,215,265],[-98,-52,265,315],[-52,52,265,315],[52,98,265,315],[-98,-52,315,365],[0,52,315,365],[-52,0,315,365],[52,98,315,365],[-98,98,215,315],[-98,98,215,365]];
 function v15Loop(rect,reverse,radius){
- let [x0,x1,z0,z1]=rect,l=-2.5,pts=reverse?[[x0-l,z0-l],[x0-l,z1+l],[x1+l,z1+l],[x1+l,z0-l]]:[[x0+l,z0+l],[x1-l,z0+l],[x1-l,z1-l],[x0+l,z1-l]];
+ let [x0,x1,z0,z1]=rect,l=2.5,pts=reverse?[[x0-l,z0-l],[x0-l,z1+l],[x1+l,z1+l],[x1+l,z0-l]]:[[x0+l,z0+l],[x1-l,z0+l],[x1-l,z1-l],[x0+l,z1-l]];
  let path=[];
  const norm=(a,b)=>{let len=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/len,(b[1]-a[1])/len]};
  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -504,7 +504,7 @@ function v15NewVehicle(data,index){
  v15PoseVehicle(entry);return entry
 }
 function v15PoseVehicle(o){
- let f=o.f,[w,h,l]=o.data.size,sin=Math.sin(f.heading),cos=Math.cos(f.heading);o.model.position.set(f.u,(window.kh22Ground?window.kh22Ground(f,f.u,f.v,f.heading):ridgeHeight(f.u,f.v))+.035,f.v);o.model.rotation.y=f.heading;
+ let f=o.f,[w,h,l]=o.data.size,sin=Math.sin(f.heading),cos=Math.cos(f.heading);o.model.position.set(f.u,ridgeHeight(f.u,f.v)+.035,f.v);o.model.rotation.y=f.heading;
  let n=f.solids.length,dl=l/n;
  for(let i=0;i<n;i++){let q=(i+.5-n/2)*dl,b=f.solids[i];b[0]=f.u+sin*q;b[1]=f.v+cos*q;b[2]=Math.abs(cos)*w*.49+Math.abs(sin)*dl*.50;b[3]=Math.abs(sin)*w*.49+Math.abs(cos)*dl*.50;}
 }
@@ -583,7 +583,6 @@ function v13MapFeatures(k,project,scale,detail=true,isRadar=false){
  const theme=v13MapTheme,rect=(x,z,w,d,c,s)=>v13MapRect(k,project,x,z,w,d,c,s);
  k.lineJoin='round';k.lineCap='round';v13MapPath(k,boundsPath,project);k.closePath();k.fillStyle=theme.land;k.fill();k.lineWidth=1.8;k.strokeStyle='#90a67d';k.stroke();
  v13MapPath(k,shore16,project);k.fillStyle=theme.city;k.fill();rect(0,169,10.8,54,'#9b9b93');
- if(window.khDistrictMapPath){v13MapPath(k,window.khDistrictMapPath,project);k.closePath();k.fillStyle='#b4a78a';k.fill();k.strokeStyle='#92846a';k.stroke();}
  // Actual cultivation plots, blocks and major water features.
  for(let [a,b,w,h] of ways)rect(a,b,w,h,theme.road);for(let [a,b,w,h] of fields)rect(a,b,w,h,theme.field,'#566b45');
  for(let q of v13City.parks)rect(q.x,q.z,q.w,q.d,q.type==='park'?'#59764e':'#777c76');
@@ -601,7 +600,6 @@ function v13MapFeatures(k,project,scale,detail=true,isRadar=false){
 }
 function v13MapLive(k,project,scale,isRadar=false){
  const dot=(x,z,c,r=3)=>{let [a,b]=project(x,z);k.beginPath();k.fillStyle=c;k.arc(a,b,r,0,2*PI);k.fill();k.strokeStyle='#142533';k.lineWidth=.8;k.stroke()};
- if(typeof v22Patrol!=="undefined"){dot(v22Patrol.u,v22Patrol.v,"#5b9fff",isRadar?2.4:3.5);dot(v22ParkF.u,v22ParkF.v,"#6d9ed9",2.2);}if(window.khAmbulanceMap){const a=window.khAmbulanceMap();dot(a.x,a.z,'#ff7376',isRadar?2.5:4);}
  for(let b of rides)dot(b.x,b.z,'#77b9eb',isRadar?1.7:2.5);
  for(let f of [busLife,autoLife,garbage,...parkedAutoFleet.map(a=>a.f),...v13City.traffic.map(a=>a.f)])if(Number.isFinite(f.u)&&Number.isFinite(f.v))dot(f.u,f.v,'#72e4b5',isRadar?2.1:3);
  for(let a of v9Animals)dot(a.u,a.v,'#c5a879',isRadar?1:1.3);for(let p of folk)if(!p.mintReplacement&&!p.khRainHidden){let v=p.root.position;dot(v.x,v.z,'#e1e0b88f',isRadar?1:1.35)}
@@ -618,7 +616,7 @@ function v13PaintMap(){
  v13MapFeatures(k,project,scale,true);v13MapLive(k,project,scale);let labels=[];
  const visible=(a,b)=>a>8&&a<W-8&&b>68&&b<H-76;
  let sorted=v13MapPoi().slice().sort((a,b)=>(a.b>=190?0:1)-(b.b>=190?0:1));
- for(let o of sorted){let p=project(o.a,o.b);if(!visible(...p))continue;let major=o.b>=190||/Home|Gate|Chowk|School|Mandir|Stand|Salon|Farm|Panchayat|Bank|Lake|Ghat|Armoury|Shooting range|Trauma|Fountain|Tower|Police Chowki/i.test(o.name);let r=major?4.6:3.1;k.beginPath();k.fillStyle=o===v13MapSelected?'#ffffff':'#ffd079';k.arc(...p,r,0,2*PI);k.fill();k.strokeStyle='#24332d';k.lineWidth=1.2;k.stroke();v13MapHits.push({o,p,rad:10});
+ for(let o of sorted){let p=project(o.a,o.b);if(!visible(...p))continue;let major=o.b>=190||/Home|Gate|Chowk|School|Mandir|Stand|Salon|Farm|Panchayat|Bank|Lake|Ghat/i.test(o.name);let r=major?4.6:3.1;k.beginPath();k.fillStyle=o===v13MapSelected?'#ffffff':'#ffd079';k.arc(...p,r,0,2*PI);k.fill();k.strokeStyle='#24332d';k.lineWidth=1.2;k.stroke();v13MapHits.push({o,p,rad:10});
   if(!major&&v13MapZoom<1.8)continue;let label=o.name.replace(' • ',' · '),font=v13MapZoom<1.3?10:12;k.font='600 '+font+'px system-ui';let w=k.measureText(label).width+6;let px=p[0]+7,py=p[1]-6,bb=[px,py-8,px+w,py+5];if(labels.some(a=>!(bb[2]<a[0]||bb[0]>a[2]||bb[3]<a[1]||bb[1]>a[3])))continue;labels.push(bb);k.textAlign='left';k.lineWidth=3;k.strokeStyle='#182a2be8';k.strokeText(label,px,py+4);k.fillStyle='#f1eadb';k.fillText(label,px,py+4)
  }
  v13MapWay(k,project);v13Arrow(k,project(x,z),yaw,12);
@@ -637,7 +635,7 @@ const choices16=v13MapPoi().slice().sort((a,b)=>a.name.localeCompare(b.name));ch
 places16.onchange=()=>{if(!places16.value)return;let o=choices16[+places16.value];v13MapCenter={x:o.a,z:o.b};v13MapZoom=4;v13MapSelected=o;$('v13MapPlace').textContent=o.name;$('v13MapDistance').textContent=Math.round(Math.hypot(x-o.a,z-o.b))+' m';v13MapCard.hidden=false;places16.value='';v13PaintMap()}
 v13PaintMap=function(){
  const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);atlas.width=W*dpr;atlas.height=H*dpr;atlas.style.width=W+'px';atlas.style.height=H+'px'
- const k=atlas.getContext('2d'),wide=W>H,cx=W/2,cy=H/2+12,scale=Math.min((W-70)/(wide?728:670),(H-150)/(wide?665:736))*v13MapZoom
+ const k=atlas.getContext('2d'),wide=W>H,cx=W/2,cy=H/2+12,scale=Math.min((W-70)/(wide?728:530),(H-150)/(wide?535:736))*v13MapZoom
  const project=(a,b)=>wide?[cx+(b-v13MapCenter.z)*scale,cy-(a-v13MapCenter.x)*scale]:[cx+(a-v13MapCenter.x)*scale,cy+(b-v13MapCenter.z)*scale]
  v13MapProject={project,scale,cx,cy,wide};v13MapHits=[];k.scale(dpr,dpr);k.lineJoin=k.lineCap='round'
  const poly=(pts,c)=>{k.beginPath();pts.forEach(([a,b],i)=>i?k.lineTo(a,b):k.moveTo(a,b));k.closePath();k.fillStyle=c;k.fill()}
@@ -645,7 +643,7 @@ v13PaintMap=function(){
  let seed=3412,R=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  let sea=k.createLinearGradient(0,0,W,H);sea.addColorStop(0,'#0c789f');sea.addColorStop(.5,'#19a6c3');sea.addColorStop(1,'#025283');k.fillStyle=sea;k.fillRect(0,0,W,H)
  for(let i=0;i<600;i++)oval(R()*W,R()*H,3+R()*15,1,'#a5ffff29')
- for(let path of [shore16,boundsPath,...(window.khDistrictMapPath?[window.khDistrictMapPath]:[])]){
+ for(let path of [shore16,boundsPath]){
  let pts=path.map(([a,b])=>project(a,b))
  for(let [r,c] of [[32,'#4cd6dc44'],[18,'#67e1df88'],[9,'#b3f5e6']]){poly(pts,c);k.lineWidth=r;k.strokeStyle=c;k.stroke()}
  for(let dy=7;dy>0;dy--){poly(pts.map(([a,b])=>[a,b+dy]),dy>4?'#905b3e':'#d59550')}
@@ -678,8 +676,8 @@ v13PaintMap=function(){
  k.fillStyle='#74432a';k.fillRect(-5,-4,3,6);k.fillRect(0,-3,2,3);k.restore()}
  for(let [a,b] of [[-26,290]]){let [u,v]=project(a,b);k.save();k.translate(u,v);k.scale(1.15,1.15);k.fillStyle='#955c38';k.fillRect(-6,-28,12,28);for(let j of [-25,-14,-5]){k.fillStyle='#ffdd9d';k.fillRect(-8,j,16,2)}poly([[-9,-28],[0,-41],[9,-28]],'#265c69');oval(0,-21,4,4,'#fff8c6');k.fillStyle='#544430';k.fillRect(0,-24,1,4);k.restore()}
  if(v13MapZoom>1.75)v13MapLive(k,project,scale);else for(let f of [busLife,...v13City.traffic.map(o=>o.f)])oval(...project(f.u,f.v),2.2,2.2,'#155966')
- if(window.kh23){oval(...project(v22Patrol.u,v22Patrol.v),3,3,'#225fff');oval(...project(v18CartF.u,v18CartF.v),3,3,'#814123')}const areas=[],sorted=v13MapPoi().slice().sort((a,b)=>priority(b)-priority(a))
- function priority(o){return o===v13MapSelected?10:/Police Chowki|fountain/i.test(o.name)?8:/Clock|Home|Gate|Mall|Bridge|Heights|Lake|Panchayat|Ghat|School|Mandir|Farmhouse|Station|Salon|Gardens/i.test(o.name)?2:1}
+ const areas=[],sorted=v13MapPoi().slice().sort((a,b)=>priority(b)-priority(a))
+ function priority(o){return o===v13MapSelected?10:/Clock|Home|Gate|Mall|Bridge|Heights|Lake|Panchayat|Ghat|School|Mandir|Farmhouse|Station|Salon|Gardens/i.test(o.name)?2:1}
  for(let o of sorted){let [u,v]=project(o.a,o.b);if(u<0||u>W||v<55||v>H-40)continue
  let text=o.name.split(' · ')[0].replace('अकोला Clock Tower','Clock Tower'),big=priority(o)>1||v13MapZoom>1.85;k.font='bold 12px system-ui';let w=k.measureText(text).width+12
  let label=big&&[[-w/2,-40],[9,-18],[-w-9,-18],[-w/2,7]].map(([a,b])=>[u+a,v+b,u+a+w,v+b+19]).find(b=>b[0]>5&&b[2]<W-6&&b[1]>70&&b[3]<H-50&&!areas.some(q=>!(q[0]>b[2]||q[2]<b[0]||q[1]>b[3]||q[3]<b[1])))
@@ -692,10 +690,10 @@ v13PaintMap=function(){
  k.textAlign='center';k.fillStyle='#fff';k.font='bold 15px system-ui';k.fillText(wide?'← N':'N ↑',W-46,H-85)
  for(let side of [0,W])for(let y of [60,H-28])for(let i=0;i<16;i++)oval(side+(side?-1:1)*R()*W*.13,y+R()*22,12+R()*28,12+R()*18,'#ebfbffbd')
 }
-v13MapCenter={x:71,z:125}
+v13MapCenter={x:-3,z:170}
 
 paintMap=v13PaintMap;
-function v13MapPreset(mode){v13MapMode=mode;let mobile=innerWidth<600;v13MapCenter=mode==='village'?{x:70,z:-15}:mode==='city'?{x:0,z:337}:{x:71,z:125};v13MapZoom=mode==='all'?1:mode==='city'?(mobile?1.08:1.12):(mobile?1.05:1.08);v13MapTop.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('active',b.dataset.map===mode));v13PaintMap();}
+function v13MapPreset(mode){v13MapMode=mode;let mobile=innerWidth<600;v13MapCenter=mode==='village'?{x:-8,z:-15}:mode==='city'?{x:0,z:337}:{x:-3,z:170};v13MapZoom=mode==='all'?1:mode==='city'?(mobile?1.08:1.12):(mobile?1.15:1.17);v13MapTop.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('active',b.dataset.map===mode));v13PaintMap();}
 function v13MapZoomAt(d,xp=innerWidth/2,yp=innerHeight/2){if(!v13MapProject)return;let {scale,cx,cy}=v13MapProject,dx=v13MapProject.wide?cy-yp:xp-cx,dz=v13MapProject.wide?xp-cx:yp-cy,wx=v13MapCenter.x+dx/scale,wz=v13MapCenter.z+dz/scale,old=v13MapZoom;v13MapZoom=T.MathUtils.clamp(v13MapZoom*d,.7,7);let ns=scale*v13MapZoom/old;v13MapCenter.x=wx-dx/ns;v13MapCenter.z=wz-dz/ns;v13PaintMap();}
 v13MapTop.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>v13MapPreset(b.dataset.map));$('v13MapClose').onclick=toggleMap;$('v13MapPlus').onclick=()=>v13MapZoomAt(1.3);$('v13MapMinus').onclick=()=>v13MapZoomAt(1/1.3);$('v13MapFit').onclick=()=>v13MapPreset('all');$('v13MapHere').onclick=()=>{v13MapCenter={x,z};v13MapZoom=2.5;v13PaintMap()};
 $('v13MapDismiss').onclick=()=>{v13MapSelected=null;v13MapCard.hidden=true;v13PaintMap()};$('v13SetPoint').onclick=()=>{if(!v13MapSelected)return;v13Waypoint={x:v13MapSelected.a,z:v13MapSelected.b,name:v13MapSelected.name};v13PaintMap();v13MapCard.hidden=true;message('Waypoint · '+v13Waypoint.name)};$('v13FastTravel').onclick=()=>{if(v13MapSelected){let o=v13MapSelected;v13MapCard.hidden=true;travel(o)}};

@@ -449,7 +449,7 @@ function crowdTick(dt){
  let tryStep=(u,w)=>clearAt(u,w,.215,mounted)&&Math.hypot(u-x,w-z)>.49&&!folk.some(q=>!q.mintReplacement&&p!==q&&Math.hypot(q.root.position.x-u,q.root.position.z-w)<.505)
  let u=v.x+vx*speed*dt,w=v.z+vz*speed*dt
  if(tryStep(u,w)){v.x=u;v.z=w}
- else if(p.end&&!alert){let found=false;for(const a of [.6,-.6,1.15,-1.15]){let u=v.x+(vx*Math.cos(a)-vz*Math.sin(a))*speed*dt,w=v.z+(vx*Math.sin(a)+vz*Math.cos(a))*speed*dt;if(tryStep(u,w)){v.x=u;v.z=w;face=Math.atan2(u-v.x+vx*.01,w-v.z+vz*.01);found=true;break}}if(!found){p.pause=life+.45+(p.i%3)*.24;speed=0}}
+ else if(p.end&&!alert){p.toward=!p.toward;p.pause=life+.39;speed=0}
  else speed=0}
  if(turn)face=Math.atan2(-dx,-dz)
  let diff=face-p.root.rotation.y
@@ -509,7 +509,7 @@ function slopeOK(u,v,r){
  return dx*dx+dz*dz<(r>.29?.37:.72)
 }
 function clearAt(u,v,r,ignore){
- return !(ignore&&window.khMedian23?.(u,v,r))&&Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&!blocks.some(b=>{let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
+ return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&!blocks.some(b=>{let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
 function interactBike(){
  if(mapOpen)return

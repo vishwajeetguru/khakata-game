@@ -78,15 +78,7 @@ const villageSounds=(()=>{
 const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.045,620)
 let seed=6717;const rng=()=> (seed=seed*16807%2147483647)/2147483647
 const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false})
-const kh24HDR=!!gl?.getExtension('EXT_color_buffer_float');
-window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,profile:kh24HDR?'Auto':'Low (SDR)'};
-if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Use Chrome or Edge with hardware acceleration enabled.');}
-if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR · Low graphics';
-canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();window.freeze=true;
- window.kh24ShowError?.('Graphics connection lost. Restart Khakata; if it repeats, try Low or update the graphics driver.');
-});
-canvas.addEventListener('webglcontextrestored',()=>window.kh24ShowError?.('Graphics recovered. Choose Reload to start a clean session.'));
+if(!gl||!gl.getExtension('EXT_color_buffer_float'))throw Error('Please enable WebGL 2 and hardware acceleration, or use a recent desktop browser.')
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
 const tex=async url=>{let t=await new T.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 const solids=new Map,geos=new Map,lights=[],unit=new T.BoxGeometry()
@@ -101,22 +93,9 @@ function cyl(p,m,x,y,z,rt,rb,h,n=8,...rot){let k=[rt,rb,h,n].join('/');if(!geos.
 function lit(p,x,y,z,c,power,range){lights.push({p,v:new T.Vector3(x,y,z),c:new T.Color(c),power,range})}
 const center=z=>0
 function lot(s,z){let a=group(scene,center(z),0,z);a.rotation.y=(s===1?0:Math.PI)+Math.atan((center(z+5)-center(z-5))*.1);return a}
-let v11LoadIndex=0;const v11LoadingStages=[[8,'Loading village terrain','Preparing terrain and the village gate.'],[25,'Preparing village lighting','A lightweight lighting preview loads first.'],[40,'Joining village roads','Building the world and setting up the camera.'],[53,'Loading vehicles','Preparing vehicles and driving controls.'],[62,'Loading village life','Setting up the market, villagers and shops.'],[71,'Loading farms and tractors','Connecting farm routes and interiors.'],[78,'Loading animals and lights','Placing animals and street lights.'],[81,'Loading local audio','Preparing nearby sounds.'],[83,'Finalizing village systems','Finishing controls and world interactions.']];
-function v11Loading(p,label,hint){
- const l=$('loader');if(!l)return;
- $('step').textContent=label;$('v11Percent').textContent=p+'%';$('v11Fill').style.width=p+'%';
- l.querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;
- window.v11LoadingState={progress:p,label};(window.v11LoadingLog??=[]).push({progress:p,label,ms:Math.round(performance.now())});
-}
-const kh24Yield=()=>new Promise(r=>setTimeout(r,16));
-async function kh24Phase(p,label,hint){v11Loading(p,label,hint);await kh24Yield();}
-function stage(str){let a=v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)];v11Loading(...a);return kh24Yield();}
-function kh24Warn(area,msg){
- const state=(window.kh24Warnings??=[]);if(state.some(v=>v.area===area&&v.message===msg))return;
- state.push({area,message:msg});
- const el=document.querySelector('#kh24Status');if(el){el.hidden=false;el.textContent=msg;}
- console.warn('[Khakata V24]',area,msg);
-}
+let v11LoadIndex=0;const v11LoadingStages=[[8,'Loading village terrain','Preparing terrain and embedded models'],[31,'Building village lighting','Calculating bounce light and shadows'],[43,'Initializing renderer','Preparing camera, sky and reflections'],[55,'Loading vehicles','Decoding detailed vehicle meshes and textures'],[67,'Loading village NPCs','Preparing character models and market stalls'],[78,'Loading farms and tractors','Setting up farm routes and interiors'],[88,'Loading animals and night lights','Preparing rigged animals and street lighting'],[95,'Loading horse and dialogue','Decoding the supplied horse and local audio assets'],[98,'Finalizing world','Preparing salon, music controls and first gameplay frame']];
+function v11Loading(p,label,hint){let l=$('loader');if(!l)return;$('step').textContent=label;$('v11Percent').textContent=p+'%';$('v11Fill').style.width=p+'%';l.querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;window.v11LoadingState={progress:p,label};(window.v11LoadingLog??=[]).push({progress:p,label});}
+function stage(str){let a=v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)];v11Loading(...a);return new Promise(r=>setTimeout(r,30));}
 await stage('AFTER RAIN　 /　 Building Khakata')
 // Realistic cattle model: "Brahman Cow" by Mint, CC0 1.0 Universal.
 // https://mint.gg/free-3d-models/brahman-cow
@@ -238,7 +217,7 @@ function inland(x,z){
 }
 function lane(width,arr,dirt=false){
  const chain=trace(arr,false,Math.ceil(arr.slice(1).reduce((q,[x,z],i)=>q+Math.hypot(x-arr[i][0],z-arr[i][1]),0)))
- if(!dirt&&width>=4.4)width=Math.max(width,7.55);trails.push([width,chain,dirt])
+ trails.push([width,chain,dirt])
  function ribbon(w,h,m){
  const verts=[],uv=[],ids=[]
  for(let i=0;i<chain.length;i++){
@@ -295,7 +274,7 @@ for(let level=0;level<3;level++){
  let g=new T.BufferGeometry(),a=[],ii=[]
  for(let i=0;i<=260;i++){
  let t=PI*2*i/260,peak=13+level*9+7*Math.sin(5*t+level)+4*Math.cos(12*t+level*4)+2*Math.sin(t*23)+rng()*1.5
- for(let j=0;j<5;j++){let south=T.MathUtils.smoothstep(Math.cos(t),.78,.94),east=T.MathUtils.smoothstep(Math.sin(t),.68,.94),r=302+level*17+6*j+Math.sin(t*6)*6+165*south+170*east;a.push(Math.sin(t)*r,j*peak/4-4,Math.cos(t)*r-25)
+ for(let j=0;j<5;j++){let south=T.MathUtils.smoothstep(Math.cos(t),.78,.94),r=302+level*17+6*j+Math.sin(t*6)*6+165*south;a.push(Math.sin(t)*r,j*peak/4-4,Math.cos(t)*r-25)
  let k=i*5+j;if(i&&j)ii.push(k-6,k-1,k,k,k-5,k-6)}}
  g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setIndex(ii);g.computeVertexNormals();let m=mat([0x334c29,0x29383a,0x322b41][level]);m.side=T.DoubleSide;mesh(scene,g,m,0,0,0)}
 const seedling=document.createElement('canvas');seedling.width=seedling.height=256

@@ -140,10 +140,43 @@ if(clearAt(sx+.4,sz+1.55,.20,null)){
 }
 const steam=[];
 for(let i=0;i<5;i++){const m=new T.MeshBasicMaterial({color:0xf7f5e9,transparent:true,opacity:0,depthWrite:false});const q=sphereLife(street,m,0,0,0,.035,.065,.035);steam.push(q)}
-// V22: completed roadwork; no blocker, signage, cones or static worker.
+// Original roadwork marker: handmade game asset; the linked Free3D original restricts redistribution.
 const workX=-43,workZ=-30.6;
-const roadWorkInfo={position:[workX,workZ],blocked:false,marker:'Completed road',customers:teaCount};
+const roadWorkInfo={position:[workX,workZ],blocked:true,marker:'Original road worker and STOP sign',customers:teaCount};
+const work=group(street,workX,groundFor(workX,workZ),workZ);work.rotation.y=PI/2;
+// Orange-black striped barricade, cones, broken road stones and gravel mound.
 const warning=0xe8a323,black=0x272827,steel=finish('metal',0x5a615f);
+for(let s of [-1,1]){box(work,steel,s*1.96,.51,0,.095,1.025,.095);box(work,black,s*1.96,.07,0,.45,.13,.57)}
+box(work,warning,0,.84,0,4.26,.36,.12);
+for(let k=0;k<9;k++){let u=-1.94+k*.485;
+ box(work,black,u,.84,.07,.22,.35,.018,0,0,-.42);box(work,black,u,.84,-.07,.22,.35,.018,0,0,.42)}
+for(let a of [-2.3,2.3,-1.62,1.62])for(let b of [-.67,.67]){
+ box(work,black,a,.035,b,.36,.07,.36);cyl(work,0xf86b20,a,.26,b,.045,.17,.46,12);cyl(work,0xfff2d9,a,.23,b,.104,.134,.08,12)
+}
+for(let j=0;j<27;j++){let a=(j*2.399),u=SMath(a)*(1.95+(j%3)*.4),v=-.55-CMath(a)*.44;
+ sphereLife(work,[0xa69a85,0x857c70,0x6c635c,0x90806c][j%4],u,.12+(j%3)*.08,v,.21+(j%5)*.065,.14+(j%3)*.09,.28+(j%4)*.07)}
+box(work,0x73491d,0,.036,-1.3,3.71,.045,1.68);
+for(let signSide of [-1,1]){
+ const sign=group(work,0,0,signSide*1.15);sign.rotation.y=signSide===1?0:PI;
+ for(let a of [-.65,.65])box(sign,steel,a,.72,0,.05,1.44,.05);
+ box(sign,0x4a3324,0,1.39,0,1.71,.63,.054);
+ banner(sign,'रस्ता बंद • WORK',0,1.39,.034,1.65,.58,'#f5b92b','#382313')
+}
+// Real collision spans the secondary lane; adjacent main streets remain available as detours.
+block(workX,workZ,2.3,5.4);
+const roadWorker=mintAt('realistic-young-indian-man','रस्ता कामगार','पुढे रस्त्याचे काम चालू आहे. दुसऱ्या रस्त्याने जा.',1.76,PI/2,[[-41.0,-29.15],[-40.9,-32.0],[-40.25,-28.5]]);
+const rw=roadWorker.root;
+cyl(rw,0xffba2b,0,1.69,0,.145,.16,.06,20);
+sphereLife(rw,0xffbf2b,0,1.735,0,.134,.075,.13);
+box(rw,0xf1a025,0,1.13,.091,.34,.37,.045);box(rw,0xf1a025,0,1.13,-.09,.34,.37,.048);
+for(let a of [-.11,.11])box(rw,0xfff2c1,a,1.13,.118,.047,.37,.021);
+box(rw,0xfff2c1,0,1.1,.122,.33,.045,.021);
+rod3(rw,steel,.43,.025,.15,.43,1.35,.15,.025);
+const marker=group(rw,.43,1.39,.15);cyl(marker,0xb21c19,0,0,0,.246,.246,.045,8,PI/2);banner(marker,'STOP',0,0,.025,.39,.25,'#af191c','#ffffff');
+iconTypes.push('shop');destination('Road work · रस्ता बंद',-38.25,-30.6,PI/2,-.065);
+action(-40,-30.6,2.5,'रस्ता बंद · Detour',()=>message('रस्त्याचे काम चालू आहे. बाजूच्या मुख्य रस्त्याने जा.'));
+point(workX,workZ,'Road work · रस्ता बंद');
+
 // Original blue, green and brass three-wheeled panipuri bicycle cart.
 const cartCandidates=[[92.8,-17.1],[79.5,-17.1],[93.2,-18.1],[78.6,-18.0],[92.8,-10.8],[78.4,-10.8]];
 let pc=cartCandidates.find(([a,b])=>!blocks.some(([X,Z,W,D])=>Math.abs(a-X)<W+1.79&&Math.abs(b-Z)<D+1.66));

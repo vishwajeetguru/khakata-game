@@ -7,38 +7,12 @@ function v14Decode(s,C){let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b
 function v14Geometry(key,a){if(v14Cache.has(key))return v14Cache.get(key);let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(Float32Array.from(v14Decode(a[0],Int16Array),n=>n/1000),3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(v14Decode(a[1],Int8Array),n=>n/127),3));g.setAttribute('color',new T.BufferAttribute(v14Decode(a[2],Uint8Array),3,true));g.setIndex(new T.BufferAttribute(v14Decode(a[3],a[4]<65536?Uint16Array:Uint32Array),1));g.computeBoundingSphere();v14Cache.set(key,g);return g}
 const v14Paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.71,metalness:.08,side:T.DoubleSide}),v14Glazing=new T.MeshStandardMaterial({vertexColors:true,metalness:.05,roughness:.18,transparent:true,opacity:.29,depthWrite:false,side:T.DoubleSide});
 function v14Part(parent,key,a,glass=false){let m=new T.Mesh(v14Geometry(key,a),glass?v14Glazing:v14Paint);m.castShadow=!glass;m.receiveShadow=!glass;parent.add(m);return m}
-function kh24BackupBus(root,why){
- kh24Warn('bus-detail','Detailed bus unavailable. Bus service is running with a simpler model.');
- const packRoot=group(root);
- try{
-  if(!Array.isArray(v7Pack.bus)||!v7Pack.bus.length)throw Error('Missing backup bus mesh');
-  const original=v7Model('bus',packRoot);root.userData.kh24BusSource='backup';return original;
- }catch(e){
-  packRoot.removeFromParent();
-  kh24Warn('bus-backup','Backup bus also unavailable. A lightweight bus keeps the routes playable.');
-  const meshRoot=group(root),door=group(meshRoot,1.25,0,0);
-  box(meshRoot,0xb5342a,0,1.38,0,2.55,1.67,7.82);
-  box(meshRoot,0xe9d6ac,0,2.51,0,2.48,.39,7.75);
-  box(meshRoot,0x4a6571,0,2.06,3.93,2.17,.61,.041);
-  for(const side of [-1,1]){
-   for(let n=0;n<6;n++)box(meshRoot,0x4a6571,side*1.29,2.05,-3.03+n*1.16,.033,.46,.91);
-   for(const z of [-2.52,2.55])cyl(meshRoot,0x252828,side*1.28,.48,z,.47,.47,.26,14,0,0,Math.PI/2);
-   box(meshRoot,0xe8bd69,side*.80,.84,3.95,.25,.19,.041);
-  }
-  box(door,0xe1cfaa,0,1.42,2.42,.08,1.56,.76);
-  root.userData.kh24BusSource='lightweight';
-  return {root:meshRoot,door};
- }
-}
 function v14BusModel(root){
- const valid=a=>a&&typeof a==='object'&&Object.keys(a).length>0;
- if(!valid(v14Assets?.bus)||!valid(v14Assets?.busFar))return kh24BackupBus(root,'Missing bus detail or distance model');
+ if(!v14Assets)return v7Model('bus',root);
  let r=group(root),near=group(r),door=group(near),far=group(r);
- try{
-  for(let [key,a] of Object.entries(v14Assets.bus))v14Part(key.startsWith('door')?door:near,'bus'+key,a,key.toLowerCase().includes('glass'));
-  for(let [key,a] of Object.entries(v14Assets.busFar))v14Part(far,'busFar'+key,a,key.toLowerCase().includes('glass'));
-  far.visible=false;root.userData.v14Bus={near,far,door};root.userData.kh24BusSource='detailed';return {root:r,door};
- }catch(e){r.removeFromParent();return kh24BackupBus(root,String(e));}
+ for(let [key,a] of Object.entries(v14Assets.bus))v14Part(key.startsWith('door')?door:near,'bus'+key,a,key.toLowerCase().includes('glass'));
+ for(let [key,a] of Object.entries(v14Assets.busFar))v14Part(far,'busFar'+key,a,key.toLowerCase().includes('glass'));
+ far.visible=false;root.userData.v14Bus={near,far,door};return {root:r,door};
 }
 function v14TaxiModel(){if(!v14Assets)return v13Car(0xe4b633);let r=group(street);for(let [k,a] of Object.entries(v14Assets.taxi))v14Part(r,'taxi'+k,a,k==='glass');return r}
 function v14LOD(model,dist){let a=model.userData.v14Bus;if(a){let near=dist<38;a.near.visible=near;a.far.visible=!near}}
@@ -66,7 +40,7 @@ function v7Model(kind,root,paint=0xf4eee3){
  const palette=[v7Material(paint,.32,.25),v7Material(0x242729,.88,.03),v7Material(0xa4a7a2,.38,.6)];
  let door;v7Pack[kind].forEach((a,j)=>{let i=+a.name,glass=kind==='bus'&&[20,25].includes(i),mat=kind==='bus'?v7Material(busColors[i]||0x59564f,glass?.18:.62,glass?.04:.16,glass?{transparent:true,opacity:.22,depthWrite:false}:{}):palette[i];let m=new T.Mesh(v7Geo[kind][j],mat);m.castShadow=!glass;m.receiveShadow=true;g.add(m);if(kind==='bus'&&i===18)door=m;});root.userData.vehicleAsset={bus:'Mumbai BEST Bus',scooter:'Honda Activa',cycle:'Cycle Bike Lowpoly'}[kind];return {g,door};
 }
-busLife.model.clear();busLife.model.scale.setScalar(1);const v7Bus=v14BusModel(busLife.model);window.kh24BusSource=busLife.model.userData.kh24BusSource;vehicleGroundShadow(busLife.model,3.2,8.9);
+busLife.model.clear();busLife.model.scale.setScalar(1);const v7Bus=v14BusModel(busLife.model);vehicleGroundShadow(busLife.model,3.2,8.9);
 banner(busLife.model,'BEST  •  खाकटा',0,2.31,3.99,1.33,.25,'#272827','#ffcf57');
 for(let q of [-1,1]){let s=group(busLife.model,q*1.15,.97,-.35);s.rotation.y=q*PI/2;banner(s,'BEST  •  खाकटा',0,0,0,2.65,.24,'#a22526','#fff1ce')}
 busLife.solids.forEach(b=>{b[2]=1.25;b[3]=1.25});
@@ -109,7 +83,7 @@ let truckWhite=0xe0bc7d,truckRust=0x91513a,truckDark=0x292c2c;box(cargoModel,tru
 const cargoRig=makeAvatar(street,true);let cargoSolid=[[v7Truck.u,v7Truck.v,1.05,1.05],[v7Truck.u,v7Truck.v,1.05,1.05]];blocks.push(...cargoSolid);
 function v7TruckTick(dt){cargoModel.visible=false;cargoRig.r.visible=false;cargoSolid.forEach(b=>b[0]=99999);v7Truck.u=99999;v7Truck.v=99999;return;const f=v7Truck;let d=Math.hypot(f.u-x,f.v-z),ahead=(x-f.u)*Math.sin(f.heading)+(z-f.v)*Math.cos(f.heading),cross=(x-f.u)*Math.cos(f.heading)-(z-f.v)*Math.sin(f.heading);f.step(dt,(!flight&&d<5&&ahead>0&&Math.abs(cross)<1.5)||[busLife,autoLife,...parkedAutoFleet.filter(a=>a.f.active||a.f.manual).map(a=>a.f)].some(o=>Math.hypot(o.u-f.u,o.v-f.v)<7&&Math.abs((o.u-f.u)*Math.cos(f.heading)-(o.v-f.v)*Math.sin(f.heading))<1.9&&((o.u-f.u)*Math.sin(f.heading)+(o.v-f.v)*Math.cos(f.heading))>0));cargoModel.position.set(f.u,ridgeHeight(f.u,f.v),f.v);cargoModel.rotation.y=f.heading;cargoSolid.forEach((b,i)=>{let k=i?1.18:-1.18;b[0]=f.u+Math.sin(f.heading)*k;b[1]=f.v+Math.cos(f.heading)*k});cargoRig.r.visible=d<50||flight;if(cargoRig.r.visible)v7Sit(cargoRig,cargoModel,[-.56,1.20,1.57],dt)}
 // Auto dispatch and drive collision handling. Reuse the existing parked collisions.
-function v7OwnClear(f,u,v,r=.55){let s=f.solids||[],save=s.map(b=>b[0]);try{s.forEach(b=>b[0]=1e6);return !window.khMedian23?.(u,v,r)&&clearAt(u,v,r,null)}finally{s.forEach((b,i)=>b[0]=save[i])}}
+function v7OwnClear(f,u,v,r=.55){let s=f.solids||[],save=s.map(b=>b[0]);try{s.forEach(b=>b[0]=1e6);return clearAt(u,v,r,null)}finally{s.forEach((b,i)=>b[0]=save[i])}}
 function v7AutoPose(f,model){model.position.set(f.u,ridgeHeight(f.u,f.v)+.015,f.v);model.rotation.y=f.heading;for(let b of f.solids||[]){b[0]=f.u;b[1]=f.v}}
 function v7Connect(f){let route=trafficRoutes.bus.path,choices=route.map((p,i)=>({i,p,d:Math.hypot(p[0]-f.u,p[1]-f.v)})).sort((a,b)=>a.d-b.d),target;
  for(let o of choices.filter((o,j)=>j%4===0).slice(0,12)){let path=navPath([f.u,f.v],o.p);if(path&&path.length>0){target={...o,path};break}}
@@ -131,7 +105,7 @@ driveLife=function(f,mode,model,solids=[],height=2,max=7,passenger=false){
  pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Exit':'W/S Drive • A/D Steer • Space Brake • E Exit',update(dt){
  if(!passenger){if(f.v8Brake){vel*=.55;f.v8Brake=false}let throttle=+!!keys.KeyW-+!!keys.KeyS;vel+=(throttle*max-vel)*Math.min(1,dt*3);if(keys.Space)vel*=Math.max(0,1-dt*12);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(bus?.65:1.15)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;let fits=(bus?[-2.4,0,2.4]:[-.64,0,.64]).every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,bus?.83:.39));if(fits){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);if(bus){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading;f.solids.forEach((b,i)=>{let k=(i-1)*2.15;b[0]=f.u+Math.sin(a)*k;b[1]=f.v+Math.cos(a)*k})}else v7AutoPose(f,model)}
  x=f.u;z=f.v;yaw=f.heading+PI;where(x,z,yaw);
- },exit(){f.manual=false;f.speed=0;let a=f.heading,landing;for(let d of [2.0,-2.0,2.9,-2.9,4,-4]){let u=f.u+Math.cos(a)*d,v=f.v-Math.sin(a)*d;if(clearAt(u,v,.3,null)){landing=[u,v];break}}[x,z]=landing||safeNear(f.u+Math.cos(a)*3.4,f.v-Math.sin(a)*3.4,.35);if(!passenger){if(parked){f.active=false;f.connector=null;f.runner=null;f.v22Route=null;f.v22Detour=null;f.wait=0}else if(f.route){let best=0,d=Infinity;f.route.forEach((p,i)=>{let q=Math.hypot(p[0]-f.u,p[1]-f.v);if(q<d){d=q;best=i}});f.i=Math.max(0,best-1);f.wait=1.5}}yaw=a+PI;pitch=0}})
+ },exit(){f.manual=false;f.speed=0;let a=f.heading,landing;for(let d of [2.0,-2.0,2.9,-2.9,4,-4]){let u=f.u+Math.cos(a)*d,v=f.v-Math.sin(a)*d;if(clearAt(u,v,.3,null)){landing=[u,v];break}}[x,z]=landing||safeNear(f.u+Math.cos(a)*3.4,f.v-Math.sin(a)*3.4,.35);if(!passenger){if(parked){f.active=false;f.connector=null;f.runner=null}else if(f.route){let best=0,d=Infinity;f.route.forEach((p,i)=>{let q=Math.hypot(p[0]-f.u,p[1]-f.v);if(q<d){d=q;best=i}});f.i=Math.max(0,best-1);f.wait=1.5}}yaw=a+PI;pitch=0}})
 }
 // Automatic clock and localized weather reactions.
 let v7Sensitivity=1;let gameMinutes=7*60,autoClock=true,autoWeather=true,weatherLeft=80,wetLevel=0,wasRain=false;

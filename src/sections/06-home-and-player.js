@@ -74,7 +74,7 @@ function houseFrame(dt){
  let v=k=>Number(!!keys[k]),a=v('KeyW')-v('KeyS'),b=v('KeyD')-v('KeyA')
  yaw+=dt*1.8*(v('ArrowLeft')-v('ArrowRight'));pitch=clamp(pitch+dt*(v('ArrowUp')-v('ArrowDown')),-1.36,1.36)
  let valid=(x,z)=>!limits.some(([u,w,h,d])=>Math.abs(x-u)<h&&Math.abs(z-w)<d)
- let oldPX=px,oldPZ=pz;let speed=((keys.ShiftLeft||keys.ShiftRight)?3.5:1.96)/Math.max(1,Math.hypot(a,b));let u=px+dt*speed*(b*Math.cos(yaw)-a*Math.sin(yaw)),w=pz-dt*speed*(a*Math.cos(yaw)+b*Math.sin(yaw))
+ let oldPX=px,oldPZ=pz;let speed=(keys.ShiftLeft||keys.ShiftRight)?3.5:1.96;let u=px+dt*speed*(b*Math.cos(yaw)-a*Math.sin(yaw)),w=pz-dt*speed*(a*Math.cos(yaw)+b*Math.sin(yaw))
  if(valid(u,pz))px=u;if(valid(px,w))pz=w
  if(pz>6.59&&Math.abs(px)<1){indoors(false);return}
  $('stamp').textContent=pz>4?'Veranda':pz>-1?'Living room':px<-1.4?'Kitchen':px>1.4?'Bedroom · Study':'Washroom'
@@ -225,7 +225,7 @@ expansion.barber=[v12Salon.u,v12Salon.v];
 // Walking service NPCs on road paths; stop at house entrances and school.
 function servicePerson(name,path,child=false,prop=''){let f=routeFollower({path,stops:path.map((p,i)=>[i,name]).filter((_,i)=>i%7===0)},child?1.3:1.15,1.5);person(f.u,f.v,0,null,null,name,true);let n=folk.at(-1);n.name=name;n.cartVendor=true;n.v8Service=true;n.v8Child=child;if(child)n.root.scale.multiplyScalar(.69);if(prop==='milk')for(let q of [-1,1])cyl(n.root,0xaeb9b9,q*.29,.54,.12,.13,.15,.36,12);if(prop==='post')box(n.root,0x8a502c,.25,.78,.04,.19,.29,.25);if(child)box(n.root,0x254b91,0,.95,-.19,.29,.35,.16);tick(dt=>{if(n.v8Fallen||n.v8DodgeUntil>life){f.u=n.root.position.x;f.v=n.root.position.z;return}f.step(dt);n.root.position.set(f.u,.013,f.v);n.root.rotation.y=f.heading;for(let l of n.limbs){l.leg.rotation.x=l.s*Math.sin(life*6)*.42*(f.speed>0);l.arm.rotation.x=-l.s*Math.sin(life*6)*.25*(f.speed>0)}});return f}
 const serviceRoad=trafficRoutes.bus.path.filter((p,i)=>i%5===0).map(p=>[p[0]+1.65,p[1]]);const milk=servicePerson('दूधवाला',serviceRoad,false,'milk');const postLife=servicePerson('पोस्टमन',serviceRoad.slice(100).concat(serviceRoad.slice(0,100)),false,'post');
-// V22 replaces school shuttle NPCs with scheduled students and staff.
+for(let i=0;i<8;i++){let a=safeNear(-76+i*.8,51+i*.45,.3),b=safeNear(-76+i*.8,62+i*.45,.3);servicePerson('शाळेतील विद्यार्थी',[a,b,a],true)}
 const garbage=routeFollower(trafficRoutes.bus,4.1,4,Math.floor(trafficRoutes.bus.path.length*.48)),gar=group(street);box(gar,0x426b3d,0,1.1,-.65,1.6,1.45,2.2);box(gar,0x91b14b,0,1.2,1.05,1.5,1.5,1.2);box(gar,0x324c55,0,1.48,1.68,1.25,.55,.04);for(let q of [-1,1])for(let v of [-1.1,1.1])cyl(gar,0x252525,q*.8,.39,v,.38,.38,.23,16,0,0,PI/2);banner(gar,'स्वच्छ खाकटा',0,1.2,-1.78,1.45,.35);tick(dt=>{let ahead=(u,v)=>{let dx=u-garbage.u,dz=v-garbage.v;return Math.hypot(dx,dz)<6.5&&dx*Math.sin(garbage.heading)+dz*Math.cos(garbage.heading)>0&&Math.abs(dx*Math.cos(garbage.heading)-dz*Math.sin(garbage.heading))<1.35};garbage.step(dt,(!flight&&ahead(x,z))||[busLife,autoLife,v7Truck].some(f=>ahead(f.u,f.v)));gar.position.set(garbage.u,ridgeHeight(garbage.u,garbage.v),garbage.v);gar.rotation.y=garbage.heading;v8GarbageTick(dt)});
 // Original low-poly horse with animated legs.
 let hp=safeNear(112,-24,1.2),horse=group(street,hp[0],ridgeHeight(...hp),hp[1]),brown=0x87502d;ell(horse,brown,0,1.15,0,.48,.55,1.05);ell(horse,brown,0,1.56,.66,.28,.65,.35);ell(horse,brown,0,1.94,.94,.24,.28,.43);ell(horse,0x30231b,0,1.68,.42,.12,.55,.22);box(horse,0x493127,0,1.57,-.15,.55,.12,.55);let legs=[];for(let q of [-1,1])for(let v of [-.63,.63]){let l=group(horse,q*.26,1.05,v);cyl(l,brown,0,-.48,0,.085,.065,.95,9);box(l,0x29221d,0,-.96,.035,.16,.15,.23);legs.push(l)}rod3(horse,0x30231b,0,1.3,-.88,0,.55,-1.2,.09);let hf={u:hp[0],v:hp[1],heading:0,speed:0};action(()=>hf.u,()=>hf.v,3,'Horse riding · U',()=>driveLife(hf,'Horse riding',horse,[],2.15,7),'KeyU');lifePlace('Horse riding',hp[0]+2,hp[1]);
@@ -245,7 +245,7 @@ if(e.repeat||controls(e))return;if(e.code==='KeyN'){setClock(hour+1);return}if(e
 window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>keys={}
 let pointer=null
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer=[e.clientX,e.clientY]}
-canvas.onpointermove=e=>{if(!pointer)return;yaw-=(e.clientX-pointer[0])*.004*v7Sensitivity;pitch=clamp(pitch-(e.clientY-pointer[1])*.0036*v7Sensitivity,-1.37,1.45);pointer=[e.clientX,e.clientY]}
+canvas.onpointermove=e=>{if(!pointer)return;yaw-=(e.clientX-pointer[0])*.004*v7Sensitivity;pitch-=(e.clientY-pointer[1])*.0036*v7Sensitivity;pointer=[e.clientX,e.clientY]}
 canvas.onlostpointercapture=()=>pointer=null
 const clamp=T.MathUtils.clamp
 function walk(dt){
@@ -254,18 +254,9 @@ function walk(dt){
  let f=code=>keys[code]?1:0,front=f('KeyW')-f('KeyS'),side=f('KeyD')-f('KeyA')
  yaw+=(f('ArrowLeft')-f('ArrowRight'))*dt*1.4;pitch=clamp(pitch+(f('ArrowUp')-f('ArrowDown'))*dt,-1.37,1.45)
  let speed=f('ShiftLeft')||f('ShiftRight')?5.7:2.08,step=speed*dt/Math.max(1,Math.hypot(front,side))
- let nx=x+step*(side*Math.cos(yaw)-front*Math.sin(yaw)),nz=z-step*(front*Math.cos(yaw)+side*Math.sin(yaw))
+ let nx=x+step*(side*Math.cos(yaw)-front*Math.sin(yaw)),nz=clamp(z-step*(front*Math.cos(yaw)+side*Math.sin(yaw)),-175,389.7)
  const free=(u,v)=>clearAt(u,v,.235,null)&&!folk.some(n=>!n.mintReplacement&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.47)&&!mintPeople.some(n=>n.route&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.53)
- let ox=x,oz=z;
- const count=Math.ceil(Math.hypot(nx-x,nz-z)/.105),dx=(nx-x)/(count||1),dz=(nz-z)/(count||1);
- function allowed(u,v){
-  if(!clearAt(u,v,.26,null))return false;
-  for(const p of v22PedList){if(p.hidden||p.carried)continue;const q=p.root.position,d=Math.hypot(u-q.x,v-q.z);
-   if(d<p.radius+.28&&d<=Math.hypot(x-q.x,z-q.z)&&Math.abs(ridgeHeight(u,v)-ridgeHeight(q.x,q.z))<1.25)return false;}
-  for(const [f,s] of v11TrafficSpecs){if(Math.abs(u-f.u)>10||Math.abs(v-f.v)>10||!v22Active(f,s))continue;let r=v22Rect(f);if(Math.abs(r.y-ridgeHeight(u,v))<1.3&&v22PointRect(r,u,v,.24)&&Math.hypot(u-r.u,v-r.v)<=Math.hypot(x-r.u,z-r.v))return false;}
-  return true;
- }
- for(let i=0;i<count;i++){if(allowed(x+dx,z+dz)){x+=dx;z+=dz;}else if(dx&&allowed(x+dx,z))x+=dx;else if(dz&&allowed(x,z+dz))z+=dz;}
+ let ox=x,oz=z;if(free(nx,z))x=nx;if(free(x,nz))z=nz
  villageSounds.step(x,z,x-ox,z-oz,speed>3);where(x,z,yaw)
  sway+=(Number(!!(front||side))-sway)*Math.min(1,dt*9)
  phase+=dt*(speed>2?8.4:5.5)*sway
@@ -289,5 +280,5 @@ const hud=document.createElement('div');hud.id='khHUD';hud.innerHTML='<button id
 const settings=document.createElement('dialog');settings.id='khSettings';settings.innerHTML='<h2>Settings</h2><label>Camera <select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><div class="actions" id="khActions"></div><p>WASD move · F interact · E ride/exit · U passenger · I drive · Q eagle · M map · C camera · O mobile · K salon radio</p><button id="khClose">Resume game</button>';document.body.append(settings);
 $('khCamera').value=thirdPerson?'third':'first';function chooseCamera(v){thirdPerson=v==='third';$('khCamera').value=v;try{localStorage.setItem('khCamera',v)}catch(e){}}$('khCamera').onchange=e=>chooseCamera(e.target.value);$('khGear').onclick=()=>{keys={};settings.showModal()};$('khClose').onclick=()=>settings.close();$('khEagle').onclick=()=>$('eagle').click();$('khRadar').onclick=()=>toggleMap();$('khRadar').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMap()}};
 for(const [id,label] of [['roadBtn','Wet / dry road'],['clock','Time of day'],['quality','Graphics quality'],['wide','Fullscreen'],['family','Home'],['tour','Places']]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{settings.close();$(id).click()};$('khActions').append(b)}for(const [label,fn] of [['Ride / passenger',()=>{let a=nearestAct('KeyU');if(a)a.fn();else message('Move closer to a vehicle')}],['Drive',()=>{let a=nearestAct('KeyI');if(a)a.fn();else message('Move closer to a vehicle')}],['Enter / exit home',()=>{if(inside||atHouse())indoors(!inside)}]]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{settings.close();fn()};$('khActions').append(b)}let rb=document.createElement('button');rb.textContent='Rain ON / OFF';rb.onclick=()=>{settings.close();toggleRain()};$('khActions').append(rb);
-window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&!flight&&!mapOpen&&!settings.open&&!v18PhotoOn&&!e.target?.matches?.('input,textarea,select'))chooseCamera(thirdPerson?'first':'third')});
+window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&!flight&&!mapOpen&&!settings.open)chooseCamera(thirdPerson?'first':'third')});
 const khGeometryCache=new Map(),khAccessorCache=new Map();let khMaterials=null;
