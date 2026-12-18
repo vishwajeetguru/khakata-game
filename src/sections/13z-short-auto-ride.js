@@ -44,7 +44,7 @@ function kh39Shortest(starts,goals,walk,edge){
  return {path:grid.reverse(),stop:best.end.stop,cost:best.cost};
 }
 function kh39AutoFits(f,u,v,a){
- return kh38CanDrive(f,u,v,a)&&kh38StaticRoadProbe(()=>[-.72,0,.72].every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,.53)));
+ return kh38CanDrive(f,u,v,a)&&window.kh44AutoStaticSweep?.(f,u,v,a,.72,.53)!==false&&kh38StaticRoadProbe(()=>[-.72,0,.72].every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,.53)));
 }
 function kh39CanStart(f,o){
  const du=o.p[0]-f.u,dv=o.p[1]-f.v;

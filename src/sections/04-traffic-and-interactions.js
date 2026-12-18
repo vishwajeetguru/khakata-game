@@ -78,11 +78,12 @@ function pilot(config){
 function land(){
  if(!controlled)return
  let old=controlled,arrival=null,vehicle=old.vehicle;
- if(vehicle&&!flight&&!/boat/i.test(old.name)&&Number.isFinite(vehicle.f?.u)&&Number.isFinite(vehicle.f?.v)&&Number.isFinite(vehicle.f?.heading)){
+ if(vehicle&&!flight&&!/boat/i.test(old.name)){
   const f=vehicle.f;
+  if(!Number.isFinite(f?.u)||!Number.isFinite(f?.v)||!Number.isFinite(f?.heading)){message('Vehicle exit is not ready');return false;}
   if(Math.abs(f.speed||0)>.45){message('Stop the vehicle before getting out');return false;}
   const half=f.v15Width?f.v15Width*.5:/Bus|ST |Tractor/i.test(old.name)?1.24:.88;
-  arrival=kh26SafeVehicleExit(f.u,f.v,f.heading,half);
+  arrival=kh26SafeVehicleExit(f.u,f.v,f.heading,window.kh44RideHalf?.(f,half)??half,f);
   if(!arrival){message('No clear space to get out here');return false;}
  }
  controlled=null;[x,z,yaw,pitch]=landPose;keys={};flight=false

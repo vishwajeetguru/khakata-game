@@ -89,11 +89,11 @@ function updateFullNPCs(dt){
 }
 window.criticalNPCDebug=()=>({legacy:folk.filter(p=>!p.mintReplacement&&!p.khFull).length,converted:khNPCs.size,fullMale:[...khNPCs.values()].filter(a=>a.rig).length,approxFemale:[...khNPCs.values()].filter(a=>!a.rig).length});let lastPX=x,lastPZ=z;
 const kh26CameraSpring=new WeakMap();
-function kh26CamDistance(cam,u,v,h,d,lift,focus,dt,indoor=false,ignore=null){
+function kh26CamDistance(cam,u,v,h,d,lift,focus,dt,indoor=false,ignore=null,vehicle=false){
  const bx=Math.sin(yaw),bz=Math.cos(yaw),pad=indoor?.15:.23;
  let safe=d;
  for(const box of indoor?limits:blocks){
-  if(ignore?.solids?.includes(box)||box.kh23BusProxy||(!indoor&&window.v13SkipBlock?.(box,u,v)))continue;
+  if(ignore?.solids?.includes(box)||box.kh23BusProxy||vehicle&&box.kh38VehicleProxy||(!indoor&&window.v13SkipBlock?.(box,u,v)))continue;
   const [X,Z,w,l]=box,minX=X-w-pad,maxX=X+w+pad,minZ=Z-l-pad,maxZ=Z+l+pad;
   let enter=-Infinity,leave=Infinity;
   if(Math.abs(bx)<1e-6){if(u<minX||u>maxX)continue;}else{const a=(minX-u)/bx,b=(maxX-u)/bx;enter=Math.max(enter,Math.min(a,b));leave=Math.min(leave,Math.max(a,b));}
@@ -110,6 +110,7 @@ function kh26CamDistance(cam,u,v,h,d,lift,focus,dt,indoor=false,ignore=null){
    if(py<ridgeHeight(px,pz)+.20||(bus&&bus!==ignore&&py<ridgeHeight(bus.u,bus.v)+3.3&&bus.blocksPoint?.(px,pz,.23))){safe=Math.max(.035,t-.16);break;}
   }
  }
+ if(vehicle)safe=Math.min(safe,window.kh44ChaseLimit?.(u,v,h,bx,bz,safe,d,focus,lift,ignore)??safe);
  const old=kh26CameraSpring.get(cam);
  if(old&&old.indoor===indoor&&old.d===d&&Math.hypot(old.u-u,old.v-v)<3){safe=Math.min(safe,old.safe+(safe-old.safe)*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*8)));}
  kh26CameraSpring.set(cam,{u,v,safe,d,indoor});
@@ -177,15 +178,16 @@ function kh27FootArm(u,y,v,dx,dy,dz,near,bus){
  return safe;
 }
 function kh27GroundChase(cam,u,v,h,dt){
- const ads=window.kh37ShoulderMix?.()||0,pivot=h+1.02+.17*ads,d=4.2-2.20*ads,raise=1.33-.96*ads,near=[];
+ const view=kh44VisualCamera(dt),aYaw=view.yaw,front=view.front;
+ const ads=window.kh37ShoulderMix?.()||0,pivot=h+1.02+.17*ads+.31*front,d=4.2-2.20*ads-1.50*front,raise=1.33-.96*ads-.91*front,near=[];
  for(const source of [blocks,kh27Overhead])for(const b of source){if(b.kh23BusProxy||window.v13SkipBlock?.(b,u,v)||Math.abs(b[0]-u)>b[2]+d+.4||Math.abs(b[1]-v)>b[3]+d+.4)continue;near.push(b);}
  const bus=villageTraffic.bus,old=kh27FootCamera.get(cam);
  let chosen=null;
- const normalSide=kh28ShoulderPreference==='left'?-.72:kh28ShoulderPreference==='right'?.72:0;
- const shoulder=normalSide*(1-ads)+(kh28ShoulderPreference==='left'?-1:1)*.82*ads,c=Math.cos(yaw),s=Math.sin(yaw);
+ const normalSide=(1-front)*(kh28ShoulderPreference==='left'?-.72:kh28ShoulderPreference==='right'?.72:0);
+ const shoulder=normalSide*(1-ads)+(kh28ShoulderPreference==='left'?-1:1)*.82*ads,c=Math.cos(aYaw),s=Math.sin(aYaw);
  for(const offset of shoulder?[shoulder,0]:[0]){
   for(let i=0;i<kh27FootOptions.length;i++){
-   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d+c*offset,dz=Math.cos(yaw+turn)*d-s*offset,dy=raise+lift;
+   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(aYaw+turn)*d+c*offset,dz=Math.cos(aYaw+turn)*d-s*offset,dy=raise+lift;
    const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
    const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)-(offset===shoulder?0:.24)+(i===old?.option? .09:0);
    if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i,aim:offset*.35*clear};
@@ -194,14 +196,14 @@ function kh27GroundChase(cam,u,v,h,dt){
   if(chosen.score>=d-.09)break;
  }
  let {dx,dy,dz}=chosen;
- if(old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
+ if(!view.orbit&&old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
   const a=1-Math.exp(-Math.min(.125,Math.max(0,dt))*11),X=old.dx+(dx-old.dx)*a,Y=old.dy+(dy-old.dy)*a,Z=old.dz+(dz-old.dz)*a;
   const clear=kh27FootArm(u,pivot,v,X,Y,Z,near,bus);
   if(Math.hypot(X,Y,Z)*clear>Math.min(1.17,Math.hypot(dx,dy,dz)*.72)){dx=X*clear;dy=Y*clear;dz=Z*clear;}
  }
  const aim=old&&Math.hypot(old.u-u,old.v-v)<2.4?(old.aim||0)+(chosen.aim-(old.aim||0))*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*12)):chosen.aim;
  kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,aim,option:chosen.option});
- cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
+ cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(view.pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
  return Math.hypot(dx,dy,dz)>1.04;
 }
 function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);kh40FollowFrame(dt,x-lastPX,z-lastPZ);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
@@ -265,7 +267,7 @@ const bone=(name)=>avatar.nodes.find(n=>n.name===name);
 const headBone=bone('Head'),headScale=headBone.scale.clone();
 function rideAction(name,dt,rate=1){setAvatarAction(avatar,name,dt,rate);}
 function reach(chain,target,iterations=7){if(chain.some(b=>!b)||!target.toArray().every(Number.isFinite))return;for(let k=0;k<iterations;k++)for(let i=chain.length-2;i>=0;i--){let b=chain[i],end=chain[chain.length-1];avatar.r.updateMatrixWorld(true);let o=b.getWorldPosition(new T.Vector3()),a=end.getWorldPosition(new T.Vector3()).sub(o),d=target.clone().sub(o);if(a.lengthSq()<1e-8||d.lengthSq()<1e-8)continue;let q=new T.Quaternion().setFromUnitVectors(a.normalize(),d.normalize()),parent=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));}}
-function vehicleCamera(h,d,lift,dt=1/60){kh26CamDistance(camera,x,z,h,d,lift,lift*.42,dt,false,controlled?.vehicle?.f);}
+function vehicleCamera(h,d,lift,dt=1/60){kh26CamDistance(camera,x,z,h,d,lift,lift*.42,dt,false,controlled?.vehicle?.f,true);}
 let kh26Boarding=null,kh26BoardStart=0,kh26ExitAnim=null;
 function kh26RideExitPose(moving){
  if(moving||kh26ExitAnim&&life>kh26ExitAnim.until)kh26ExitAnim=null;
@@ -300,7 +302,7 @@ function playerCamera(dt){
   }
  }
  if(thirdPerson)vehicleCamera(h,bus?9:tractor?6:5.5,bus?4.8:3.2,dt);
- else{kh26FirstPerson();const vm=controlled.vehicle.model;if(passenger&&vm?.userData?.vehicleAsset==='auto-rickshaw'){camera.position.set(-.32,1.49,-.49);vm.localToWorld(camera.position);camera.updateMatrixWorld(true);}}lastPX=x;lastPZ=z;return;}
+ else{kh26FirstPerson();const vm=controlled.vehicle.model;if(passenger&&vm?.userData?.vehicleAsset==='auto-rickshaw'){/* Use game-space cabin measurements, not the imported model’s scaled coordinates. */camera.position.set(-.24,1.49,-.60).applyAxisAngle(up,f.heading).add(base);camera.updateMatrixWorld(true);}}lastPX=x;lastPZ=z;return;}
  kh26Boarding=null;walkingCamera(dt);
 }
 window.criticalTest={camera:chooseCamera,step(dt=1/60){walk(dt);playerCamera(dt);updateFullNPCs(dt);},mount(i){if(mounted)interactBike();if(mounted||controlled)return false;let b=rides[i];x=b.x;z=b.z;interactBike();return !!mounted;},exit(){if(mounted)interactBike();else if(controlled)land();},get rides(){return rides.map(b=>b.name)}};

@@ -1,4 +1,12 @@
 (async()=>{
+// The playtest mode never reads or writes the normal game's saved state.
+const kh44TestMode=new URLSearchParams(location.search).get('test')==='1';
+const kh44TestSave=new Map();
+const localStorage={
+ getItem:k=>kh44TestMode?(kh44TestSave.get(String(k))??null):window.localStorage.getItem(k),
+ setItem:(k,v)=>kh44TestMode?kh44TestSave.set(String(k),String(v)):window.localStorage.setItem(k,v),
+ removeItem:k=>kh44TestMode?kh44TestSave.delete(String(k)):window.localStorage.removeItem(k)
+};
 const villageSounds=(()=>{
  let ctx,bus,noise,send,last=-1,dist=0,foot=1,enabled=true,active=true,muted=false,place=[0,0],nextBird=0,nextBell=0,nextDrop=0
  try{muted=localStorage.getItem('khakataQuiet')==='yes'}catch{}

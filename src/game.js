@@ -1,4 +1,12 @@
 (async()=>{
+// The playtest mode never reads or writes the normal game's saved state.
+const kh44TestMode=new URLSearchParams(location.search).get('test')==='1';
+const kh44TestSave=new Map();
+const localStorage={
+ getItem:k=>kh44TestMode?(kh44TestSave.get(String(k))??null):window.localStorage.getItem(k),
+ setItem:(k,v)=>kh44TestMode?kh44TestSave.set(String(k),String(v)):window.localStorage.setItem(k,v),
+ removeItem:k=>kh44TestMode?kh44TestSave.delete(String(k)):window.localStorage.removeItem(k)
+};
 const villageSounds=(()=>{
  let ctx,bus,noise,send,last=-1,dist=0,foot=1,enabled=true,active=true,muted=false,place=[0,0],nextBird=0,nextBell=0,nextDrop=0
  try{muted=localStorage.getItem('khakataQuiet')==='yes'}catch{}
@@ -3395,7 +3403,7 @@ function slopeOK(u,v,r){
  return dx*dx+dz*dz<(r>.29?.37:.72)
 }
 function clearAt(u,v,r,ignore){
- return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(window.kh38RoadProbe?.()||ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&(window.kh38RoadProbe?.()||!window.kh27VehicleBlocks?.(u,v,r,ignore))&&!blocks.some(b=>{if(b.kh23BusProxy||b.kh38VehicleProxy&&window.kh38RoadProbe?.())return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
+ return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(window.kh38RoadProbe?.()||ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&(window.kh38RoadProbe?.()||!window.kh27VehicleBlocks?.(u,v,r,ignore))&&!blocks.some(b=>{if(b.kh23BusProxy||ignore?.solids?.includes(b)||b.kh38VehicleProxy&&window.kh38RoadProbe?.())return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
 function kh26SafeVehicleExit(u,v,heading,half,ride=null,avoid=null){
  const candidates=[];
@@ -3406,7 +3414,7 @@ function kh26SafeVehicleExit(u,v,heading,half,ride=null,avoid=null){
   if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61)||mintPeople.some(n=>n.route&&!n.khRainHidden&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
   candidates.push({px,pz,score:gap+Math.abs(forward)*.4+(roadNear(px,pz,.15)?.9:0)});
  }
- candidates.sort((a,b)=>a.score-b.score);const p=candidates[0];return p?[p.px,p.pz]:null;
+ candidates.sort((a,b)=>a.score-b.score);const p=candidates.find(q=>window.kh44SafeExitSwept?.(u,v,heading,half,ride,q.px,q.pz,avoid)!==false);return p?[p.px,p.pz]:null;
 }
 function interactBike(){
  if(mapOpen)return
@@ -3605,11 +3613,12 @@ function pilot(config){
 function land(){
  if(!controlled)return
  let old=controlled,arrival=null,vehicle=old.vehicle;
- if(vehicle&&!flight&&!/boat/i.test(old.name)&&Number.isFinite(vehicle.f?.u)&&Number.isFinite(vehicle.f?.v)&&Number.isFinite(vehicle.f?.heading)){
+ if(vehicle&&!flight&&!/boat/i.test(old.name)){
   const f=vehicle.f;
+  if(!Number.isFinite(f?.u)||!Number.isFinite(f?.v)||!Number.isFinite(f?.heading)){message('Vehicle exit is not ready');return false;}
   if(Math.abs(f.speed||0)>.45){message('Stop the vehicle before getting out');return false;}
   const half=f.v15Width?f.v15Width*.5:/Bus|ST |Tractor/i.test(old.name)?1.24:.88;
-  arrival=kh26SafeVehicleExit(f.u,f.v,f.heading,half);
+  arrival=kh26SafeVehicleExit(f.u,f.v,f.heading,window.kh44RideHalf?.(f,half)??half,f);
   if(!arrival){message('No clear space to get out here');return false;}
  }
  controlled=null;[x,z,yaw,pitch]=landPose;keys={};flight=false
@@ -5682,11 +5691,11 @@ function updateFullNPCs(dt){
 }
 window.criticalNPCDebug=()=>({legacy:folk.filter(p=>!p.mintReplacement&&!p.khFull).length,converted:khNPCs.size,fullMale:[...khNPCs.values()].filter(a=>a.rig).length,approxFemale:[...khNPCs.values()].filter(a=>!a.rig).length});let lastPX=x,lastPZ=z;
 const kh26CameraSpring=new WeakMap();
-function kh26CamDistance(cam,u,v,h,d,lift,focus,dt,indoor=false,ignore=null){
+function kh26CamDistance(cam,u,v,h,d,lift,focus,dt,indoor=false,ignore=null,vehicle=false){
  const bx=Math.sin(yaw),bz=Math.cos(yaw),pad=indoor?.15:.23;
  let safe=d;
  for(const box of indoor?limits:blocks){
-  if(ignore?.solids?.includes(box)||box.kh23BusProxy||(!indoor&&window.v13SkipBlock?.(box,u,v)))continue;
+  if(ignore?.solids?.includes(box)||box.kh23BusProxy||vehicle&&box.kh38VehicleProxy||(!indoor&&window.v13SkipBlock?.(box,u,v)))continue;
   const [X,Z,w,l]=box,minX=X-w-pad,maxX=X+w+pad,minZ=Z-l-pad,maxZ=Z+l+pad;
   let enter=-Infinity,leave=Infinity;
   if(Math.abs(bx)<1e-6){if(u<minX||u>maxX)continue;}else{const a=(minX-u)/bx,b=(maxX-u)/bx;enter=Math.max(enter,Math.min(a,b));leave=Math.min(leave,Math.max(a,b));}
@@ -5703,6 +5712,7 @@ function kh26CamDistance(cam,u,v,h,d,lift,focus,dt,indoor=false,ignore=null){
    if(py<ridgeHeight(px,pz)+.20||(bus&&bus!==ignore&&py<ridgeHeight(bus.u,bus.v)+3.3&&bus.blocksPoint?.(px,pz,.23))){safe=Math.max(.035,t-.16);break;}
   }
  }
+ if(vehicle)safe=Math.min(safe,window.kh44ChaseLimit?.(u,v,h,bx,bz,safe,d,focus,lift,ignore)??safe);
  const old=kh26CameraSpring.get(cam);
  if(old&&old.indoor===indoor&&old.d===d&&Math.hypot(old.u-u,old.v-v)<3){safe=Math.min(safe,old.safe+(safe-old.safe)*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*8)));}
  kh26CameraSpring.set(cam,{u,v,safe,d,indoor});
@@ -5770,15 +5780,16 @@ function kh27FootArm(u,y,v,dx,dy,dz,near,bus){
  return safe;
 }
 function kh27GroundChase(cam,u,v,h,dt){
- const ads=window.kh37ShoulderMix?.()||0,pivot=h+1.02+.17*ads,d=4.2-2.20*ads,raise=1.33-.96*ads,near=[];
+ const view=kh44VisualCamera(dt),aYaw=view.yaw,front=view.front;
+ const ads=window.kh37ShoulderMix?.()||0,pivot=h+1.02+.17*ads+.31*front,d=4.2-2.20*ads-1.50*front,raise=1.33-.96*ads-.91*front,near=[];
  for(const source of [blocks,kh27Overhead])for(const b of source){if(b.kh23BusProxy||window.v13SkipBlock?.(b,u,v)||Math.abs(b[0]-u)>b[2]+d+.4||Math.abs(b[1]-v)>b[3]+d+.4)continue;near.push(b);}
  const bus=villageTraffic.bus,old=kh27FootCamera.get(cam);
  let chosen=null;
- const normalSide=kh28ShoulderPreference==='left'?-.72:kh28ShoulderPreference==='right'?.72:0;
- const shoulder=normalSide*(1-ads)+(kh28ShoulderPreference==='left'?-1:1)*.82*ads,c=Math.cos(yaw),s=Math.sin(yaw);
+ const normalSide=(1-front)*(kh28ShoulderPreference==='left'?-.72:kh28ShoulderPreference==='right'?.72:0);
+ const shoulder=normalSide*(1-ads)+(kh28ShoulderPreference==='left'?-1:1)*.82*ads,c=Math.cos(aYaw),s=Math.sin(aYaw);
  for(const offset of shoulder?[shoulder,0]:[0]){
   for(let i=0;i<kh27FootOptions.length;i++){
-   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(yaw+turn)*d+c*offset,dz=Math.cos(yaw+turn)*d-s*offset,dy=raise+lift;
+   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(aYaw+turn)*d+c*offset,dz=Math.cos(aYaw+turn)*d-s*offset,dy=raise+lift;
    const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
    const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)-(offset===shoulder?0:.24)+(i===old?.option? .09:0);
    if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i,aim:offset*.35*clear};
@@ -5787,14 +5798,14 @@ function kh27GroundChase(cam,u,v,h,dt){
   if(chosen.score>=d-.09)break;
  }
  let {dx,dy,dz}=chosen;
- if(old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
+ if(!view.orbit&&old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
   const a=1-Math.exp(-Math.min(.125,Math.max(0,dt))*11),X=old.dx+(dx-old.dx)*a,Y=old.dy+(dy-old.dy)*a,Z=old.dz+(dz-old.dz)*a;
   const clear=kh27FootArm(u,pivot,v,X,Y,Z,near,bus);
   if(Math.hypot(X,Y,Z)*clear>Math.min(1.17,Math.hypot(dx,dy,dz)*.72)){dx=X*clear;dy=Y*clear;dz=Z*clear;}
  }
  const aim=old&&Math.hypot(old.u-u,old.v-v)<2.4?(old.aim||0)+(chosen.aim-(old.aim||0))*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*12)):chosen.aim;
  kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,aim,option:chosen.option});
- cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
+ cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(view.pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
  return Math.hypot(dx,dy,dz)>1.04;
 }
 function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);kh40FollowFrame(dt,x-lastPX,z-lastPZ);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
@@ -5858,7 +5869,7 @@ const bone=(name)=>avatar.nodes.find(n=>n.name===name);
 const headBone=bone('Head'),headScale=headBone.scale.clone();
 function rideAction(name,dt,rate=1){setAvatarAction(avatar,name,dt,rate);}
 function reach(chain,target,iterations=7){if(chain.some(b=>!b)||!target.toArray().every(Number.isFinite))return;for(let k=0;k<iterations;k++)for(let i=chain.length-2;i>=0;i--){let b=chain[i],end=chain[chain.length-1];avatar.r.updateMatrixWorld(true);let o=b.getWorldPosition(new T.Vector3()),a=end.getWorldPosition(new T.Vector3()).sub(o),d=target.clone().sub(o);if(a.lengthSq()<1e-8||d.lengthSq()<1e-8)continue;let q=new T.Quaternion().setFromUnitVectors(a.normalize(),d.normalize()),parent=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));}}
-function vehicleCamera(h,d,lift,dt=1/60){kh26CamDistance(camera,x,z,h,d,lift,lift*.42,dt,false,controlled?.vehicle?.f);}
+function vehicleCamera(h,d,lift,dt=1/60){kh26CamDistance(camera,x,z,h,d,lift,lift*.42,dt,false,controlled?.vehicle?.f,true);}
 let kh26Boarding=null,kh26BoardStart=0,kh26ExitAnim=null;
 function kh26RideExitPose(moving){
  if(moving||kh26ExitAnim&&life>kh26ExitAnim.until)kh26ExitAnim=null;
@@ -5893,7 +5904,7 @@ function playerCamera(dt){
   }
  }
  if(thirdPerson)vehicleCamera(h,bus?9:tractor?6:5.5,bus?4.8:3.2,dt);
- else{kh26FirstPerson();const vm=controlled.vehicle.model;if(passenger&&vm?.userData?.vehicleAsset==='auto-rickshaw'){camera.position.set(-.32,1.49,-.49);vm.localToWorld(camera.position);camera.updateMatrixWorld(true);}}lastPX=x;lastPZ=z;return;}
+ else{kh26FirstPerson();const vm=controlled.vehicle.model;if(passenger&&vm?.userData?.vehicleAsset==='auto-rickshaw'){/* Use game-space cabin measurements, not the imported model’s scaled coordinates. */camera.position.set(-.24,1.49,-.60).applyAxisAngle(up,f.heading).add(base);camera.updateMatrixWorld(true);}}lastPX=x;lastPZ=z;return;}
  kh26Boarding=null;walkingCamera(dt);
 }
 window.criticalTest={camera:chooseCamera,step(dt=1/60){walk(dt);playerCamera(dt);updateFullNPCs(dt);},mount(i){if(mounted)interactBike();if(mounted||controlled)return false;let b=rides[i];x=b.x;z=b.z;interactBike();return !!mounted;},exit(){if(mounted)interactBike();else if(controlled)land();},get rides(){return rides.map(b=>b.name)}};
@@ -6049,7 +6060,7 @@ driveLife=function(f,mode,model,solids=[],height=2,max=7,passenger=false){
  if(passenger&&parked&&!f.active){if(!v7Connect(f)){message('No clear road · use E to drive');return}}
  let vel=0;f.manual=!passenger;if(!passenger)f.speed=0;
  pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Get out':'W/S Drive • A/D Steer • Space Brake • Shift Boost • E Get out',update(dt){
- if(!passenger){if(f.v8Brake){vel*=.55;f.v8Brake=false}let throttle=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(throttle);vel+=(throttle*max*(1+.24*boost)-vel)*Math.min(1,dt*(3+boost));if(keys.Space)vel*=Math.max(0,1-dt*12);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(bus?.65:1.15)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;let fits=kh38CanDrive(f,u,v,a)&&kh38StaticRoadProbe(()=>(bus?[-2.4,0,2.4]:[-.64,0,.64]).every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,bus?.83:.39)));if(fits){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);if(bus){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading;f.solids.forEach((b,i)=>{let k=(i-1)*2.15;b[0]=f.u+Math.sin(a)*k;b[1]=f.v+Math.cos(a)*k})}else v7AutoPose(f,model)}
+ if(!passenger){if(f.v8Brake){vel*=.55;f.v8Brake=false}let throttle=+!!keys.KeyW-+!!keys.KeyS;const boost=kh36Boost(throttle);vel+=(throttle*max*(1+.24*boost)-vel)*Math.min(1,dt*(3+boost));if(keys.Space)vel*=Math.max(0,1-dt*12);let a=f.heading+(+!!keys.KeyA-+!!keys.KeyD)*dt*(bus?.65:1.15)*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(a)*vel*dt,v=f.v+Math.cos(a)*vel*dt;let fits=kh38CanDrive(f,u,v,a)&&(!auto||window.kh44AutoStaticSweep?.(f,u,v,a,.64,.39)!==false)&&kh38StaticRoadProbe(()=>(bus?[-2.4,0,2.4]:[-.64,0,.64]).every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,bus?.83:.39)));if(fits){f.u=u;f.v=v;f.heading=a}else vel=0;f.speed=Math.abs(vel);if(bus){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading;f.solids.forEach((b,i)=>{let k=(i-1)*2.15;b[0]=f.u+Math.sin(a)*k;b[1]=f.v+Math.cos(a)*k})}else v7AutoPose(f,model)}
  x=f.u;z=f.v;yaw=f.heading+PI;where(x,z,yaw);
  },exit(){f.manual=false;f.speed=0;let a=f.heading,landing;for(let d of [2.0,-2.0,2.9,-2.9,4,-4]){let u=f.u+Math.cos(a)*d,v=f.v-Math.sin(a)*d;if(clearAt(u,v,.3,null)){landing=[u,v];break}}[x,z]=landing||safeNear(f.u+Math.cos(a)*3.4,f.v-Math.sin(a)*3.4,.35);if(!passenger){if(parked){f.active=false;f.connector=null;f.runner=null}else if(f.route){let best=0,d=Infinity;f.route.forEach((p,i)=>{let q=Math.hypot(p[0]-f.u,p[1]-f.v);if(q<d){d=q;best=i}});f.i=Math.max(0,best-1);f.wait=1.5}}yaw=a+PI;pitch=0}})
 }
@@ -15762,7 +15773,7 @@ function kh39Shortest(starts,goals,walk,edge){
  return {path:grid.reverse(),stop:best.end.stop,cost:best.cost};
 }
 function kh39AutoFits(f,u,v,a){
- return kh38CanDrive(f,u,v,a)&&kh38StaticRoadProbe(()=>[-.72,0,.72].every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,.53)));
+ return kh38CanDrive(f,u,v,a)&&window.kh44AutoStaticSweep?.(f,u,v,a,.72,.53)!==false&&kh38StaticRoadProbe(()=>[-.72,0,.72].every(k=>v7OwnClear(f,u+Math.sin(a)*k,v+Math.cos(a)*k,.53)));
 }
 function kh39CanStart(f,o){
  const du=o.p[0]-f.u,dv=o.p[1]-f.v;
@@ -15883,8 +15894,8 @@ const kh39NativeParkedStep=v7AutoTick;
 v7AutoTick=function(f,dt){if(kh39RunStep(f,dt))return;return kh39NativeParkedStep(f,dt);};
 // Optional directional movement and auto-follow, scoped to third person on foot.
 const kh40FollowKey='khakata-v40-walk-camera';
-let kh40Preference='manual';
-try{if(localStorage.getItem(kh40FollowKey)==='follow')kh40Preference='follow';}catch{}
+let kh40Preference='follow';
+try{const saved=localStorage.getItem(kh40FollowKey);if(saved==='manual'||saved==='follow')kh40Preference=saved;}catch{}
 const kh40Input={basis:null,target:null,heading:null,lastYaw:null,lastPitch:null,holdUntil:0,active:false,turn:1};
 const kh40Angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function kh40ResetFollow(){Object.assign(kh40Input,{basis:null,target:null,heading:null,lastYaw:null,lastPitch:null,holdUntil:0,active:false,turn:1});}
@@ -15926,10 +15937,50 @@ function kh40FollowFrame(dt,du,dv){
   const delta=kh40Angle(s.target-yaw);
   if(Math.abs(delta)>.015&&Math.abs(delta)<Math.PI-.024)s.turn=Math.sign(delta);
   yaw=kh40YawStep(yaw,s.target,dt,s.turn);
+  if(s.active)pitch+=( -.065-pitch)*(1-Math.exp(-dt*2.15));
  }
  s.lastYaw=yaw;s.lastPitch=pitch;
 }
 window.kh40FollowState=()=>({mode:kh40Preference,enabled:kh40FollowOn(),basis:kh40Input.basis,target:kh40Input.target,heading:kh40Input.heading,yaw,manualFor:Math.max(0,kh40Input.holdUntil-life)});
+
+
+// Face view orbits the presentation camera without changing movement yaw.
+let kh44Face=false,kh44OrbitYaw=null;
+const kh44FaceButton=document.createElement('button');
+kh44FaceButton.id='kh44FaceView';kh44FaceButton.type='button';kh44FaceButton.hidden=true;
+kh44FaceButton.textContent='Face view';kh44FaceButton.title='Face view · F2';
+kh44FaceButton.setAttribute('aria-keyshortcuts','F2');kh44FaceButton.setAttribute('aria-pressed','false');
+document.body.append(kh44FaceButton);
+const kh44FaceStyle=document.createElement('style');
+kh44FaceStyle.textContent='#kh44FaceView{position:fixed;left:9px;top:clamp(122px,16svh,152px);z-index:12;min-height:37px;border:1px solid #85aab3;border-radius:7px;background:#142c34eb;color:#efeee1;padding:6px 10px;font:700 12px system-ui;cursor:pointer}#kh44FaceView[hidden],body.clean #kh44FaceView{display:none!important}#kh44FaceView[aria-pressed=true]{background:#3d4840;color:#ffdd91;border-color:#ffdb89}';
+document.head.append(kh44FaceStyle);
+function kh44CanShowFace(){return !!window.ready&&thirdPerson&&kh28CameraGround()&&!prayerActive&&!v12Mode&&!window.kh30PhotoActive?.()&&!window.kh26PoseLocked?.()&&!window.kh29LoadoutOpen?.()&&!window.kh31AimWalk?.();}
+window.kh44FrontView=value=>{
+ if(value===undefined)return kh44Face;
+ if(value&&!kh44CanShowFace())return false;
+ if(kh44Face===!!value)return kh44Face;
+ if(value&&kh44OrbitYaw===null)kh44OrbitYaw=yaw;
+ kh44Face=!!value;kh44FaceButton.setAttribute('aria-pressed',String(kh44Face));
+ return kh44Face;
+};
+kh44FaceButton.onclick=()=>window.kh44FrontView(!kh44Face);
+window.addEventListener('keydown',e=>{
+ if(e.code!=='F2'||e.repeat||e.altKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]')||!kh44CanShowFace())return;
+ e.preventDefault();e.stopImmediatePropagation();window.kh44FrontView(!kh44Face);
+},true);
+function kh44FrontTick(){
+ kh44FaceButton.hidden=!kh44CanShowFace();
+ if(kh44FaceButton.hidden&&kh44OrbitYaw!==null){window.kh44FrontView(false);kh44OrbitYaw=null;kh27FootCamera.delete(camera);}
+}
+function kh44VisualCamera(dt){
+ if(kh44OrbitYaw===null)return {yaw,pitch,front:0,orbit:false};
+ const heading=kh44Face?avatar.heading:yaw,err=kh40Angle(heading-kh44OrbitYaw);
+ const step=dt*5.4;
+ kh44OrbitYaw+=clamp(err,-step,step);
+ if(!kh44Face&&Math.abs(err)<.018){kh44OrbitYaw=null;return {yaw,pitch,front:0,orbit:false};}
+ const front=clamp(1-Math.abs(kh40Angle(kh44OrbitYaw-avatar.heading))/Math.PI,0,1);
+ return {yaw:kh44OrbitYaw,pitch:pitch*(1-front)-.025*front,front,orbit:true};
+}
 // The following are fictional arcade values; counts are kept in the existing backpack.
 const kh41Guns={
  0:{fireMode:'semi',modes:['semi','burst'],burstCount:3,burstInterval:.08,cooldown:.20,magSize:15,reload:1.05,recoil:.58,damage:38,pellets:1,spread:0,soundId:'pistol',hipFov:72,adsFov:53},
@@ -16380,6 +16431,7 @@ window.kh28CombatFrame=(dt)=>{kh41BoxTick();return kh41PrevCombatFrame(dt);};
 const kh43Player=(()=>{
  const legacyClips=new Set(['Idle','Walk','Run','Walk backwards','Strafe left','Strafe right','Jump start','Jump (in air)','Jump land','Forward roll']);
  let root,mixer,bones,socket,loaded=false,active=false,current=null,phase=0,actionKey='',shirt=[],shirtKey,mountedProp=false,loadError='';
+ let seatBinding=null,seatMode=false,seatHipError=null,seatHandsError=null,seatFailed=false;
  const actions=new Map(),dying=new Map(),basis=new T.Quaternion(),offset=new T.Vector3(),jointScale=new T.Vector3(),bagBase=new T.Quaternion();
  const format='assets/models/player.glb?v=V43-Athletic-Rig';
  const loader=new V9GLTFLoader();
@@ -16402,6 +16454,7 @@ const kh43Player=(()=>{
    const scale=1.78/height;
    rig.scale.setScalar(scale);rig.position.y=-aabb.min.y*scale;rig.name='Khakata Athletic player';rig.visible=false;
    avatar.r.add(rig);rig.updateWorldMatrix(true,true);
+   seatBinding=bindSeat(rig,all);
    all.get('Spine2').getWorldQuaternion(bagBase);
    avatar.r.getWorldQuaternion(basis);bagBase.premultiply(basis.invert()).invert();
    mixer=new T.AnimationMixer(rig);
@@ -16428,18 +16481,75 @@ const kh43Player=(()=>{
   }else next.paused=false;
   mixer.update(dt);
  }
+ function bindSeat(rig,targets){
+  const sk=avatar.model.getObjectByProperty('isSkinnedMesh',true)?.skeleton;if(!sk?.boneInverses?.length)return null;
+  const source=new Map(),bindPos=new T.Vector3(),bindScale=new T.Vector3(),inverseRoot=new T.Quaternion();
+  avatar.r.getWorldQuaternion(inverseRoot).invert();
+  for(let i=0;i<sk.bones.length;i++){
+   const b=sk.bones[i],q=new T.Quaternion(),inv=sk.boneInverses[i];if(!inv)continue;
+   new T.Matrix4().copy(inv).invert().decompose(bindPos,q,bindScale);
+   source.set(b.name,{bone:b,invBindQ:q.invert()});
+  }
+  const nodes=[],byName=new Map();
+  rig.traverse(b=>{
+   if(!b.isBone)return;const s=source.get(b.name);if(!s)return;
+   const q=new T.Quaternion();b.getWorldQuaternion(q).premultiply(inverseRoot);
+   const entry={s,b,q,local:b.position.clone(),localScale:b.scale.clone(),localQ:b.quaternion.clone()};nodes.push(entry);byName.set(b.name,entry);
+  });
+  const must=['Hips','Spine2','Head','LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg'];
+  return must.every(n=>byName.has(n))?{nodes,byName,start:rig.position.clone(),rig:{r:rig,nodes:[...targets.values()]}}:null;
+ }
+ function restoreSeat(){
+  if(!seatMode)return;
+  for(const n of seatBinding.nodes)n.b.quaternion.copy(n.localQ);
+  root.position.copy(seatBinding.start);seatMode=false;seatHipError=seatHandsError=null;
+ }
+ const seatRootQ=new T.Quaternion(),seatRootInv=new T.Quaternion(),seatWorld=new T.Quaternion(),seatParentQ=new T.Quaternion(),seatSrc=new T.Vector3(),seatDst=new T.Vector3();
+ function applySeat(){
+  const st=seatBinding,hs=st.byName.get('Hips');
+  if(!seatMode){mixer.stopAllAction();current=null;actionKey='';dying.clear();}
+  seatMode=true;root.position.copy(st.start);avatar.r.updateWorldMatrix(true,true);avatar.r.getWorldQuaternion(seatRootQ);seatRootInv.copy(seatRootQ).invert();
+  for(const n of st.nodes){n.b.position.copy(n.local);n.b.scale.copy(n.localScale);}
+  root.updateWorldMatrix(true,true);
+  for(const n of st.nodes){
+   n.s.bone.getWorldQuaternion(seatWorld).premultiply(seatRootInv).multiply(n.s.invBindQ).multiply(n.q).premultiply(seatRootQ);
+   n.b.parent.getWorldQuaternion(seatParentQ).invert();n.b.quaternion.copy(seatParentQ).multiply(seatWorld).normalize();
+  }
+  hs.s.bone.getWorldPosition(seatSrc);hs.b.getWorldPosition(seatDst);avatar.r.worldToLocal(seatSrc);avatar.r.worldToLocal(seatDst);
+  root.position.add(seatSrc.sub(seatDst));root.updateWorldMatrix(true,true);
+  seatHipError=hs.s.bone.getWorldPosition(seatSrc).distanceTo(hs.b.getWorldPosition(seatDst));
+  let max=0;
+  if(!controlled.vehicle.passenger){
+   for(const side of ['Left','Right']){
+    const n=st.byName.get(side+'Hand');n.s.bone.getWorldPosition(seatSrc);const amount=n.b.getWorldPosition(seatDst).distanceTo(seatSrc);
+    if(amount>.008&&amount<.30)v12Reach(st.rig,[side+'Arm',side+'ForeArm',side+'Hand'],seatSrc);
+    max=Math.max(max,n.b.getWorldPosition(seatDst).distanceTo(seatSrc));
+   }
+  }
+  root.updateWorldMatrix(true,true);seatHandsError=controlled.vehicle.passenger?null:max;
+  if(!Number.isFinite(seatHipError)||seatHipError>.04||seatHandsError!=null&&(!Number.isFinite(seatHandsError)||seatHandsError>.13))throw new Error('Seated pose did not match legacy rig');
+  actionKey=avatar.current;phase=0;
+ }
  function update(dt){
   if(!loaded)return;
-  active=thirdPerson&&avatar.r.visible&&!inside&&!flight&&!controlled&&!mounted&&!prayerActive&&
-   !kh26Social&&!v18PhotoOn&&!window.kh26PoseLocked?.()&&legacyClips.has(avatar.current);
+  const v=controlled?.vehicle,seatOK=!!(seatBinding&&!seatFailed&&v?.model?.userData?.vehicleAsset==='auto-rickshaw'&&(avatar.current==='Sit idle (chair)'||avatar.current==='Sit down (chair)'));
+  const allowed=thirdPerson&&avatar.r.visible&&!inside&&!flight&&!prayerActive&&!kh26Social&&!v18PhotoOn&&!window.kh26PoseLocked?.();
+  active=allowed&&(seatOK||!controlled&&!mounted&&legacyClips.has(avatar.current));
   root.visible=active;avatar.model.visible=!active;
   if(active&&(!window.kh41CombatConfig?.(kh28Selected)||!kh43CanFight()))mountArt(false);
-  if(!active){mountArt(false);if(current)mixer.stopAllAction();current=null;actionKey='';dying.clear();return;}
+  if(!active){restoreSeat();mountArt(false);if(current)mixer.stopAllAction();current=null;actionKey='';dying.clear();return;}
   const color=document.getElementById('v13Shirt')?.value;
   if(shirtKey!==color){
    shirtKey=color;
    for(const [mat,base] of shirt)color&&color.toLowerCase()!=='#9f263c'?mat.color.set(color):mat.color.copy(base);
   }
+  if(seatOK){
+   mountArt(false);
+   try{applySeat();}
+   catch(e){restoreSeat();seatFailed=true;active=false;actionKey='';root.visible=false;avatar.model.visible=true;console.warn('Athletic seated fallback:',e);}
+   return;
+  }
+  if(seatMode){restoreSeat();actionKey='';}
   let name=avatar.current,scrub=null;
   if(!kh26Locomotion.air&&!kh26Locomotion.landing){
    const moving=kh26Locomotion.moving,id=kh28Selected,gun=window.kh41CombatConfig?.(id),
@@ -16468,7 +16578,7 @@ const kh43Player=(()=>{
   mountedProp=on;
  }
  function anchor(prop){
-  if(!active||!socket)return;
+  if(!active||!socket||seatMode)return;
   // Keep the legacy scene-layer transform as a proxy for reticle/hit/flash code.
   // The actual visible meshes are children of WeaponR on the animated right hand.
   socket.position.copy(prop.position);socket.parent.worldToLocal(socket.position);
@@ -16484,9 +16594,158 @@ const kh43Player=(()=>{
   offset.add(new T.Vector3(0,.12,-.183).applyQuaternion(basis));
   return matrix.compose(offset,basis,new T.Vector3(1,1,1));
  }
- return {update,anchor,bagPose,bones:()=>active?bones:null,state:()=>({loaded,active,clip:actionKey,phase,socket:socket?.parent?.name,mountedProp,error:loadError})};
+ return {update,anchor,bagPose,bones:()=>active?bones:null,state:()=>({loaded,active,clip:actionKey,phase,socket:socket?.parent?.name,mountedProp,seatedAuto:seatMode,seatHipError,seatHandsError,seatFallback:seatFailed,error:loadError})};
 })();
 window.kh43RigState=kh43Player.state;
+// Dismount corridor and vehicle camera safety. Existing route selection is unchanged.
+window.kh44RideHalf=(f,fallback)=>kh38Bodies.get(f)?.width??fallback;
+function kh44ExitFeet(u,v,px,pz,heading,half,owner,avoid){
+ const sin=Math.sin(heading),cos=Math.cos(heading),dx=px-u,dz=pz-v,s=dx*cos-dz*sin,t=dx*sin+dz*cos;
+ const edge=Math.sign(s)*Math.min(Math.abs(s),half+.30);
+ const a=u+cos*edge+sin*t,b=v-sin*edge+cos*t;
+ const steps=Math.max(1,Math.ceil(Math.hypot(px-a,pz-b)/.17));let last=kh28WalkGround(a,b);
+ for(let i=0;i<=steps;i++){
+  const U=a+(px-a)*i/steps,V=b+(pz-b)*i/steps,h=kh28WalkGround(U,V);
+  if(Math.abs(h-last)>.25||avoid?.(U,V)||window.kh37DriverGroundNear?.(U,V,.55)||!clearAt(U,V,i===steps?.33:.24,owner))return false;
+  if(folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.49)||mintPeople.some(n=>n.route&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.49))return false;
+  last=h;
+ }
+ return true;
+}
+function kh44ExitPassing(u,v,owner){
+ const h=ridgeHeight(u,v);
+ for(const b of kh38Bodies.values()){
+  const f=b.f,dist=Math.hypot(u-f.u,v-f.v),speed=Math.abs(f.speed||0);
+  if(f===owner||speed<.45||dist>kh38Extent(b)+speed*.42+.65||!b.visible()||Math.abs(ridgeHeight(f.u,f.v)-h)>1.65)continue;
+  const dir=f.v15Reverse?-1:1;
+  for(const t of [.13,.26,.39]){
+   const m=speed*t*dir,heading=f.heading;
+   if(kh27Distance(b,u,v,{u:f.u+Math.sin(heading)*m,v:f.v+Math.cos(heading)*m,heading})<.42)return true;
+  }
+ }
+ return false;
+}
+window.kh44SafeExitSwept=(u,v,heading,half,owner,px,pz,avoid)=>kh44ExitFeet(u,v,px,pz,heading,half,owner,avoid)&&!kh44ExitPassing(px,pz,owner);
+const kh44VehicleHeights={auto:1.76,bus:3.20,truck:3.32,tractor:2.58,car:1.76,taxi:1.77,cart:1.72};
+window.kh44ChaseLimit=(u,v,h,dx,dz,want,distance,focus,lift,ignore)=>{
+ const bodies=[];
+ for(const b of kh38Bodies.values()){
+  const f=b.f;if(f===ignore||Math.hypot(u-f.u,v-f.v)>want+kh38Extent(b)+.36||!b.visible())continue;
+  const y=ridgeHeight(f.u,f.v);bodies.push({b,y,top:y+(kh44VehicleHeights[b.kind]||1.95)});
+ }
+ const pieces=Math.max(1,Math.ceil(want/.13));
+ for(let i=1;i<=pieces;i++){
+  const t=want*i/pieces,px=u+dx*t,pz=v+dz*t,py=h+focus+(lift-focus)*t/Math.max(.035,distance);
+  for(const q of bodies)if(py>=q.y-.15&&py<=q.top+.18&&kh27Distance(q.b,px,pz)<.22)return Math.max(.035,t-.15);
+ }
+ return want;
+};
+window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
+ const turn=Math.atan2(Math.sin(a-f.heading),Math.cos(a-f.heading)),du=u-f.u,dv=v-f.v;
+ const fits=(x,z,h)=>[-span,0,span].every(k=>v7OwnClear(f,x+Math.sin(h)*k,z+Math.cos(h)*k,r));
+ if(!fits(f.u,f.v,f.heading))return fits(u,v,a);
+ const n=Math.max(1,Math.ceil((Math.hypot(du,dv)+Math.abs(turn)*span)/.16));
+ for(let i=1;i<=n;i++){const t=i/n;if(!fits(f.u+du*t,f.v+dv*t,f.heading+turn*t))return false;}
+ return true;
+});
+// A dedicated, volatile QA session for fictional game gear and vehicle scenarios.
+if(kh44TestMode)(()=>{
+ const gear={KHAGUNS:[0,1,7,8],KHAPISTOL:[0],KHARIFLE:[1],KHAKATTA:[7],KHASHOTGUN:[8]};
+ const tools={KHAAUTO:'Bring a parked auto',KHABIKE:'Bring a motorcycle',KHASCOOT:'Bring a scooter',KHACYCLE:'Bring a bicycle',KHABUS:'Go near the existing bus',KHACAR:'Go near an existing city car'};
+ const allowed=()=>window.ready&&!inside&&!flight&&!mapOpen&&!settings.open&&!mounted&&!controlled&&!prayerActive&&!v18PhotoOn&&!window.kh29LoadoutOpen?.()&&!window.kh28WheelOpen?.();
+ function loadout(ids){
+  kh29HasBag=true;
+  for(const [i,id] of ids.entries()){
+   const p=window.kh41CombatConfig(id);if(!p)continue;
+   const n=2*p.magSize;
+   kh29Stash.delete(id);kh29Drops.delete(id);kh29DropModels.get(id)?.removeFromParent();kh29DropModels.delete(id);
+   kh29Found.add(id);kh28Bag.set(id,kh29Qty(id,n));kh41Magazine.set(id,Math.min(p.magSize,kh28Bag.get(id)));
+   if(ids.length===4)kh29Slots[i]=id;else kh29PickSlot(id);
+  }
+  kh29Select(ids[0]);kh41SaveMagazine();kh29Save();
+  return ids.length===4?'Four firearms + backpack added to this test session':kh28Gear[ids[0]].n+' + ammo added to this test session';
+ }
+ function spawnSpot(owner,front,half){
+  for(const d of [5,6.5,8,9.5])for(const off of [0,.56,-.56,1.15,-1.15,1.75,-1.75,Math.PI]){
+   const a=yaw+Math.PI+off,U=x+Math.sin(a)*d,V=z+Math.cos(a)*d;
+   const h=kh28WalkGround(U,V);if(Math.abs(h-kh28WalkGround(x,z))>.85||kh43ProtectedAt(U,V))continue;
+   const candidate={u:U,v:V,heading:a};
+   const footprint={width:half,front,back:front};
+   if([...kh38Bodies.values()].some(b=>b.f!==owner&&b.visible()&&Math.hypot(U-b.f.u,V-b.f.v)<kh38Extent(b)+front+1&&kh38Gap(kh38Box(footprint,candidate),kh38Box(b,b.f))<.7))continue;
+   if(![-front,0,front].every(k=>clearAt(U+Math.sin(a)*k,V+Math.cos(a)*k,half+.22,owner)))continue;
+   if(!kh26SafeVehicleExit(U,V,a,half,owner))continue;
+   return candidate;
+  }
+  return null;
+ }
+ function bringAuto(){
+  const autos=parkedAutoFleet.filter(o=>!o.f.manual&&!o.f.active&&!o.f.kh37DriverOut);
+  const car=autos.find(o=>o.f.kh44TestCar)||autos.at(-1);
+  if(!car)return 'No parked test auto is free';
+  const f=car.f,p=spawnSpot(f,1.35,.72);if(!p)return 'No safe space here. Walk to an open road and try again.';
+  Object.assign(f,p,{speed:0,kh44TestCar:true,connector:null,runner:null});
+  v7AutoPose(f,car.model);dirty=true;
+  return 'Test auto nearby · E drive / U ride';
+ }
+ function bringBike(mode){
+  const b=rides.find(o=>mode==='KHASCOOT'?o.scoot:mode==='KHACYCLE'?o.cycle:!o.scoot&&!o.cycle);
+  if(!b)return 'That vehicle is not available in this build';
+  const p=spawnSpot(b,1.02,.38);if(!p)return 'No safe space here. Walk to an open road and try again.';
+  b.x=p.u;b.z=p.v;b.a=p.heading+Math.PI;
+  b.model.position.set(p.u,kh28WalkGround(p.u,p.v)+.035,p.v);b.model.rotation.y=p.heading;b.model.visible=true;dirty=true;
+  return b.name+' nearby · E to ride';
+ }
+ function approach(code){
+  const bus=code==='KHABUS';
+  const list=bus?[busLife]:v13City.traffic.filter(o=>['car','taxi','sedan','kalibiri','suv'].includes(o.kind)).map(o=>o.f);
+  const sorted=list.filter(f=>Number.isFinite(f.u+f.v+f.heading)).sort((a,b)=>Math.abs(a.speed||0)-Math.abs(b.speed||0)||Math.hypot(a.u-x,a.v-z)-Math.hypot(b.u-x,b.v-z));
+  for(const f of sorted){
+   const p=kh26SafeVehicleExit(f.u,f.v,f.heading,window.kh44RideHalf(f,bus?1.3:1),f);
+   if(!p||Math.hypot(f.u-p[0],f.v-p[1])>3.6)continue;
+   [x,z]=p;yaw=Math.atan2(x-f.u,z-f.v);pitch=-.08;where(x,z,yaw);dirty=true;
+   return bus?'Near the existing bus. Board when stopped.':'Near an existing city car. Wait for it to stop.';
+  }
+  return 'No safe approach found. Try again in a moment.';
+ }
+ function run(value){
+  const code=value.trim().toUpperCase();
+  if(!allowed())return 'Close other menus and get on foot before using a cheat.';
+  if(Object.hasOwn(gear,code))return loadout(gear[code]);
+  if(code==='KHAAUTO')return bringAuto();
+  if(['KHABIKE','KHASCOOT','KHACYCLE'].includes(code))return bringBike(code);
+  if(code==='KHABUS'||code==='KHACAR')return approach(code);
+  return 'Unknown cheat code';
+ }
+ const panel=document.createElement('dialog');panel.id='kh44TestPanel';panel.setAttribute('aria-labelledby','kh44TestTitle');
+ panel.innerHTML='<form><h2 id="kh44TestTitle">Khakata · Playtest</h2><p>Temporary test session. Refresh clears it. Your normal game save is untouched.</p><label for="kh44Code">Cheat code</label><div class="kh44Input"><input id="kh44Code" maxlength="24" autocomplete="off" spellcheck="false" placeholder="KHAAUTO"><button type="submit">Run</button></div><div id="kh44Codes"></div><p role="status"></p><button class="kh44Close" type="button">Back to game</button></form>';
+ const button=document.createElement('button');button.id='kh44TestLauncher';button.type='button';button.textContent='TEST · Cheats';button.setAttribute('aria-keyshortcuts','Shift+K');
+ const style=document.createElement('style');
+ style.textContent='#kh44TestLauncher{position:fixed;top:clamp(165px,23svh,204px);left:9px;z-index:34;min-height:38px;border:1px solid #b9a36f;border-radius:8px;background:#17282e;color:#ffdfa5;padding:.35em .75em;font:700 13px system-ui;cursor:pointer}body.clean #kh44TestLauncher{display:none}#kh44TestPanel{z-index:3000;background:#15272e;color:#f4eedc;border:1px solid #a38d5d;border-radius:14px;width:min(520px,calc(100vw - 24px));max-height:90svh;box-sizing:border-box;font:15px system-ui;color-scheme:dark}#kh44TestPanel::backdrop{background:#081216b8;backdrop-filter:blur(2px)}#kh44TestPanel form{display:grid;gap:10px}#kh44TestPanel p,#kh44TestPanel h2{margin:0}#kh44TestPanel [role=status]{color:#f5d392;min-height:21px}#kh44TestPanel input,#kh44TestPanel button{font:inherit;min-height:42px;border:1px solid #799497;border-radius:7px;color:#faf1dd;background:#243b42;padding:5px 10px}#kh44TestPanel button{cursor:pointer}#kh44Codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}.kh44Input{display:flex;gap:6px}.kh44Input input{width:100%;min-width:0}';
+ document.head.append(style);document.body.append(button,panel);
+ const input=panel.querySelector('input'),status=panel.querySelector('[role=status]');
+ const submit=code=>{status.textContent=run(code);message(status.textContent);};
+ for(const [code,label] of Object.entries({KHAGUNS:'All four firearms',...tools})){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.title=code;b.onclick=()=>{input.value=code;submit(code);};panel.querySelector('#kh44Codes').append(b);
+ }
+ let priorFreeze=false;
+ function open(){
+  if(panel.open)return;
+  if(!allowed()){message('Get on foot to open the test panel');return;}
+  priorFreeze=!!window.freeze;window.freeze=true;keys={};window.kh42InputCancel?.();document.exitPointerLock?.();
+  status.textContent='';panel.showModal();input.focus();
+ }
+ button.onclick=open;
+ panel.querySelector('.kh44Close').onclick=()=>panel.close();
+ panel.querySelector('form').onsubmit=e=>{e.preventDefault();submit(input.value);};
+ panel.addEventListener('close',()=>{window.freeze=priorFreeze;keys={};last=performance.now();if(!priorFreeze)kh25Schedule();button.focus();});
+ // Capture only the toggle and stop ordinary game controls from seeing typed codes.
+ window.addEventListener('keydown',e=>{
+  if(panel.open&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();panel.close();return;}
+  if(e.code==='KeyK'&&e.shiftKey&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();if(panel.open)panel.close();else open();}
+ },true);
+ panel.addEventListener('keydown',e=>e.stopPropagation());panel.addEventListener('keyup',e=>e.stopPropagation());
+ window.kh44TestStatus=()=>({active:true,save:'temporary'});
+})();
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
 const kh21Aerial=target();
@@ -16554,7 +16813,7 @@ window.kh25GraphicsRestored=()=>{
   document.querySelector('#kh25Recovering span')?.replaceChildren('Graphics could not resume. Open Low Graphics to keep playing.');
  }
 };
-function draw(now){window.kh38ExitPaint?.();if(window.kh29LoadoutOpen?.()){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();last=now;return;}if(settings.open){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){window.kh28CombatFrame?.(0);window.kh27SeatClose?.();window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
+function draw(now){kh44FrontTick();window.kh38ExitPaint?.();if(window.kh29LoadoutOpen?.()){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();last=now;return;}if(settings.open){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();last=now;return}if(mapOpen){window.kh28CombatFrame?.(0);window.kh27SeatClose?.();window.kh27VehicleSoundTick?.();v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;return}
  // Let the HUD paint on the preserved ground frame before any cold aerial shader work.
  if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;return;}
  let dt=Math.max(0,Math.min((now-last)*.001,.125));last=now;

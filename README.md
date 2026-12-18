@@ -1,4 +1,4 @@
-# Khakata GTA • V43 Athletic Rig
+# Khakata GTA • V44 Playtest
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V44 update
+
+- Updated vehicle dismount clearance and seated auto character continuity.
+- GTA-style Follow is the fresh-profile default; F2 offers an on-foot face view without steering.
+- Added a dedicated temporary test session and [V44 test checklist](V44-PLAYTEST.md).
 
 ## V43 update
 

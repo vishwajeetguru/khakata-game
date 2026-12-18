@@ -533,7 +533,7 @@ function slopeOK(u,v,r){
  return dx*dx+dz*dz<(r>.29?.37:.72)
 }
 function clearAt(u,v,r,ignore){
- return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(window.kh38RoadProbe?.()||ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&(window.kh38RoadProbe?.()||!window.kh27VehicleBlocks?.(u,v,r,ignore))&&!blocks.some(b=>{if(b.kh23BusProxy||b.kh38VehicleProxy&&window.kh38RoadProbe?.())return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
+ return Math.hypot(u,v+14)>3.49+r&&inland(u,v)&&slopeOK(u,v,r)&&(window.kh38RoadProbe?.()||ignore===villageTraffic.bus||!villageTraffic.bus?.blocksPoint?.(u,v,r))&&(window.kh38RoadProbe?.()||!window.kh27VehicleBlocks?.(u,v,r,ignore))&&!blocks.some(b=>{if(b.kh23BusProxy||ignore?.solids?.includes(b)||b.kh38VehicleProxy&&window.kh38RoadProbe?.())return false;let [X,Z,w,d]=b;return Math.abs(u-X)<w+r&&Math.abs(v-Z)<d+r&&!window.v13SkipBlock?.(b,u,v)})&&!rides.some(b=>b!==ignore&&[-.63,0,.63].some(i=>Math.hypot(u-b.x-i*Math.sin(b.a),v-b.z-i*Math.cos(b.a))<r+.3))}
 function message(t){tip=t;tipUntil=performance.now()+1750}
 function kh26SafeVehicleExit(u,v,heading,half,ride=null,avoid=null){
  const candidates=[];
@@ -544,7 +544,7 @@ function kh26SafeVehicleExit(u,v,heading,half,ride=null,avoid=null){
   if(folk.some(n=>!n.mintReplacement&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61)||mintPeople.some(n=>n.route&&!n.khRainHidden&&Math.hypot(px-n.root.position.x,pz-n.root.position.z)<.61))continue;
   candidates.push({px,pz,score:gap+Math.abs(forward)*.4+(roadNear(px,pz,.15)?.9:0)});
  }
- candidates.sort((a,b)=>a.score-b.score);const p=candidates[0];return p?[p.px,p.pz]:null;
+ candidates.sort((a,b)=>a.score-b.score);const p=candidates.find(q=>window.kh44SafeExitSwept?.(u,v,heading,half,ride,q.px,q.pz,avoid)!==false);return p?[p.px,p.pz]:null;
 }
 function interactBike(){
  if(mapOpen)return
