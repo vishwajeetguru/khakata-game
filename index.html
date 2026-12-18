@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 10401)
-Total output lines: 383
-
 <!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="assets/khakata-favicon.svg"><link rel="apple-touch-icon" href="assets/khakata-touch-icon.png"><meta name="khakata-build" content="v28-action-wheel-main"><link rel="preload" href="assets/v22-ghat-dusk.webp" as="image"><link rel="stylesheet" href="src/v20-roadbook.css?v=V28-Action-Wheel"><link rel="stylesheet" href="src/v21-hud.css?v=V28-Action-Wheel"><link rel="stylesheet" href="src/v22-interface.css?v=V28-Action-Wheel"><link rel="stylesheet" href="src/v22-touch.css?v=V28-Action-Wheel"><link rel="stylesheet" href="src/v22-atlas.css?v=V28-Action-Wheel"><link rel="stylesheet" href="src/v28-emote-photo.css?v=V28-Action-Wheel"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover"><title>खाकटा · Village Life V28 · Action Wheel | Dakus</title>
 <style>
 body{background:#09111d;color:#f4ede1;margin:0;overflow:hidden;font:14px system-ui;user-select:none}canvas{display:block;touch-action:none}#loader{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 45% 90%,#55323a,#131b31 60%);z-index:4}h1{font:36px Georgia;letter-spacing:.14em;margin:0 0 20px}#tips{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border:1px solid #fff2;border-radius:30px;background:#09111dd4;padding:11px 19px;white-space:nowrap;font-size:13px}#tools{position:fixed;top:18px;right:18px}button{background:#081422ba;color:inherit;font:inherit;font-size:12px;border-radius:20px;border:1px solid #e2e8ff44;padding:9px 16px;cursor:pointer}button:hover{background:#172439}#tips,#tools{transition:opacity .6s}body.clean button,body.clean #tips,body.clean #tools{opacity:0;pointer-events:none}#tools:hover{opacity:1}
@@ -80,7 +77,86 @@ body.mapOn #tools,body.mapOn #stamp,body.mapOn #clock,body.mapOn #khHUD,#atlasWr
  <p id="v11Hint">Loading the first game files.</p>
  <div class="kh20Tip">
   <div class="kh20TipTop"><span id="kh20TipLabel">ON FOOT</span><div><button type="button" id="kh20PrevTip" aria-label="Previous loading tip">‹</button><span class="kh20Count" id="kh20Count">01 / 05</span><button type="button" id="kh20NextTip" aria-label="Next loading tip">›</button></div></div>
-  <p id="kh20TipText">WASD to move · Drag to look · S…2401 tokens truncated…px 6px #192330}.v7wordmark span{font-size:11px;letter-spacing:2.5px;color:#aab0b5;margin-top:12px}
+  <p id="kh20TipText">WASD to move · Drag to look · Shift to run.</p>
+ </div>
+ <div id="kh24Status" hidden></div><span id="kh24Profile" hidden></span>
+ <button type="button" class="kh20Retry" id="kh20Reload" hidden>Reload game</button>
+</section>
+</div>
+
+<script src="src/v20-roadbook.js?v=V28-Action-Wheel"></script>
+<div id="tips">WASD Walk　 Drag Look　 Shift Run　 F Interact　 E Ride　 T Talk　 G Whistle　 M Map　 H Hide</div><button id="ring" hidden>घंटी बजाएँ　·　F</button><div id="tools"><button id="tour">Places · L</button> <button id="eagle">Eagle · Q</button> <button id="roadBtn">Dry road · P</button>
+
+<button id="family">Home</button> <button id="clock">सुबह · N</button> <button id="officeGo">Panchayat</button> <button id="showMap">Map · M</button> <button id="home">Village gate</button> <button id="quality">Quality · Auto</button>
+</div>
+<style>
+#stamp{position:fixed;top:18px;left:18px;background:#10181ede;padding:10px 16px;border-left:3px solid #ffb855;font-size:12px;letter-spacing:.04em;pointer-events:none}#stamp strong{display:block;color:#ffcc77;letter-spacing:.13em;font-size:11px}#atlas{position:fixed;inset:0;margin:auto;max-width:94vw;max-height:90vh;border-radius:14px;box-shadow:0 12px 120px 70px #081018ab;cursor:pointer}#atlas[hidden],body.clean #stamp{display:none} @media(max-width:760px){#stamp{top:66px}}
+</style><style>
+#tools{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:calc(100% - 245px)}
+#tools button{font-weight:550;backdrop-filter:blur(8px);background:#0a171edb;margin:0}
+#tools #family{color:#fff2d7}#tools button:hover,#tools button.on,#tools #tour{color:#281f15;background:#ffd18a}
+#tools #officeGo,#tools #home{display:none}
+#stamp{max-width:175px;border-radius:2px 9px 9px 2px}
+#atlas{z-index:9}
+#guide{max-height:78vh;width:min(740px,84vw);color:#fff3db;border:1px solid #dfc49055;border-radius:18px;background:#102224f7;padding:24px;box-shadow:0 20px 90px #0007}
+#guide::backdrop{background:#020b1299;backdrop-filter:blur(6px)}
+#guide h2{font:26px Georgia;margin:0 0 7px}#guide small{color:#ffcb83;letter-spacing:.13em}
+#placesList{display:grid;grid-template-columns:repeat(auto-fit,minmax(164px,1fr));gap:7px;margin:18px 0}
+#placesList button{background:#273a3a;border:1px solid #f8e9c620;border-radius:8px;padding:10px 12px;font-size:13px;text-align:left}
+#placesList button:hover,#placesList button:first-child{background:#ffce88;color:#181810}
+#closeTour{float:right}#guide footer{font-size:12px;color:#cad5cc}#guide footer button{margin-left:5px}
+@media(max-width:750px){#tools{top:8px;max-width:96vw;right:8px}#stamp{top:88px;left:8px}}
+</style>
+<style>
+body{touch-action:none}#wide,#enterHouse,#roomBar,#pad{position:fixed;z-index:8}#wide{top:76px;right:13px;z-index:19}#enterHouse{bottom:138px;left:50%;transform:translateX(-50%);background:#ffd593;color:#212623;font-weight:bold}
+#roomBar,#pad,.mapOn #enterHouse,.indoors #tools,.indoors #ring,.indoors #tips,.indoors #enterHouse{display:none!important}
+.indoors #roomBar{display:flex!important;right:10px;top:12px;gap:8px}
+#photos{position:fixed;inset:0;background:#080d13;z-index:50;text-align:center}#still{display:block;width:100%;height:82%;object-fit:contain}#slide{width:57vw;vertical-align:middle;margin:10px}
+#pad{bottom:12px;left:14px;grid-template-columns:repeat(3,46px);gap:3px}#pad button{height:44px;touch-action:none;padding:0;font-size:18px}#pad button:active{background:#b57933}
+@media(pointer:coarse),(max-width:940px){body:not(.mapOn) #pad{display:grid!important}#tips{display:none}#tools button{padding:5px 7px;font-size:10px}#tools{top:8px;right:8px}#wide{top:54px;padding:7px}#stamp{top:48px;left:6px;font-size:10px}#enterHouse{bottom:100px}#ring{bottom:45px}body.mapOn #wide{top:auto;bottom:54px}#atlasWrap aside{bottom:48px}}
+</style>
+<button id="wide">⛶ Fullscreen</button><button id="enterHouse" hidden>Enter Home · J</button>
+<div id="roomBar"><button id="viewer">Video views</button><button id="leave">Exit home · J</button></div>
+<div id="pad"><span></span><button data-key="W">W</button><button data-key="F">F</button><button data-key="A">A</button><button data-key="S">S</button><button data-key="D">D</button><button data-key="E">E</button></div>
+<div id="photos" hidden><img id="still" alt="Home tour"><input id="slide" type="range" min="0" value="0"><button id="back3">Back to 3D</button></div>
+<div id="stamp"></div>
+<style>
+#atlasWrap{position:fixed;inset:0;z-index:11;background:#162d29;--bar:clamp(58px,9vh,88px);--side:clamp(215px,20vw,360px);color:#fff4da}
+#atlasWrap[hidden]{display:none}
+body.mapOn #tools,body.mapOn #stamp{display:flex;z-index:15;top:clamp(29px,4.5vh,44px);transform:translateY(-50%);align-items:center}
+body.mapOn #stamp{display:block;font-size:12px;padding:5px 13px;left:1.3vw}
+body.mapOn #tools{right:1.4vw;max-width:calc(100vw - 206px)}
+body.mapOn #tools button{font-size:clamp(11px,1vw,16px);border:1px solid #ffffff48;padding:.61em .92em}
+#atlasWrap aside{position:absolute;left:1.3vw;top:calc(var(--bar) + 2vh);bottom:9vh;width:var(--side);box-sizing:border-box;background:linear-gradient(130deg,#112c26f7,#112727f7);border:1px solid #bbc59769;border-radius:18px;box-shadow:0 8px 35px #15241177;z-index:13;padding:1.25vw;display:flex;flex-direction:column}
+#atlasWrap h2{margin:4px 0 6px;font:bold clamp(18px,1.55vw,29px) Georgia,serif}
+#atlasWrap small{font-size:clamp(10px,.82vw,15px);letter-spacing:.12em;color:#ffcf88}
+#placesList{display:flex;flex-direction:column;gap:8px;margin:18px -8px 0 0;padding-right:5px;overflow:auto;scrollbar-width:thin;scrollbar-color:#bca77b5e transparent}
+#placesList button,#placesList button:first-child{display:flex;gap:8px;align-items:center;color:#fff9ec;background:#314643aa;border:1px solid #e0e7d841;border-radius:10px;padding:6px 8px;min-height:clamp(43px,6vh,66px);font-size:clamp(12px,1vw,18px);flex:none}
+#placesList button:hover,#placesList button:focus-visible{color:#ffcf88;background:#455d53;border-color:#efc88c}
+#placesList canvas{width:clamp(28px,2.5vw,48px);height:auto;pointer-events:none}
+#atlas{position:absolute;inset:0;top:var(--bar);width:100%;height:calc(100% - var(--bar));max-width:none;max-height:none;cursor:default;box-shadow:none;border-radius:0}
+#atlasWrap footer{position:absolute;bottom:1.4vh;left:1.3vw;display:flex;align-items:center;gap:16px;z-index:13;background:#122a27f7;padding:9px 16px;border:1px solid #fff4;border-radius:12px;font-size:clamp(11px,1vw,16px)}
+#atlasWrap footer b{color:#ffd072}#atlasWrap footer button,#atlasExit{color:#ffe2ad;border:0;padding:3px 6px;background:transparent;font-size:inherit}
+#atlasExit{position:absolute;right:1.4vw;bottom:2vh;background:#112b28f5;padding:11px 20px;z-index:13;border:1px solid #ffdf9980;border-radius:22px}
+#pinFocus{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #ffef88;box-shadow:0 0 0 6px #fff4b771;z-index:12;width:4vw;height:4vw}
+@media(max-width:910px){body.mapOn #tools{max-width:98vw;gap:2px}body.mapOn #stamp{display:none}#atlasWrap{--side:175px}body.mapOn #tools button{padding:6px;font-size:10px}#placesList button,#placesList button:first-child{font-size:11px;padding:3px;gap:4px}#atlasWrap h2{font-size:15px}#atlasWrap aside{bottom:12vh}#atlasWrap footer{padding:6px 10px}}
+@media(max-aspect-ratio:1/1){#atlasWrap{--bar:75px}#atlas{height:52vh}#atlasWrap aside{top:calc(52vh + 76px);width:98%;bottom:55px;padding:6px}#placesList{display:grid;grid-template-columns:1fr 1fr;margin:4px;gap:4px}#atlasWrap small,#atlasWrap h2{display:none}#atlasWrap footer{font-size:10px;gap:7px}#atlasExit{font-size:11px;padding:8px}body.mapOn #tools{top:36px;justify-content:center}}
+</style>
+<div id="atlasWrap" hidden>
+<canvas id="atlas"></canvas><div id="pinFocus" hidden></div>
+<aside><h2>खाकटा　·　KHAKATA</h2><small>CHOOSE A PLACE TO VISIT</small><div id="placesList"></div></aside>
+<footer><span><i style="display:inline-block;background:#5abfff;width:12px;height:14px;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%)"></i>　Your position</span><span><b style="display:inline-block;width:10px;height:10px;background:#ffd16a;border-radius:50%"></b>　Gold dots to travel</span></footer>
+<button id="atlasExit">Explore village　·　M</button>
+</div>
+
+
+<style>
+#clock.v7clock{position:fixed!important;z-index:12;left:16px;top:15px;display:grid!important;grid-template-columns:25px auto;align-items:center;column-gap:8px;min-width:126px;text-align:left;background:#141a20dc;color:#fff;border:1px solid #d6b16a80;border-radius:10px;padding:9px 13px;font:600 15px system-ui;box-shadow:0 4px 16px #0003}
+.v7clock span{grid-row:span 2;font-size:25px;color:#ffc54a}.v7clock b{font-size:21px;font-variant-numeric:tabular-nums}.v7clock small{font:11px system-ui;color:#d8dbdb}
+#khSettings{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:linear-gradient(90deg,#090b0dfc 0%,#101316f5 32%,#11161abf 54%,#11131520 100%);color:#e8e6e1;overflow:auto;font-family:system-ui,sans-serif}
+#khSettings::backdrop{background:#080b0f36;backdrop-filter:blur(2px)}
+.v7setting{width:min(560px,94vw);padding:clamp(27px,6vh,60px) clamp(20px,4vw,60px);min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.v7wordmark{display:flex;flex-direction:column;gap:0}.v7wordmark small{font-size:23px;color:#f5bf51;font-weight:800}.v7wordmark strong{font-size:clamp(48px,8vw,90px);font-weight:1000;font-style:italic;letter-spacing:-5px;line-height:.94;color:#ffcb55;text-shadow:3px 4px #714d20,5px 6px #192330}.v7wordmark span{font-size:11px;letter-spacing:2.5px;color:#aab0b5;margin-top:12px}
 .v7pause{font-size:11px;font-weight:700;letter-spacing:2px;color:#aeada4;margin-top:6px}
 #khSettings button{cursor:pointer;color:#ddd;border:1px solid #ffffff27;background:#20252a;border-radius:6px;padding:10px 14px;font:600 13px system-ui}
 #khSettings button:hover,#khSettings button:focus-visible{border-color:#f8bf55;color:#ffcf6d;outline:none}
