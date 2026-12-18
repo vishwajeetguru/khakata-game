@@ -8,11 +8,11 @@ function v14Geometry(key,a){if(v14Cache.has(key))return v14Cache.get(key);let g=
 const v14Paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.71,metalness:.08,side:T.DoubleSide}),v14Glazing=new T.MeshStandardMaterial({vertexColors:true,metalness:.05,roughness:.18,transparent:true,opacity:.29,depthWrite:false,side:T.DoubleSide});
 function v14Part(parent,key,a,glass=false){let m=new T.Mesh(v14Geometry(key,a),glass?v14Glazing:v14Paint);m.castShadow=!glass;m.receiveShadow=!glass;parent.add(m);return m}
 function kh24BackupBus(root,why){
- 
+ kh24Warn('bus-detail','Detailed bus unavailable. Bus service is running with a simpler model.');
  const packRoot=group(root);
  try{
   if(!Array.isArray(v7Pack.bus)||!v7Pack.bus.length)throw Error('Missing backup bus mesh');
-  const original=v7Model('bus',packRoot);root.userData.kh24BusSource='procedural';return original;
+  const original=v7Model('bus',packRoot);root.userData.kh24BusSource='backup';return original;
  }catch(e){
   packRoot.removeFromParent();
   kh24Warn('bus-backup','Backup bus also unavailable. A lightweight bus keeps the routes playable.');
@@ -64,7 +64,7 @@ function v7Model(kind,root,paint=0xf4eee3){
  let g=group(root);if(!v7Geo[kind])v7Geo[kind]=v7Pack[kind].map(a=>{let h=new T.BufferGeometry();h.setAttribute('position',new T.BufferAttribute(unpackVehicle(a.p,Float32Array),3));h.setAttribute('normal',new T.BufferAttribute(Float32Array.from(unpackVehicle(a.n,Int16Array),v=>v/32767),3));h.setIndex(new T.BufferAttribute(unpackVehicle(a.i,Uint16Array),1));h.computeBoundingSphere();return h});
  const busColors={0:0xb8b9b5,1:0x252725,2:0xb8b9b5,3:0x252725,4:0xb8b9b5,5:0x252725,6:0xb8b9b5,7:0x252725,8:0xb32728,9:0xe0c89e,10:0xe8c665,11:0xb52323,12:0xfce9c7,13:0x464b4a,14:0x575a54,15:0xcfc4a5,16:0x444544,17:0xe4dccc,18:0xbc2929,19:0x3f494b,20:0x8caab6,21:0x343837,22:0xf4c96b,23:0xf4c96b,24:0x424b4d,25:0x8caab6,26:0xe0bb52,27:0xc82d2d,28:0x3b3e3c,29:0x3b3e3c,30:0x262a29,31:0x444444,32:0x373a3a,33:0x6d6b62,34:0x53433c,35:0x59473d,36:0x383b38,37:0x383b38,38:0x6c5747,39:0x7b6552,40:0x8a8170,41:0x64665e,42:0x534a45,43:0x534a45};
  const palette=[v7Material(paint,.32,.25),v7Material(0x242729,.88,.03),v7Material(0xa4a7a2,.38,.6)];
- let door;v7Pack[kind].forEach((a,j)=>{let i=+a.name,glass=kind==='bus'&&[20,25].includes(i),mat=kind==='bus'?v7Material(busColors[i]||0x59564f,glass?.18:.62,glass?.04:.16,glass?{transparent:true,opacity:.22,depthWrite:false}:{}):palette[i];let m=new T.Mesh(v7Geo[kind][j],mat);m.castShadow=!glass;m.receiveShadow=true;g.add(m);if(kind==='bus'&&i===18)door=m;});root.userData.vehicleAsset={bus:'Khakata bus',scooter:'Khakata scooter',cycle:'Khakata bicycle'}[kind];return {g,door};
+ let door;v7Pack[kind].forEach((a,j)=>{let i=+a.name,glass=kind==='bus'&&[20,25].includes(i),mat=kind==='bus'?v7Material(busColors[i]||0x59564f,glass?.18:.62,glass?.04:.16,glass?{transparent:true,opacity:.22,depthWrite:false}:{}):palette[i];let m=new T.Mesh(v7Geo[kind][j],mat);m.castShadow=!glass;m.receiveShadow=true;g.add(m);if(kind==='bus'&&i===18)door=m;});root.userData.vehicleAsset={bus:'Mumbai BEST Bus',scooter:'Honda Activa',cycle:'Cycle Bike Lowpoly'}[kind];return {g,door};
 }
 busLife.model.clear();busLife.model.scale.setScalar(1);const v7Bus=v14BusModel(busLife.model);window.kh24BusSource=busLife.model.userData.kh24BusSource;vehicleGroundShadow(busLife.model,3.2,8.9);
 banner(busLife.model,'BEST  •  खाकटा',0,2.31,3.99,1.33,.25,'#272827','#ffcf57');

@@ -1,7 +1,8 @@
-const v11HorseAsset=window.khPublicAnimal("horse");
-const v11HorseModel=v11HorseAsset.scene, v11HorseFit=new T.Group();horse.clear();horse.add(v11HorseFit);v11HorseFit.add(v11HorseModel);horse.userData.vehicleAsset='Khakata procedural horse';
+const v11HorseBytes=Uint8Array.from(atob(window.KHAssets["animals/horse"]),l=>l.charCodeAt(0));
+const v11HorseAsset=await v9Loader.parseAsync(v11HorseBytes.buffer,'');
+const v11HorseModel=v11HorseAsset.scene, v11HorseFit=new T.Group();horse.clear();horse.add(v11HorseFit);v11HorseFit.add(v11HorseModel);horse.userData.vehicleAsset='Horse.glb • kenchoo';
 v11HorseModel.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,c=new Float32Array(p.count*3),b=new T.Color(0x774323),dark=new T.Color(0x2b1a13),light=new T.Color(0xaa7146);
- for(let i=0;i<p.count;i++){let y=p.getY(i),z=p.getZ(i),col=o.material.color.clone();if(o.isSkinnedMesh){col.lerp(light,T.MathUtils.clamp((y-.4)*.25,0,.34));if(y<.17||z<-.47&&y>.65||y>1.67&&z>.25&&z<.97)col.lerp(dark,.84);if(z>1.19)col.lerp(dark,.53);col.multiplyScalar(.91+.09*Math.sin(y*25+z*14)**2)}col.toArray(c,i*3)}
+ for(let i=0;i<p.count;i++){let y=p.getY(i),z=p.getZ(i),col=o.isSkinnedMesh?b.clone():new T.Color(0x171511);if(o.isSkinnedMesh){col.lerp(light,T.MathUtils.clamp((y-.4)*.25,0,.34));if(y<.17||z<-.47&&y>.65||y>1.67&&z>.25&&z<.97)col.lerp(dark,.84);if(z>1.19)col.lerp(dark,.53);col.multiplyScalar(.91+.09*Math.sin(y*25+z*14)**2)}col.toArray(c,i*3)}
  o.geometry.setAttribute('color',new T.BufferAttribute(c,3));o.material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.82,metalness:0,side:T.DoubleSide});o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
 });
 const v11HorseMixer=new T.AnimationMixer(v11HorseModel),v11HorseClip=v11HorseAsset.animations[0],v11HorseAction=v11HorseClip&&v11HorseMixer.clipAction(v11HorseClip);

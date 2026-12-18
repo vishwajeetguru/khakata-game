@@ -5358,45 +5358,9 @@ $('khCamera').value=thirdPerson?'third':'first';function chooseCamera(v){thirdPe
 for(const [id,label] of [['roadBtn','Wet / dry road'],['clock','Time of day'],['quality','Graphics quality'],['wide','Fullscreen'],['family','Home'],['tour','Places']]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{settings.close();$(id).click()};$('khActions').append(b)}for(const [label,fn] of [['Ride / passenger',()=>{let a=nearestAct('KeyU');if(a)a.fn();else message('Move closer to a vehicle')}],['Drive',()=>{let a=nearestAct('KeyI');if(a)a.fn();else message('Move closer to a vehicle')}],['Enter / exit home',()=>{if(inside||atHouse())indoors(!inside)}]]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{settings.close();fn()};$('khActions').append(b)}let rb=document.createElement('button');rb.textContent='Rain ON / OFF';rb.onclick=()=>{settings.close();toggleRain()};$('khActions').append(rb);
 window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&!flight&&!mapOpen&&!settings.open&&!v18PhotoOn&&!e.target?.matches?.('input,textarea,select'))chooseCamera(thirdPerson?'first':'third')});
 const khGeometryCache=new Map(),khAccessorCache=new Map();let khMaterials=null;
-function makeAvatar(parent,npc=false){
- const root=group(parent),model=group(root),nodes=[],mixer=new T.AnimationMixer(model);
- const {box,ball,cyl,attach}=window.khPublicGeometry;
- function joint(name,p,x,y,z){const b=new T.Bone();b.name=name;b.position.set(x,y,z);p.add(b);nodes.push(b);return b;}
- const skin=0xbc845b,top=npc?[0x938449,0x8c6058,0x50736d,0x647d9c,0xa79170][Math.floor(hashPose(root.id)*5)]:0x7e3431,bottom=0x36465a,shoe=0x282a2c;
- function hashPose(i){return ((Math.imul(i,1664525)+1013904223)>>>0)%1021/1021;}
- const H=joint('Hips',model,0,.932,0),S=joint('Spine',H,0,.16,0),C=joint('Chest',S,0,.23,0),N=joint('Neck',C,0,.13,0),head=joint('Head',N,0,.105,0);
- attach(H,box(.30,.19,.214,0,.012,0),bottom,'bottom');
- attach(S,ball(.18,.245,.109,0,.104,0),top,'top');
- attach(N,cyl(.053,.057,.13),skin,'body');
- attach(head,ball(.121,.154,.11,0,.029,.01),skin,'body-face');
- attach(head,ball(.126,.086,.111,0,.112,-.012),0x2c231d,'hair');
- attach(head,ball(.031,.036,.04,0,.013,.106),skin,'body-nose');
- for(const [s,side] of [[-1,'Left'],[1,'Right']]){
-  attach(head,ball(.023,.039,.021,s*.115,.013,-.006),skin,'body-ear');
-  attach(head,ball(.014,.010,.008,s*.043,.042,.108),0x3a3029,'eye');
-  const a=joint(side+'Shoulder',C,s*.164,.035,0),u=joint(side+'Arm',a,s*.053,0,0),l=joint(side+'ForeArm',u,s*.052,-.24,0),hand=joint(side+'Hand',l,s*.018,-.24,0);
-  attach(u,ball(.067,.146,.065,s*.025,-.118,0),top,'top-sleeve');attach(l,cyl(.047,.037,.229,s*.007,-.116,0),skin,'body-forearm');attach(hand,ball(.040,.064,.032,0,-.025,0),skin,'body-hand');
-  const thigh=joint(side+'UpLeg',H,s*.093,-.035,0),shin=joint(side+'Leg',thigh,0,-.42,0),foot=joint(side+'Foot',shin,0,-.38,0);
-  attach(thigh,cyl(.087,.067,.42,0,-.209,0),bottom,'bottom-thigh');attach(shin,cyl(.065,.048,.374,0,-.19,0),bottom,'bottom-shin');attach(foot,box(.136,.088,.24,0,-.05,.059),shoe,'shoe');
- }
- const clips={},actions={};
- function clip(name,d,fn){const ts=Array.from({length:13},(_,i)=>i*d/12),dict=new Map();
-  for(const t of ts){const data=fn(t/d);for(const key of Object.keys(data)){const a=dict.get(key)||[];a.push(data[key]);dict.set(key,a);}}
-  const tracks=[...dict].map(([k,vals])=>new T.NumberKeyframeTrack(k,ts,vals));
-  clips[name]=new T.AnimationClip(name,d,tracks);actions[name]=mixer.clipAction(clips[name]);
- }
- const key=(bone,axis='x')=>bone+'.rotation['+axis+']', y='Hips.position[y]';
- clip('Idle',2,u=>({[y]:.932+.009*Math.sin(u*Math.PI*2),[key('Chest','z')]:.023*Math.sin(u*Math.PI*2)}));
- for(const [name,d,a] of [['Walk',.84,.50],['Run',.60,.83]]){
-  clip(name,d,u=>{const v=Math.sin(u*Math.PI*2),h=Math.cos(u*Math.PI*2);return {[y]:.929+.033*Math.abs(h),[key('LeftUpLeg')]:a*v,[key('RightUpLeg')]:-a*v,[key('LeftLeg')]:-Math.max(0,-v)*a*.81,[key('RightLeg')]:-Math.max(0,v)*a*.81,[key('LeftArm')]:-a*.65*v,[key('RightArm')]:a*.65*v,[key('Chest','y')]:v*.10};});
- }
- clip('Sit idle (chair)',1,()=>({[y]:.932,[key('LeftUpLeg')]:-1.32,[key('RightUpLeg')]:-1.32,[key('LeftLeg')]:1.32,[key('RightLeg')]:1.32,[key('LeftArm')]:-.45,[key('RightArm')]:-.45,[key('LeftForeArm')]:-.58,[key('RightForeArm')]:-.58}));
- clip('Jump',.78,u=>({[y]:.932+Math.sin(u*Math.PI)*.43,[key('LeftUpLeg')]:-.42*Math.sin(u*Math.PI),[key('RightUpLeg')]:-.53*Math.sin(u*Math.PI),[key('RightArm')]:-.72*Math.sin(u*Math.PI),[key('LeftArm')]:-.72*Math.sin(u*Math.PI)}));
- clip('Ducking',.8,u=>({[y]:.932-Math.sin(u*Math.PI)*.26,[key('LeftLeg')]:.67*Math.sin(u*Math.PI),[key('RightLeg')]:.67*Math.sin(u*Math.PI),[key('Chest')]:.32*Math.sin(u*Math.PI)}));
- for(const name of ['Fall','Fall Flat'])clip(name,.85,u=>({[y]:.932-.81*Math.sin(u*Math.PI/2),[key('Hips')]:-1.52*Math.sin(u*Math.PI/2)}));
- for(const [name,d,a] of [['Talk',1,.6],['Wave',1.3,1.40],['Use / press',.9,.84],['Praying',2,.58]])clip(name,d,u=>({[y]:.932,[key('RightArm')]:-a*Math.sin(Math.PI*u),[key('LeftArm')]:name==='Praying'?-.58:0,[key('RightForeArm')]:-.63*Math.sin(Math.PI*u),[key('Head')]:name==='Praying'?.19:.07*Math.sin(6.28*u)}));
- actions.Idle.play();root.visible=false;return {r:root,model,nodes,mixer,actions,current:'Idle',heading:0,veerNew:!npc,veerBoneScale:1};
-}
+const khPlayerModelData=JSON.parse(atob(window.KHAssets["player/veer-gltf"]));const khPlayerModelBin=Uint8Array.from(atob(window.KHAssets["player/veer-buffer"]),c=>c.charCodeAt(0)).buffer;
+function khPlayerAccessor(i){if(khAccessorCache.has(i))return khAccessorCache.get(i);const a=khPlayerModelData.accessors[i],v=khPlayerModelData.bufferViews[a.bufferView],size={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type],C={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array,5122:Int16Array,5120:Int8Array}[a.componentType];const offset=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||size*C.BYTES_PER_ELEMENT;let arr=new C(a.count*size);for(let k=0;k<a.count;k++)arr.set(new C(khPlayerModelBin,offset+k*stride,size),k*size);const attr=new T.BufferAttribute(arr,size,!!a.normalized);khAccessorCache.set(i,attr);return attr}
+function makeAvatar(parent,npc=false){const r=group(parent,0,0,0),model=new T.Group();r.add(model);const jointSet=new Set(khPlayerModelData.skins.flatMap(s=>s.joints));const nodes=khPlayerModelData.nodes.map((n,i)=>{let o=jointSet.has(i)?new T.Bone():new T.Group();o.name=n.name||'';if(n.matrix)new T.Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);return o});khPlayerModelData.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>nodes[i].add(nodes[c])));khPlayerModelData.scenes[0].nodes.forEach(i=>model.add(nodes[i]));model.updateMatrixWorld(true);const mats=khMaterials||(khMaterials=khPlayerModelData.materials.map(m=>{const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];let mat=new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),roughness:p.roughnessFactor??1,metalness:p.metallicFactor??0,side:T.DoubleSide,transparent:m.alphaMode==='BLEND',alphaTest:m.alphaMode==='MASK'?.5:0,depthWrite:m.alphaMode!=='BLEND'});if(p.baseColorTexture){let im=khPlayerModelData.images[khPlayerModelData.textures[p.baseColorTexture.index].source],v=khPlayerModelData.bufferViews[im.bufferView];let url=URL.createObjectURL(new Blob([new Uint8Array(khPlayerModelBin,v.byteOffset||0,v.byteLength)],{type:im.mimeType}));mat.map=new T.TextureLoader().load(url,t=>{t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;URL.revokeObjectURL(url)});mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;}return mat}));khPlayerModelData.nodes.forEach((n,i)=>{if(n.mesh===undefined)return;const sk=khPlayerModelData.skins[n.skin];for(const p of khPlayerModelData.meshes[n.mesh].primitives){let g=khGeometryCache.get(p);if(!g){g=new T.BufferGeometry();for(const [k,v] of Object.entries(p.attributes)){const name={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}[k];if(name)g.setAttribute(name,khPlayerAccessor(v))}g.setIndex(khPlayerAccessor(p.indices));khGeometryCache.set(p,g);}const mesh=new T.SkinnedMesh(g,mats[p.material]);nodes[i].add(mesh);mesh.updateMatrixWorld(true);const inv=khPlayerAccessor(sk.inverseBindMatrices).array;mesh.bind(new T.Skeleton(sk.joints.map(k=>nodes[k]),sk.joints.map((k,j)=>new T.Matrix4().fromArray(inv,j*16))),mesh.matrixWorld);mesh.normalizeSkinWeights();mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;}});const mixer=new T.AnimationMixer(model),actions={};for(const clip of khPlayerModelData.animations){if(npc&&! ["Idle","Walk","Run","Talk","Wave","Sit idle (chair)","Fall"].includes(clip.name))continue;let tracks=[];for(const ch of clip.channels){const sp=clip.samplers[ch.sampler],path=ch.target.path;if(!['rotation','translation','scale'].includes(path))continue;let times=khPlayerAccessor(sp.input).array,values=khPlayerAccessor(sp.output).array.slice();if(path==='translation'&&ch.target.node===2){for(let k=0;k<values.length;k+=3){values[k]=0;values[k+2]=0;}}let C=path==='rotation'?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack;tracks.push(new C(nodes[ch.target.node].uuid+'.'+({rotation:'quaternion',translation:'position',scale:'scale'}[path]),times,values));}actions[clip.name]=mixer.clipAction(new T.AnimationClip(clip.name,-1,tracks));}actions.Idle.play();r.visible=false;return {r,model,nodes,mixer,actions,current:'Idle',heading:0};}
 function setAvatarAction(a,name,dt,rate=1){if(!a.actions[name])name='Idle';if(name!==a.current){a.mixer.stopAllAction();a.actions[name].reset().setEffectiveWeight(1).setEffectiveTimeScale(rate).play();a.current=name;}a.actions[name].setEffectiveTimeScale(rate);a.mixer.update(dt);}
 function avatarPose(a,u,v,h,dt,moving){let dx=u-a.r.position.x,dz=v-a.r.position.z;a.r.position.set(u,h,v);if(moving&&Math.hypot(dx,dz)<1.1){let target=Math.atan2(dx,dz);a.heading+=Math.atan2(Math.sin(target-a.heading),Math.cos(target-a.heading))*(1-Math.exp(-dt*16));}else if(!moving&&(!thirdPerson||veerState==="Praying"||!Number.isFinite(a.heading)))a.heading=yaw+Math.PI;a.r.rotation.y=a.heading;setAvatarAction(a,moving?(keys.ShiftLeft||keys.ShiftRight?'Run':'Walk'):'Idle',dt);}
 
@@ -5461,11 +5425,11 @@ function v14Geometry(key,a){if(v14Cache.has(key))return v14Cache.get(key);let g=
 const v14Paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.71,metalness:.08,side:T.DoubleSide}),v14Glazing=new T.MeshStandardMaterial({vertexColors:true,metalness:.05,roughness:.18,transparent:true,opacity:.29,depthWrite:false,side:T.DoubleSide});
 function v14Part(parent,key,a,glass=false){let m=new T.Mesh(v14Geometry(key,a),glass?v14Glazing:v14Paint);m.castShadow=!glass;m.receiveShadow=!glass;parent.add(m);return m}
 function kh24BackupBus(root,why){
- 
+ kh24Warn('bus-detail','Detailed bus unavailable. Bus service is running with a simpler model.');
  const packRoot=group(root);
  try{
   if(!Array.isArray(v7Pack.bus)||!v7Pack.bus.length)throw Error('Missing backup bus mesh');
-  const original=v7Model('bus',packRoot);root.userData.kh24BusSource='procedural';return original;
+  const original=v7Model('bus',packRoot);root.userData.kh24BusSource='backup';return original;
  }catch(e){
   packRoot.removeFromParent();
   kh24Warn('bus-backup','Backup bus also unavailable. A lightweight bus keeps the routes playable.');
@@ -5517,7 +5481,7 @@ function v7Model(kind,root,paint=0xf4eee3){
  let g=group(root);if(!v7Geo[kind])v7Geo[kind]=v7Pack[kind].map(a=>{let h=new T.BufferGeometry();h.setAttribute('position',new T.BufferAttribute(unpackVehicle(a.p,Float32Array),3));h.setAttribute('normal',new T.BufferAttribute(Float32Array.from(unpackVehicle(a.n,Int16Array),v=>v/32767),3));h.setIndex(new T.BufferAttribute(unpackVehicle(a.i,Uint16Array),1));h.computeBoundingSphere();return h});
  const busColors={0:0xb8b9b5,1:0x252725,2:0xb8b9b5,3:0x252725,4:0xb8b9b5,5:0x252725,6:0xb8b9b5,7:0x252725,8:0xb32728,9:0xe0c89e,10:0xe8c665,11:0xb52323,12:0xfce9c7,13:0x464b4a,14:0x575a54,15:0xcfc4a5,16:0x444544,17:0xe4dccc,18:0xbc2929,19:0x3f494b,20:0x8caab6,21:0x343837,22:0xf4c96b,23:0xf4c96b,24:0x424b4d,25:0x8caab6,26:0xe0bb52,27:0xc82d2d,28:0x3b3e3c,29:0x3b3e3c,30:0x262a29,31:0x444444,32:0x373a3a,33:0x6d6b62,34:0x53433c,35:0x59473d,36:0x383b38,37:0x383b38,38:0x6c5747,39:0x7b6552,40:0x8a8170,41:0x64665e,42:0x534a45,43:0x534a45};
  const palette=[v7Material(paint,.32,.25),v7Material(0x242729,.88,.03),v7Material(0xa4a7a2,.38,.6)];
- let door;v7Pack[kind].forEach((a,j)=>{let i=+a.name,glass=kind==='bus'&&[20,25].includes(i),mat=kind==='bus'?v7Material(busColors[i]||0x59564f,glass?.18:.62,glass?.04:.16,glass?{transparent:true,opacity:.22,depthWrite:false}:{}):palette[i];let m=new T.Mesh(v7Geo[kind][j],mat);m.castShadow=!glass;m.receiveShadow=true;g.add(m);if(kind==='bus'&&i===18)door=m;});root.userData.vehicleAsset={bus:'Khakata bus',scooter:'Khakata scooter',cycle:'Khakata bicycle'}[kind];return {g,door};
+ let door;v7Pack[kind].forEach((a,j)=>{let i=+a.name,glass=kind==='bus'&&[20,25].includes(i),mat=kind==='bus'?v7Material(busColors[i]||0x59564f,glass?.18:.62,glass?.04:.16,glass?{transparent:true,opacity:.22,depthWrite:false}:{}):palette[i];let m=new T.Mesh(v7Geo[kind][j],mat);m.castShadow=!glass;m.receiveShadow=true;g.add(m);if(kind==='bus'&&i===18)door=m;});root.userData.vehicleAsset={bus:'Mumbai BEST Bus',scooter:'Honda Activa',cycle:'Cycle Bike Lowpoly'}[kind];return {g,door};
 }
 busLife.model.clear();busLife.model.scale.setScalar(1);const v7Bus=v14BusModel(busLife.model);window.kh24BusSource=busLife.model.userData.kh24BusSource;vehicleGroundShadow(busLife.model,3.2,8.9);
 banner(busLife.model,'BEST  •  खाकटा',0,2.31,3.99,1.33,.25,'#272827','#ffcf57');
@@ -5698,7 +5662,7 @@ const v8TruckMats={glass:v7Material(0x90b4c5,.18,.02,{transparent:true,opacity:.
 for(let a of v8AssetPack.truck){let g=v8Geometry(a),mat=v8TruckMats[v8TruckColor(a)],m=new T.Mesh(g,mat);m.receiveShadow=true;m.castShadow=mat!==v8TruckMats.glass;
  if(a.mat===1||a.mat===2){let c=g.boundingBox.getCenter(new T.Vector3()),key=(c.x<0?'L':'R')+Math.round(c.z*2);let wheel=v8GarbageWheels.get(key);if(!wheel){wheel=group(gar,c.x,c.y,c.z);v8GarbageWheels.set(key,wheel)}g.translate(-wheel.position.x,-wheel.position.y,-wheel.position.z);wheel.add(m)}else gar.add(m);
 }
-gar.userData.vehicleAsset='Khakata sanitation truck';vehicleGroundShadow(gar,2.7,6.3);for(let q of [-1,1]){let sign=group(gar,q*1.06,1.73,-.40);sign.rotation.y=q*PI/2;banner(sign,'स्वच्छ खाकटा',0,0,.01,2.1,.37,'#215d35','#fff2c3')}
+gar.userData.vehicleAsset='HK Garbage Truck 001';vehicleGroundShadow(gar,2.7,6.3);for(let q of [-1,1]){let sign=group(gar,q*1.06,1.73,-.40);sign.rotation.y=q*PI/2;banner(sign,'स्वच्छ खाकटा',0,0,.01,2.1,.37,'#215d35','#fff2c3')}
 const v8GarbageRig=makeAvatar(street,true);styleVillager(v8GarbageRig,3);v8GarbageRig.r.scale.multiplyScalar(.92);
 const v8GarbageBlocks=Array.from({length:3},()=>[garbage.u,garbage.v,.79,.79]);blocks.push(...v8GarbageBlocks);
 function v8GarbageTick(dt){
@@ -10418,7 +10382,12 @@ function addPrimitiveAttributes( geometry, primitiveDef, parser ) {
 return GLTFLoader;
 
 })();
-const v9Assets=Object.fromEntries(["hen","labrador","rooster","basenji","woman","cat"].map(k=>[k,window.khPublicAnimal(k)]));
+const v9Assets64={"hen":window.KHAssets["animals/hen"],"labrador":window.KHAssets["animals/labrador"],"rooster":window.KHAssets["animals/rooster"],"basenji":window.KHAssets["animals/basenji"],"woman":window.KHAssets["animals/woman"],"cat":window.KHAssets["animals/cat"]}, v9Assets={};
+const v9Loader=new V9GLTFLoader();
+if(typeof MeshoptDecoder!=='undefined'&&v9Loader.setMeshoptDecoder)v9Loader.setMeshoptDecoder(MeshoptDecoder);
+await Promise.all(Object.entries(v9Assets64).map(async ([key,data])=>{
+ const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));v9Assets[key]=await v9Loader.parseAsync(bytes.buffer,'');delete v9Assets64[key];
+}));
 function v9Clone(source){const lookup=new Map(),original=new Map(),copy=source.clone(true);function walk(a,b){lookup.set(a,b);original.set(b,a);for(let i=0;i<a.children.length;i++)walk(a.children[i],b.children[i]);}walk(source,copy);copy.traverse(o=>{if(!o.isSkinnedMesh)return;const a=original.get(o);o.skeleton=a.skeleton.clone();o.skeleton.bones=a.skeleton.bones.map(b=>lookup.get(b));o.bind(o.skeleton,a.bindMatrix);});return copy;}
 const v9ColorCache=new Map();
 function v9ColorGeometry(geo,key,style,name=''){
@@ -10455,7 +10424,7 @@ function v9Rigged(key,height,style,parent=street){
  return actor;
 }
 function v9Animate(a,state,dt){
- 
+ if(a.key==='labrador'){v9LabPose(a,state,dt);return;}
  let clip=v9FindClip(a.key,state);
  if(clip&&clip!==a.clip){let from=a.clip&&a.mixer.existingAction(a.clip),to=a.mixer.clipAction(clip);to.reset().setEffectiveWeight(1).play();if(from)from.crossFadeTo(to,.19,false);a.clip=clip;}
  if(a.clip){let act=a.mixer.clipAction(a.clip);if(a.key==='cat'){act.paused=state!=='walk'&&state!=='run';if(act.paused&&a.state!==state){act.time=0;a.mixer.update(0);}}else act.setEffectiveTimeScale(state==='run'?1.2:1);a.mixer.update(dt);}
@@ -10497,18 +10466,17 @@ function v9WomanPose(a,dt,moving,fallen,talking){
 }
 // Labrador archive contains three distinct static poses. Use its sitting and standing meshes,
 // reconstruct material colours, and rig the standing mesh for a small gait/head motion.
-const v9LabMeshes={sit:new T.BoxGeometry(.42,.56,.73).translate(0,.28,0),walk:new T.BoxGeometry(.43,.61,.83).translate(0,.305,0)};
+const v9LabMeshes={};v9Assets.labrador.scene.traverse(o=>{if(o.isMesh){let k=o.name.includes('_E_')?'sit':o.name.includes('_C_')?'walk':'lie';v9LabMeshes[k]=o.geometry;}});
 function v9LabGeometry(state){const g=v9LabMeshes[state].clone();g.computeBoundingBox();const b=g.boundingBox,center=b.getCenter(new T.Vector3());g.translate(-center.x,-b.min.y,-center.z);g.rotateY(state==='walk'?-2.43:state==='sit'?-1.78:-.87);g.computeBoundingBox();let b2=g.boundingBox,cc=b2.getCenter(new T.Vector3());g.translate(-cc.x,-b2.min.y,-cc.z);g.scale(.78/(b2.max.y-b2.min.y),.78/(b2.max.y-b2.min.y),.78/(b2.max.y-b2.min.y));let p=g.attributes.position,c=new Float32Array(p.count*3),gold=new T.Color(0xd9a34d);for(let i=0;i<p.count;i++)gold.toArray(c,i*3);g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();g.computeBoundingSphere();return g;}
 const v9LabSit=v9LabGeometry('sit'),v9LabWalk=v9LabGeometry('walk');
-function v9LabradorOld(parent=street){
+function v9Labrador(parent=street){
  const root=group(parent),sit=new T.Mesh(v9LabSit,v9MeshMat()),g=v9LabWalk.clone();g.computeBoundingBox();let box=g.boundingBox,size=box.getSize(new T.Vector3()),p=g.attributes.position,idx=new Uint16Array(p.count*4),w=new Float32Array(p.count*4);
  const joints=[[0,0,0],[0,.53,.32],[-.14,.37,.30],[.14,.37,.30],[-.15,.38,-.32],[.15,.38,-.32]],bones=joints.map((q,i)=>{let b=new T.Bone();b.position.set(...q);if(i)b.name='LabJoint'+i;return b;});
  for(let i=1;i<bones.length;i++)bones[0].add(bones[i]);
  for(let i=0;i<p.count;i++){let xx=p.getX(i),y=p.getY(i),z=p.getZ(i),leg=(1-T.MathUtils.smoothstep(y,.25,.43)),head=T.MathUtils.smoothstep(z,.23,.39)*T.MathUtils.smoothstep(y,.42,.59),n=(z>0?2:4)+(xx>0?1:0);idx[i*4]=0;idx[i*4+1]=1;idx[i*4+2]=n;w[i*4]=Math.max(0,1-head-leg);w[i*4+1]=head;w[i*4+2]=leg;let sum=w[i*4]+w[i*4+1]+w[i*4+2]||1;for(let j=0;j<4;j++)w[i*4+j]/=sum;}
  g.setAttribute('skinIndex',new T.BufferAttribute(idx,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4));let walk=new T.SkinnedMesh(g,v9MeshMat());walk.add(bones[0]);root.add(sit,walk);walk.updateMatrixWorld(true);walk.bind(new T.Skeleton(bones));walk.visible=false;walk.frustumCulled=false;for(let m of [sit,walk]){m.castShadow=true;m.receiveShadow=true;}return {root,sit,walk,bones,key:'labrador',phase:0,state:'rest'};
 }
-function v9Labrador(parent=street){return v9Rigged("labrador",.68,0xcf9b5d,parent);}
-function v9LabPoseOld(a,state,dt){a.phase+=dt*(state==='walk'?9:4);a.sit.visible=state==='rest'||state==='idle';a.walk.visible=!a.sit.visible;let f=state==='walk'?Math.sin(a.phase)*.36:0;a.bones[2].rotation.x=f;a.bones[3].rotation.x=-f;a.bones[4].rotation.x=-f;a.bones[5].rotation.x=f;a.bones[1].rotation.x=state==='bark'?Math.sin(a.phase*3)*.15:Math.sin(a.phase)*.025;a.walk.position.y=state==='walk'?Math.abs(f)*.025:0;a.state=state;}
+function v9LabPose(a,state,dt){a.phase+=dt*(state==='walk'?9:4);a.sit.visible=state==='rest'||state==='idle';a.walk.visible=!a.sit.visible;let f=state==='walk'?Math.sin(a.phase)*.36:0;a.bones[2].rotation.x=f;a.bones[3].rotation.x=-f;a.bones[4].rotation.x=-f;a.bones[5].rotation.x=f;a.bones[1].rotation.x=state==='bark'?Math.sin(a.phase*3)*.15:Math.sin(a.phase)*.025;a.walk.position.y=state==='walk'?Math.abs(f)*.025:0;a.state=state;}
 // Reuse original sandbox animals for interaction locations, no playable mode.
 const v9Animals=[],v9DogColors=[0xb37340,0x80502f,0xd6ac72,0x744a38,0xc79450,0xb6a392,0x7f6352];
 const v9RestRegions=[];
@@ -10790,10 +10758,11 @@ function v11Environment(dt,oldX,oldZ){
  }else if(!d)v11Stuck=0;
 }
 // Replace the old primitives with the supplied, animated GLB. Preserve ride location and controls.
-const v11HorseAsset=window.khPublicAnimal("horse");
-const v11HorseModel=v11HorseAsset.scene, v11HorseFit=new T.Group();horse.clear();horse.add(v11HorseFit);v11HorseFit.add(v11HorseModel);horse.userData.vehicleAsset='Khakata procedural horse';
+const v11HorseBytes=Uint8Array.from(atob(window.KHAssets["animals/horse"]),l=>l.charCodeAt(0));
+const v11HorseAsset=await v9Loader.parseAsync(v11HorseBytes.buffer,'');
+const v11HorseModel=v11HorseAsset.scene, v11HorseFit=new T.Group();horse.clear();horse.add(v11HorseFit);v11HorseFit.add(v11HorseModel);horse.userData.vehicleAsset='Horse.glb • kenchoo';
 v11HorseModel.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,c=new Float32Array(p.count*3),b=new T.Color(0x774323),dark=new T.Color(0x2b1a13),light=new T.Color(0xaa7146);
- for(let i=0;i<p.count;i++){let y=p.getY(i),z=p.getZ(i),col=o.material.color.clone();if(o.isSkinnedMesh){col.lerp(light,T.MathUtils.clamp((y-.4)*.25,0,.34));if(y<.17||z<-.47&&y>.65||y>1.67&&z>.25&&z<.97)col.lerp(dark,.84);if(z>1.19)col.lerp(dark,.53);col.multiplyScalar(.91+.09*Math.sin(y*25+z*14)**2)}col.toArray(c,i*3)}
+ for(let i=0;i<p.count;i++){let y=p.getY(i),z=p.getZ(i),col=o.isSkinnedMesh?b.clone():new T.Color(0x171511);if(o.isSkinnedMesh){col.lerp(light,T.MathUtils.clamp((y-.4)*.25,0,.34));if(y<.17||z<-.47&&y>.65||y>1.67&&z>.25&&z<.97)col.lerp(dark,.84);if(z>1.19)col.lerp(dark,.53);col.multiplyScalar(.91+.09*Math.sin(y*25+z*14)**2)}col.toArray(c,i*3)}
  o.geometry.setAttribute('color',new T.BufferAttribute(c,3));o.material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.82,metalness:0,side:T.DoubleSide});o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
 });
 const v11HorseMixer=new T.AnimationMixer(v11HorseModel),v11HorseClip=v11HorseAsset.animations[0],v11HorseAction=v11HorseClip&&v11HorseMixer.clipAction(v11HorseClip);
@@ -11831,7 +11800,104 @@ const veerSites=[
 ];
 const veerClips=new Map(),veerVisitors=[],veerLegacyFactory=makeAvatar;
 let veerTemplate=null,veerFit=1,veerGround=0,veerLoaded=false,veerSite=null,veerState='Idle',veerTime=0,veerDuration=0,veerCooldown=0,veerImpactCooldown=0,veerBlockedTime=0;
-function veerMake(parent){const rig=makeAvatar(parent);return rig;}
+const veerNormalize=n=>n.replace(/^mixamorig[:_]?/i,'');
+const veerLoader=new V9GLTFLoader();veerLoader.setMeshoptDecoder(MeshoptDecoder);
+async function veerLoad(path){
+ const base='assets/player/';
+ if(path!=='Veer.glb')return new Promise((resolve,reject)=>veerLoader.load(base+path,resolve,undefined,reject));
+ const names=["Veer.glb.part00", "Veer.glb.part01", "Veer.glb.part02", "Veer.glb.part03"];
+ const chunks=await Promise.all(names.map(async name=>{
+   const res=await fetch(base+name);
+   if(!res.ok)throw new Error('Could not load '+name+' ('+res.status+')');
+   return new Uint8Array(await res.arrayBuffer());
+ }));
+ const data=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));
+ let offset=0;
+ for(const chunk of chunks){data.set(chunk,offset);offset+=chunk.length;}
+ return veerLoader.parseAsync(data.buffer,base);
+}
+
+function veerBoneMap(root){const out=new Map();root.traverse(o=>{if(o.isBone||/^mixamorig/i.test(o.name))out.set(veerNormalize(o.name),o)});return out;}
+function veerRest(root,bones){
+ root.updateMatrixWorld(true);return new Map([...bones].map(([name,b])=>[name,{q:b.quaternion.clone(),p:b.position.clone(),w:b.getWorldQuaternion(new T.Quaternion()),wp:b.getWorldPosition(new T.Vector3()),parent:b.parent.getWorldQuaternion(new T.Quaternion())}]));
+}
+// Identical Mixamo skeletons in the supplied GLBs use different root axes.
+// Retain relative hip vertical movement; remove horizontal root motion so the
+// game collision controller, not the animation file, owns world coordinates.
+function veerSuppliedClip(g,name,target,rest){
+ const src=veerBoneMap(g.scene),sr=veerRest(g.scene,src),tracks=[];
+ for(const t of g.animations[0].tracks){
+  const dot=t.name.lastIndexOf('.'),key=veerNormalize(t.name.slice(0,dot)),prop=t.name.slice(dot+1),s=sr.get(key),d=rest.get(key);
+  if(!s||!d||!target.has(key))continue;
+  if(prop==='quaternion'){
+   const vals=t.values.slice(),delta=d.q.clone().multiply(s.q.clone().invert());
+   for(let i=0;i<vals.length;i+=4){const q=new T.Quaternion().fromArray(vals,i);q.premultiply(delta).normalize().toArray(vals,i);}
+   tracks.push(new T.QuaternionKeyframeTrack(key+'.quaternion',t.times.slice(),vals));
+  }else if(prop==='position'&&key==='Hips'){
+   const vals=t.values.slice(),axis=d.parent.clone().invert().multiply(s.parent);
+   for(let i=0;i<vals.length;i+=3){const v=new T.Vector3().fromArray(vals,i).sub(s.p);
+    // Strip horizontal drift in source world axes.
+    v.applyQuaternion(s.parent);v.x=0;v.z=0;v.applyQuaternion(d.parent.clone().invert()).add(d.p).toArray(vals,i);
+   }
+   tracks.push(new T.VectorKeyframeTrack(key+'.position',t.times.slice(),vals));
+  }
+ }
+ if(tracks.length<20)throw new Error('Insufficient mapped joints for '+name+': '+tracks.length);
+ return new T.AnimationClip(name,g.animations[0].duration,tracks);
+}
+// Bake the existing gait/seat animations onto the new proportions using
+// world-space rest-pose rotation deltas. Only the action data is reused.
+function veerRetargetLegacy(old,target,destRest){
+ old.mixer.stopAllAction();const source=new Map(old.nodes.filter(n=>n.isBone).map(n=>[n.name,n]));
+ const sr=veerRest(old.model,source),root=veerTemplate.scene;
+ const ordered=[...target].sort(([,a],[,b])=>{const depth=o=>{let d=0;while(o.parent){d++;o=o.parent}return d};return depth(a)-depth(b)});
+ const inverseFit=1/veerFit;
+ for(const name of ['Idle','Walk','Run','Sit idle (chair)','Ride bicycle','Ride motorcycle','Ride horse (trot)','Wave','Use / press']){
+  const action=old.actions[name];if(!action)continue;const duration=action.getClip().duration;
+  const steps=Math.max(2,Math.ceil(duration*24)),times=Array.from({length:steps+1},(_,i)=>duration*i/steps);
+  const vals=new Map(ordered.map(([k])=>[k,[]])),hipVals=[];
+  old.mixer.stopAllAction();action.reset().setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play();
+  for(const time of times){
+   old.mixer.setTime(time);old.model.updateMatrixWorld(true);
+   const desired=new Map();
+   for(const [key,b] of ordered){
+    const d=destRest.get(key),s=sr.get(key),sBone=source.get(key);
+    const parentKey=veerNormalize(b.parent.name),pq=desired.get(parentKey)||d.parent;
+    let w=pq.clone().multiply(d.q);
+    if(s&&sBone){
+     // Both skeletons use +Y down each bone. Preserve the target's rest
+     // twist, but align its limb axis to the animated source limb, even
+     // where the source is A-pose and the replacement is T-pose.
+     const pose=sBone.getWorldQuaternion(new T.Quaternion());
+     w=pose.clone().multiply(s.w.clone().invert()).multiply(d.w);
+     const from=new T.Vector3(0,1,0).applyQuaternion(w),to=new T.Vector3(0,1,0).applyQuaternion(pose);
+     w.premultiply(new T.Quaternion().setFromUnitVectors(from,to)).normalize();
+    }
+    desired.set(key,w);const q=pq.clone().invert().multiply(w).normalize();let arr=vals.get(key);
+    if(arr.length&&q.dot(new T.Quaternion().fromArray(arr,arr.length-4))<0)q.set(-q.x,-q.y,-q.z,-q.w);
+    arr.push(...q.toArray());
+   }
+   const sHip=source.get('Hips'),d=destRest.get('Hips'),ds=sr.get('Hips');
+   const h=sHip.getWorldPosition(new T.Vector3()).sub(ds.wp);h.x=0;h.z=0;
+   const factor=inverseFit/Math.max(.00001,target.get('Hips').parent.getWorldScale(new T.Vector3()).y);
+   h.multiplyScalar(factor).applyQuaternion(d.parent.clone().invert()).add(d.p);hipVals.push(...h.toArray());
+  }
+  const tracks=ordered.map(([k])=>new T.QuaternionKeyframeTrack(k+'.quaternion',times,vals.get(k)));
+  tracks.push(new T.VectorKeyframeTrack('Hips.position',times,hipVals));
+  veerClips.set(name,new T.AnimationClip(name,duration,tracks));
+ }
+ old.mixer.stopAllAction();
+}
+function veerMake(parent){
+ const r=group(parent),model=v9Clone(veerTemplate.scene),fit=group(r);
+ fit.scale.setScalar(veerFit);fit.position.y=veerGround;fit.add(model);
+ const nodes=[...veerBoneMap(model).values()];nodes.forEach(n=>n.name=veerNormalize(n.name));fit.updateMatrixWorld(true);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+ const mixer=new T.AnimationMixer(model),actions={};
+ for(const [name,clip] of veerClips)actions[name]=mixer.clipAction(clip);
+ actions.Idle.play();r.visible=false;
+ return {r,model,nodes,mixer,actions,current:'Idle',heading:0,veerNew:true,veerBoneScale:nodes.find(n=>n.name==='Head').getWorldScale(new T.Vector3()).x};
+}
 const veerLegacySetAction=setAvatarAction;
 setAvatarAction=(a,name,dt,rate=1)=>{
  if(!a.veerNew)return veerLegacySetAction(a,name,dt,rate);
@@ -11941,14 +12007,37 @@ updates.push(veerTick);
 // panel hidden there while preserving the indoor camera and navigation.
 const veerOldHouseFrame=houseFrame;
 houseFrame=dt=>{veerTick(dt);veerOldHouseFrame(dt);};
-for(const [name,action] of Object.entries(avatar.actions))veerClips.set(name,action.getClip());
-veerLoaded=true;
-for(const s of veerSites)for(let i=0;i<2;i++){
- const p=safeNear(s.x+(i?1.7:-1.7),s.z-.8,.27),h=safeNear(p[0]+(i?2.4:-2.4),p[1]+2.7,.27),rig=makeAvatar(street,true);
- rig.r.position.set(h[0],ridgeHeight(h[0],h[1]),h[1]);veerVisitors.push({site:s,rig,pray:p,home:h,offset:i*8+(s.kind==='hill'?11:0)});
-}
+try{
+ const [body,jump,fall,pray]=await Promise.all(['Veer.glb','Jump.glb','Fall-Flat.glb','Praying.glb'].map(veerLoad));
+ veerTemplate=body;body.scene.updateMatrixWorld(true);
+ const box=new T.Box3().setFromObject(body.scene,true);veerFit=1.76/Math.max(.001,box.max.y-box.min.y);veerGround=-box.min.y*veerFit;
+ const target=veerBoneMap(body.scene),rest=veerRest(body.scene,target);
+ veerRetargetLegacy(avatar,target,rest);
+ for(const [g,name] of [[jump,'Jump'],[fall,'Fall Flat'],[pray,'Praying'],[body,'Ducking']])veerClips.set(name,veerSuppliedClip(g,name,target,rest));
+ const replacement=veerMake(street),prior=avatar.r;
+ v13PlayerMaterialCache.delete(avatar);v13HeadAccessories.delete(avatar);v12Accessories.delete(avatar);
+ Object.assign(avatar,replacement);prior.removeFromParent();
+ headBone=avatar.nodes.find(n=>n.name==='Head');headScale=headBone.scale.clone();
+ v13ApplyAvatar(avatar);
+ // The original NPC factory remains unchanged. Only player/wardrobe rigs
+ // switch to the new FBX character.
+ makeAvatar=(parent,npc=false)=>(!npc||parent===v13PreviewScene)?veerMake(parent):veerLegacyFactory(parent,npc);
+ for(const s of veerSites){
+  for(let i=0;i<2;i++){
+   const p=safeNear(s.x+(i?1.7:-1.7),s.z-.8,.27);
+   let h=p.slice();for(let a of [i?.58:-.58,i?1.12:-1.12,0,1.57,-1.57,Math.PI]){
+    const candidate=[p[0]+Math.sin(a)*4.3,p[1]+Math.cos(a)*4.3];
+    if(Array.from({length:15},(_,j)=>j/14).every(t=>clearAt(T.MathUtils.lerp(p[0],candidate[0],t),T.MathUtils.lerp(p[1],candidate[1],t),.27,null))){h=candidate;break;}
+   }
+   const rig=veerMake(street);rig.r.position.set(h[0],ridgeHeight(h[0],h[1]),h[1]);rig.r.visible=true;
+   rig.model.traverse(o=>{if(o.isMesh&&/top/i.test(o.name+' '+o.material.name)){o.material=o.material.clone();o.material.color.setHex(i?0x89a9ba:0xc9ad82);}});
+   veerVisitors.push({site:s,rig,pray:p,home:h,offset:i*8+(s.kind==='hill'?11:0)});
+  }
+ }
+ veerLoaded=true;
+}catch(e){console.error('Veer character integration failed; original avatar retained',e);window.veerError=String(e);}
 v13Guide.unshift(['वीर · एनिमेशन और धार्मिक स्थान',[['Space','पैदल चलते समय जंप। वाहन में ब्रेक और ईगल व्यू में ऊपर उड़ना पहले जैसा है।'],['Z','झुकने (Ducking) का एनिमेशन।'],['Fall Flat','कठोर टक्कर या बाधा से टकराते हुए जंप करने पर गिरना। फिर वीर स्वतः उठता है।'],['P','मंदिर, मस्जिद या बुद्ध विहार के पास प्रार्थना शुरू / बंद करें।'],['B','पास के मंदिर या विहार में घंटी; मस्जिद में अभिवादन।'],['X','स्थान के अनुसार आरती, अज़ान या बुद्ध वंदना।']]]);v13RenderGuide();
-window.veerDebug=()=>({loaded:veerLoaded,error:window.veerError,model:'Original procedural Veer',clips:[...veerClips].map(([name,c])=>[name,c.duration,c.tracks.length]),state:veerState,animation:avatar.current,site:veerSite?.name,buttons:!veerPanel.hidden,visible:avatar.r.visible,position:avatar.r.position.toArray(),head:headBone?.getWorldPosition(new T.Vector3()).toArray(),visitors:veerVisitors.map(v=>({site:v.site.name,animation:v.rig.current,position:v.rig.r.position.toArray()}))});
+window.veerDebug=()=>({loaded:veerLoaded,error:window.veerError,model:avatar.veerNew?'Veer.glb':'legacy',clips:[...veerClips].map(([name,c])=>[name,c.duration,c.tracks.length]),state:veerState,animation:avatar.current,site:veerSite?.name,buttons:!veerPanel.hidden,visible:avatar.r.visible,position:avatar.r.position.toArray(),head:headBone?.getWorldPosition(new T.Vector3()).toArray(),visitors:veerVisitors.map(v=>({site:v.site.name,animation:v.rig.current,position:v.rig.r.position.toArray()}))});
 window.veerTest={fall:veerFall,tick(dt){life+=dt;veerTick(dt);walk(dt);playerCamera(dt);},site(i){const s=veerSites[i];return v13Test.at(s.x,s.z,0);},render(){review.draw(performance.now()+16);},pose(){avatar.r.updateMatrixWorld(true);return Object.fromEntries(['Hips','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightHand','LeftFoot','RightFoot'].map(n=>[n,bone(n).getWorldPosition(new T.Vector3()).toArray()]));},
  obstacleJump(){
   const hit=blocks.find(b=>Math.hypot(b[0]+31,b[1]+50)<15&&b[2]>.2&&b[3]>.2&&clearAt(b[0]+b[2]+.31,b[1],.235,null)&&!clearAt(b[0]+b[2]-.1,b[1],.235,null));

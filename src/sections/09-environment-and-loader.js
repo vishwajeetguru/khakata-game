@@ -76,7 +76,7 @@ const v8TruckMats={glass:v7Material(0x90b4c5,.18,.02,{transparent:true,opacity:.
 for(let a of v8AssetPack.truck){let g=v8Geometry(a),mat=v8TruckMats[v8TruckColor(a)],m=new T.Mesh(g,mat);m.receiveShadow=true;m.castShadow=mat!==v8TruckMats.glass;
  if(a.mat===1||a.mat===2){let c=g.boundingBox.getCenter(new T.Vector3()),key=(c.x<0?'L':'R')+Math.round(c.z*2);let wheel=v8GarbageWheels.get(key);if(!wheel){wheel=group(gar,c.x,c.y,c.z);v8GarbageWheels.set(key,wheel)}g.translate(-wheel.position.x,-wheel.position.y,-wheel.position.z);wheel.add(m)}else gar.add(m);
 }
-gar.userData.vehicleAsset='Khakata sanitation truck';vehicleGroundShadow(gar,2.7,6.3);for(let q of [-1,1]){let sign=group(gar,q*1.06,1.73,-.40);sign.rotation.y=q*PI/2;banner(sign,'स्वच्छ खाकटा',0,0,.01,2.1,.37,'#215d35','#fff2c3')}
+gar.userData.vehicleAsset='HK Garbage Truck 001';vehicleGroundShadow(gar,2.7,6.3);for(let q of [-1,1]){let sign=group(gar,q*1.06,1.73,-.40);sign.rotation.y=q*PI/2;banner(sign,'स्वच्छ खाकटा',0,0,.01,2.1,.37,'#215d35','#fff2c3')}
 const v8GarbageRig=makeAvatar(street,true);styleVillager(v8GarbageRig,3);v8GarbageRig.r.scale.multiplyScalar(.92);
 const v8GarbageBlocks=Array.from({length:3},()=>[garbage.u,garbage.v,.79,.79]);blocks.push(...v8GarbageBlocks);
 function v8GarbageTick(dt){

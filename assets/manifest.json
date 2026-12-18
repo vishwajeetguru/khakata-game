@@ -1,7 +1,644 @@
-{
-  "visuals": "Original meshes and generated textures in src/public-models.js and src/public-art.js",
-  "routes": [
-    "assets/models/routes/bus.js",
-    "assets/models/routes/vendor.js"
-  ]
-}
+[
+  {
+    "id": "city-npcs/npcs-01",
+    "file": "assets/models/city-npcs/npcs-01.js"
+  },
+  {
+    "id": "city-npcs/npcs-02",
+    "file": "assets/models/city-npcs/npcs-02.js"
+  },
+  {
+    "id": "city-npcs/npcs-03",
+    "file": "assets/models/city-npcs/npcs-03.js"
+  },
+  {
+    "id": "city-npcs/npcs-04",
+    "file": "assets/models/city-npcs/npcs-04.js"
+  },
+  {
+    "id": "city-npcs/npcs-05",
+    "file": "assets/models/city-npcs/npcs-05.js"
+  },
+  {
+    "id": "city-npcs/npcs-06",
+    "file": "assets/models/city-npcs/npcs-06.js"
+  },
+  {
+    "id": "city-npcs/npcs-07",
+    "file": "assets/models/city-npcs/npcs-07.js"
+  },
+  {
+    "id": "city-npcs/npcs-08",
+    "file": "assets/models/city-npcs/npcs-08.js"
+  },
+  {
+    "id": "city-npcs/npcs-09",
+    "file": "assets/models/city-npcs/npcs-09.js"
+  },
+  {
+    "id": "city-npcs/npcs-10",
+    "file": "assets/models/city-npcs/npcs-10.js"
+  },
+  {
+    "id": "city-npcs/npcs-11",
+    "file": "assets/models/city-npcs/npcs-11.js"
+  },
+  {
+    "id": "city-npcs/npcs-12",
+    "file": "assets/models/city-npcs/npcs-12.js"
+  },
+  {
+    "id": "city-npcs/npcs-13",
+    "file": "assets/models/city-npcs/npcs-13.js"
+  },
+  {
+    "id": "city-npcs/npcs-14",
+    "file": "assets/models/city-npcs/npcs-14.js"
+  },
+  {
+    "id": "city-npcs/npcs-15",
+    "file": "assets/models/city-npcs/npcs-15.js"
+  },
+  {
+    "id": "city-npcs/npcs-16",
+    "file": "assets/models/city-npcs/npcs-16.js"
+  },
+  {
+    "id": "city-npcs/npcs-17",
+    "file": "assets/models/city-npcs/npcs-17.js"
+  },
+  {
+    "id": "city-npcs/npcs-18",
+    "file": "assets/models/city-npcs/npcs-18.js"
+  },
+  {
+    "id": "city-npcs/npcs-19",
+    "file": "assets/models/city-npcs/npcs-19.js"
+  },
+  {
+    "id": "city-npcs/npcs-20",
+    "file": "assets/models/city-npcs/npcs-20.js"
+  },
+  {
+    "id": "city-npcs/npcs-21",
+    "file": "assets/models/city-npcs/npcs-21.js"
+  },
+  {
+    "id": "city-npcs/npcs-22",
+    "file": "assets/models/city-npcs/npcs-22.js"
+  },
+  {
+    "id": "city-npcs/npcs-23",
+    "file": "assets/models/city-npcs/npcs-23.js"
+  },
+  {
+    "id": "city-npcs/npcs-24",
+    "file": "assets/models/city-npcs/npcs-24.js"
+  },
+  {
+    "id": "city-npcs/npcs-25",
+    "file": "assets/models/city-npcs/npcs-25.js"
+  },
+  {
+    "id": "city-npcs/npcs-26",
+    "file": "assets/models/city-npcs/npcs-26.js"
+  },
+  {
+    "id": "city-npcs/npcs-27",
+    "file": "assets/models/city-npcs/npcs-27.js"
+  },
+  {
+    "id": "city-npcs/npcs-28",
+    "file": "assets/models/city-npcs/npcs-28.js"
+  },
+  {
+    "id": "city-npcs/npcs-29",
+    "file": "assets/models/city-npcs/npcs-29.js"
+  },
+  {
+    "id": "city-npcs/npcs-30",
+    "file": "assets/models/city-npcs/npcs-30.js"
+  },
+  {
+    "id": "city-npcs/npcs-31",
+    "file": "assets/models/city-npcs/npcs-31.js"
+  },
+  {
+    "id": "city-npcs/npcs-32",
+    "file": "assets/models/city-npcs/npcs-32.js"
+  },
+  {
+    "id": "city-npcs/npcs-33",
+    "file": "assets/models/city-npcs/npcs-33.js"
+  },
+  {
+    "id": "city-npcs/npcs-34",
+    "file": "assets/models/city-npcs/npcs-34.js"
+  },
+  {
+    "id": "city-npcs/npcs-35",
+    "file": "assets/models/city-npcs/npcs-35.js"
+  },
+  {
+    "id": "city-npcs/npcs-36",
+    "file": "assets/models/city-npcs/npcs-36.js"
+  },
+  {
+    "id": "city-npcs/npcs-37",
+    "file": "assets/models/city-npcs/npcs-37.js"
+  },
+  {
+    "id": "city-npcs/npcs-38",
+    "file": "assets/models/city-npcs/npcs-38.js"
+  },
+  {
+    "id": "city-npcs/npcs-39",
+    "file": "assets/models/city-npcs/npcs-39.js"
+  },
+  {
+    "id": "city-npcs/npcs-40",
+    "file": "assets/models/city-npcs/npcs-40.js"
+  },
+  {
+    "id": "city-npcs/npcs-41",
+    "file": "assets/models/city-npcs/npcs-41.js"
+  },
+  {
+    "id": "city-npcs/npcs-42",
+    "file": "assets/models/city-npcs/npcs-42.js"
+  },
+  {
+    "id": "city-npcs/npcs-43",
+    "file": "assets/models/city-npcs/npcs-43.js"
+  },
+  {
+    "id": "city-npcs/npcs-44",
+    "file": "assets/models/city-npcs/npcs-44.js"
+  },
+  {
+    "id": "city-npcs/npcs-45",
+    "file": "assets/models/city-npcs/npcs-45.js"
+  },
+  {
+    "id": "city-npcs/npcs-46",
+    "file": "assets/models/city-npcs/npcs-46.js"
+  },
+  {
+    "id": "city-npcs/npcs-47",
+    "file": "assets/models/city-npcs/npcs-47.js"
+  },
+  {
+    "id": "city-npcs/npcs-48",
+    "file": "assets/models/city-npcs/npcs-48.js"
+  },
+  {
+    "id": "city-npcs/npcs-49",
+    "file": "assets/models/city-npcs/npcs-49.js"
+  },
+  {
+    "id": "city-npcs/npcs-50",
+    "file": "assets/models/city-npcs/npcs-50.js"
+  },
+  {
+    "id": "vehicles/akolaModels-bus",
+    "file": "assets/models/vehicles/akolaModels-bus.js"
+  },
+  {
+    "id": "vehicles/akolaModels-busFar",
+    "file": "assets/models/vehicles/akolaModels-busFar.js"
+  },
+  {
+    "id": "vehicles/akolaModels-taxi",
+    "file": "assets/models/vehicles/akolaModels-taxi.js"
+  },
+  {
+    "id": "metadata/akolaModels-stats",
+    "file": "assets/models/metadata/akolaModels-stats.js"
+  },
+  {
+    "id": "city-buildings/nadezhin0",
+    "file": "assets/models/city-buildings/nadezhin0.js"
+  },
+  {
+    "id": "city-buildings/nadezhin1",
+    "file": "assets/models/city-buildings/nadezhin1.js"
+  },
+  {
+    "id": "city-buildings/nadezhin2",
+    "file": "assets/models/city-buildings/nadezhin2.js"
+  },
+  {
+    "id": "city-buildings/nadezhin3",
+    "file": "assets/models/city-buildings/nadezhin3.js"
+  },
+  {
+    "id": "city-buildings/nadezhin4",
+    "file": "assets/models/city-buildings/nadezhin4.js"
+  },
+  {
+    "id": "city-buildings/nadezhin5",
+    "file": "assets/models/city-buildings/nadezhin5.js"
+  },
+  {
+    "id": "city-buildings/multi",
+    "file": "assets/models/city-buildings/multi.js"
+  },
+  {
+    "id": "city-buildings/residential",
+    "file": "assets/models/city-buildings/residential.js"
+  },
+  {
+    "id": "city-buildings/stylized",
+    "file": "assets/models/city-buildings/stylized.js"
+  },
+  {
+    "id": "city-buildings/moscow",
+    "file": "assets/models/city-buildings/moscow.js"
+  },
+  {
+    "id": "city-buildings/mall1",
+    "file": "assets/models/city-buildings/mall1.js"
+  },
+  {
+    "id": "city-buildings/mall2",
+    "file": "assets/models/city-buildings/mall2.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-01",
+    "file": "assets/models/city-vehicles/vehicles-01.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-02",
+    "file": "assets/models/city-vehicles/vehicles-02.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-03",
+    "file": "assets/models/city-vehicles/vehicles-03.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-04",
+    "file": "assets/models/city-vehicles/vehicles-04.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-05",
+    "file": "assets/models/city-vehicles/vehicles-05.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-06",
+    "file": "assets/models/city-vehicles/vehicles-06.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-07",
+    "file": "assets/models/city-vehicles/vehicles-07.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-08",
+    "file": "assets/models/city-vehicles/vehicles-08.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-09",
+    "file": "assets/models/city-vehicles/vehicles-09.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-10",
+    "file": "assets/models/city-vehicles/vehicles-10.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-11",
+    "file": "assets/models/city-vehicles/vehicles-11.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-12",
+    "file": "assets/models/city-vehicles/vehicles-12.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-13",
+    "file": "assets/models/city-vehicles/vehicles-13.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-14",
+    "file": "assets/models/city-vehicles/vehicles-14.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-15",
+    "file": "assets/models/city-vehicles/vehicles-15.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-16",
+    "file": "assets/models/city-vehicles/vehicles-16.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-17",
+    "file": "assets/models/city-vehicles/vehicles-17.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-18",
+    "file": "assets/models/city-vehicles/vehicles-18.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-19",
+    "file": "assets/models/city-vehicles/vehicles-19.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-20",
+    "file": "assets/models/city-vehicles/vehicles-20.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-21",
+    "file": "assets/models/city-vehicles/vehicles-21.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-22",
+    "file": "assets/models/city-vehicles/vehicles-22.js"
+  },
+  {
+    "id": "city-vehicles/vehicles-23",
+    "file": "assets/models/city-vehicles/vehicles-23.js"
+  },
+  {
+    "id": "metadata/akolaV15Models-stats",
+    "file": "assets/models/metadata/akolaV15Models-stats.js"
+  },
+  {
+    "id": "environment/akolaV15Models-bridge",
+    "file": "assets/models/environment/akolaV15Models-bridge.js"
+  },
+  {
+    "id": "environment/akolaV15Models-road",
+    "file": "assets/models/environment/akolaV15Models-road.js"
+  },
+  {
+    "id": "animals/cattleAsset",
+    "file": "assets/models/animals/cattleAsset.js"
+  },
+  {
+    "id": "landmarks/ambedkar",
+    "file": "assets/models/landmarks/ambedkar.js"
+  },
+  {
+    "id": "landmarks/shivaji",
+    "file": "assets/models/landmarks/shivaji.js"
+  },
+  {
+    "id": "vehicles/auto-rickshaw",
+    "file": "assets/models/vehicles/auto-rickshaw.js"
+  },
+  {
+    "id": "vehicles/red-commuter-motorcycle",
+    "file": "assets/models/vehicles/red-commuter-motorcycle.js"
+  },
+  {
+    "id": "village-npcs/indian-old-man-in-dhoti",
+    "file": "assets/models/village-npcs/indian-old-man-in-dhoti.js"
+  },
+  {
+    "id": "village-npcs/indian-old-woman-in-sari",
+    "file": "assets/models/village-npcs/indian-old-woman-in-sari.js"
+  },
+  {
+    "id": "village-npcs/indian-sadhu-holy-man",
+    "file": "assets/models/village-npcs/indian-sadhu-holy-man.js"
+  },
+  {
+    "id": "village-npcs/indian-street-food-cart",
+    "file": "assets/models/village-npcs/indian-street-food-cart.js"
+  },
+  {
+    "id": "village-npcs/indian-tea-seller",
+    "file": "assets/models/village-npcs/indian-tea-seller.js"
+  },
+  {
+    "id": "village-npcs/indian-tea-stall",
+    "file": "assets/models/village-npcs/indian-tea-stall.js"
+  },
+  {
+    "id": "village-npcs/indian-village-woman",
+    "file": "assets/models/village-npcs/indian-village-woman.js"
+  },
+  {
+    "id": "village-npcs/indian-yogi-meditating",
+    "file": "assets/models/village-npcs/indian-yogi-meditating.js"
+  },
+  {
+    "id": "village-npcs/realistic-young-indian-man",
+    "file": "assets/models/village-npcs/realistic-young-indian-man.js"
+  },
+  {
+    "id": "village-npcs/realistic-young-indian-woman",
+    "file": "assets/models/village-npcs/realistic-young-indian-woman.js"
+  },
+  {
+    "id": "vehicles/tractorAsset",
+    "file": "assets/models/vehicles/tractorAsset.js"
+  },
+  {
+    "id": "vehicles/bus",
+    "file": "assets/models/vehicles/bus.js"
+  },
+  {
+    "id": "vehicles/scooter",
+    "file": "assets/models/vehicles/scooter.js"
+  },
+  {
+    "id": "vehicles/cycle",
+    "file": "assets/models/vehicles/cycle.js"
+  },
+  {
+    "id": "environment/trees",
+    "file": "assets/models/environment/trees.js"
+  },
+  {
+    "id": "environment/grass",
+    "file": "assets/models/environment/grass.js"
+  },
+  {
+    "id": "environment/truck",
+    "file": "assets/models/environment/truck.js"
+  },
+  {
+    "id": "animals/hen",
+    "file": "assets/models/animals/hen.js"
+  },
+  {
+    "id": "animals/labrador",
+    "file": "assets/models/animals/labrador.js"
+  },
+  {
+    "id": "animals/rooster",
+    "file": "assets/models/animals/rooster.js"
+  },
+  {
+    "id": "animals/basenji",
+    "file": "assets/models/animals/basenji.js"
+  },
+  {
+    "id": "animals/woman",
+    "file": "assets/models/animals/woman.js"
+  },
+  {
+    "id": "animals/cat",
+    "file": "assets/models/animals/cat.js"
+  },
+  {
+    "id": "routes/bus",
+    "file": "assets/models/routes/bus.js"
+  },
+  {
+    "id": "routes/vendor",
+    "file": "assets/models/routes/vendor.js"
+  },
+  {
+    "id": "textures/payload-001",
+    "file": "assets/models/textures/payload-001.js"
+  },
+  {
+    "id": "textures/payload-002",
+    "file": "assets/models/textures/payload-002.js"
+  },
+  {
+    "id": "textures/payload-003",
+    "file": "assets/models/textures/payload-003.js"
+  },
+  {
+    "id": "textures/payload-007",
+    "file": "assets/models/textures/payload-007.js"
+  },
+  {
+    "id": "textures/payload-008",
+    "file": "assets/models/textures/payload-008.js"
+  },
+  {
+    "id": "textures/payload-094",
+    "file": "assets/models/textures/payload-094.js"
+  },
+  {
+    "id": "textures/payload-095",
+    "file": "assets/models/textures/payload-095.js"
+  },
+  {
+    "id": "textures/payload-096",
+    "file": "assets/models/textures/payload-096.js"
+  },
+  {
+    "id": "textures/payload-097",
+    "file": "assets/models/textures/payload-097.js"
+  },
+  {
+    "id": "textures/payload-098",
+    "file": "assets/models/textures/payload-098.js"
+  },
+  {
+    "id": "textures/payload-099",
+    "file": "assets/models/textures/payload-099.js"
+  },
+  {
+    "id": "textures/payload-100",
+    "file": "assets/models/textures/payload-100.js"
+  },
+  {
+    "id": "textures/payload-101",
+    "file": "assets/models/textures/payload-101.js"
+  },
+  {
+    "id": "textures/payload-102",
+    "file": "assets/models/textures/payload-102.js"
+  },
+  {
+    "id": "textures/payload-103",
+    "file": "assets/models/textures/payload-103.js"
+  },
+  {
+    "id": "textures/payload-104",
+    "file": "assets/models/textures/payload-104.js"
+  },
+  {
+    "id": "textures/payload-105",
+    "file": "assets/models/textures/payload-105.js"
+  },
+  {
+    "id": "textures/payload-106",
+    "file": "assets/models/textures/payload-106.js"
+  },
+  {
+    "id": "textures/payload-107",
+    "file": "assets/models/textures/payload-107.js"
+  },
+  {
+    "id": "textures/payload-108",
+    "file": "assets/models/textures/payload-108.js"
+  },
+  {
+    "id": "textures/payload-109",
+    "file": "assets/models/textures/payload-109.js"
+  },
+  {
+    "id": "textures/payload-110",
+    "file": "assets/models/textures/payload-110.js"
+  },
+  {
+    "id": "textures/payload-111",
+    "file": "assets/models/textures/payload-111.js"
+  },
+  {
+    "id": "textures/payload-112",
+    "file": "assets/models/textures/payload-112.js"
+  },
+  {
+    "id": "textures/payload-113",
+    "file": "assets/models/textures/payload-113.js"
+  },
+  {
+    "id": "textures/payload-114",
+    "file": "assets/models/textures/payload-114.js"
+  },
+  {
+    "id": "textures/payload-115",
+    "file": "assets/models/textures/payload-115.js"
+  },
+  {
+    "id": "textures/payload-116",
+    "file": "assets/models/textures/payload-116.js"
+  },
+  {
+    "id": "textures/payload-117",
+    "file": "assets/models/textures/payload-117.js"
+  },
+  {
+    "id": "textures/payload-118",
+    "file": "assets/models/textures/payload-118.js"
+  },
+  {
+    "id": "textures/payload-119",
+    "file": "assets/models/textures/payload-119.js"
+  },
+  {
+    "id": "textures/payload-120",
+    "file": "assets/models/textures/payload-120.js"
+  },
+  {
+    "id": "textures/payload-121",
+    "file": "assets/models/textures/payload-121.js"
+  },
+  {
+    "id": "textures/payload-122",
+    "file": "assets/models/textures/payload-122.js"
+  },
+  {
+    "id": "player/veer-gltf",
+    "file": "assets/models/player/veer-gltf.js"
+  },
+  {
+    "id": "player/veer-buffer",
+    "file": "assets/models/player/veer-buffer-part00.js",
+    "parts": [
+      "assets/models/player/veer-buffer-part00.js",
+      "assets/models/player/veer-buffer-part01.js",
+      "assets/models/player/veer-buffer-part02.js",
+      "assets/models/player/veer-buffer-part03.js"
+    ]
+  },
+  {
+    "id": "animals/horse",
+    "file": "assets/models/animals/horse.js"
+  }
+]

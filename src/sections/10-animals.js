@@ -1,4 +1,9 @@
-const v9Assets=Object.fromEntries(["hen","labrador","rooster","basenji","woman","cat"].map(k=>[k,window.khPublicAnimal(k)]));
+const v9Assets64={"hen":window.KHAssets["animals/hen"],"labrador":window.KHAssets["animals/labrador"],"rooster":window.KHAssets["animals/rooster"],"basenji":window.KHAssets["animals/basenji"],"woman":window.KHAssets["animals/woman"],"cat":window.KHAssets["animals/cat"]}, v9Assets={};
+const v9Loader=new V9GLTFLoader();
+if(typeof MeshoptDecoder!=='undefined'&&v9Loader.setMeshoptDecoder)v9Loader.setMeshoptDecoder(MeshoptDecoder);
+await Promise.all(Object.entries(v9Assets64).map(async ([key,data])=>{
+ const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));v9Assets[key]=await v9Loader.parseAsync(bytes.buffer,'');delete v9Assets64[key];
+}));
 function v9Clone(source){const lookup=new Map(),original=new Map(),copy=source.clone(true);function walk(a,b){lookup.set(a,b);original.set(b,a);for(let i=0;i<a.children.length;i++)walk(a.children[i],b.children[i]);}walk(source,copy);copy.traverse(o=>{if(!o.isSkinnedMesh)return;const a=original.get(o);o.skeleton=a.skeleton.clone();o.skeleton.bones=a.skeleton.bones.map(b=>lookup.get(b));o.bind(o.skeleton,a.bindMatrix);});return copy;}
 const v9ColorCache=new Map();
 function v9ColorGeometry(geo,key,style,name=''){
@@ -35,7 +40,7 @@ function v9Rigged(key,height,style,parent=street){
  return actor;
 }
 function v9Animate(a,state,dt){
- 
+ if(a.key==='labrador'){v9LabPose(a,state,dt);return;}
  let clip=v9FindClip(a.key,state);
  if(clip&&clip!==a.clip){let from=a.clip&&a.mixer.existingAction(a.clip),to=a.mixer.clipAction(clip);to.reset().setEffectiveWeight(1).play();if(from)from.crossFadeTo(to,.19,false);a.clip=clip;}
  if(a.clip){let act=a.mixer.clipAction(a.clip);if(a.key==='cat'){act.paused=state!=='walk'&&state!=='run';if(act.paused&&a.state!==state){act.time=0;a.mixer.update(0);}}else act.setEffectiveTimeScale(state==='run'?1.2:1);a.mixer.update(dt);}
@@ -77,18 +82,17 @@ function v9WomanPose(a,dt,moving,fallen,talking){
 }
 // Labrador archive contains three distinct static poses. Use its sitting and standing meshes,
 // reconstruct material colours, and rig the standing mesh for a small gait/head motion.
-const v9LabMeshes={sit:new T.BoxGeometry(.42,.56,.73).translate(0,.28,0),walk:new T.BoxGeometry(.43,.61,.83).translate(0,.305,0)};
+const v9LabMeshes={};v9Assets.labrador.scene.traverse(o=>{if(o.isMesh){let k=o.name.includes('_E_')?'sit':o.name.includes('_C_')?'walk':'lie';v9LabMeshes[k]=o.geometry;}});
 function v9LabGeometry(state){const g=v9LabMeshes[state].clone();g.computeBoundingBox();const b=g.boundingBox,center=b.getCenter(new T.Vector3());g.translate(-center.x,-b.min.y,-center.z);g.rotateY(state==='walk'?-2.43:state==='sit'?-1.78:-.87);g.computeBoundingBox();let b2=g.boundingBox,cc=b2.getCenter(new T.Vector3());g.translate(-cc.x,-b2.min.y,-cc.z);g.scale(.78/(b2.max.y-b2.min.y),.78/(b2.max.y-b2.min.y),.78/(b2.max.y-b2.min.y));let p=g.attributes.position,c=new Float32Array(p.count*3),gold=new T.Color(0xd9a34d);for(let i=0;i<p.count;i++)gold.toArray(c,i*3);g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();g.computeBoundingSphere();return g;}
 const v9LabSit=v9LabGeometry('sit'),v9LabWalk=v9LabGeometry('walk');
-function v9LabradorOld(parent=street){
+function v9Labrador(parent=street){
  const root=group(parent),sit=new T.Mesh(v9LabSit,v9MeshMat()),g=v9LabWalk.clone();g.computeBoundingBox();let box=g.boundingBox,size=box.getSize(new T.Vector3()),p=g.attributes.position,idx=new Uint16Array(p.count*4),w=new Float32Array(p.count*4);
  const joints=[[0,0,0],[0,.53,.32],[-.14,.37,.30],[.14,.37,.30],[-.15,.38,-.32],[.15,.38,-.32]],bones=joints.map((q,i)=>{let b=new T.Bone();b.position.set(...q);if(i)b.name='LabJoint'+i;return b;});
  for(let i=1;i<bones.length;i++)bones[0].add(bones[i]);
  for(let i=0;i<p.count;i++){let xx=p.getX(i),y=p.getY(i),z=p.getZ(i),leg=(1-T.MathUtils.smoothstep(y,.25,.43)),head=T.MathUtils.smoothstep(z,.23,.39)*T.MathUtils.smoothstep(y,.42,.59),n=(z>0?2:4)+(xx>0?1:0);idx[i*4]=0;idx[i*4+1]=1;idx[i*4+2]=n;w[i*4]=Math.max(0,1-head-leg);w[i*4+1]=head;w[i*4+2]=leg;let sum=w[i*4]+w[i*4+1]+w[i*4+2]||1;for(let j=0;j<4;j++)w[i*4+j]/=sum;}
  g.setAttribute('skinIndex',new T.BufferAttribute(idx,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4));let walk=new T.SkinnedMesh(g,v9MeshMat());walk.add(bones[0]);root.add(sit,walk);walk.updateMatrixWorld(true);walk.bind(new T.Skeleton(bones));walk.visible=false;walk.frustumCulled=false;for(let m of [sit,walk]){m.castShadow=true;m.receiveShadow=true;}return {root,sit,walk,bones,key:'labrador',phase:0,state:'rest'};
 }
-function v9Labrador(parent=street){return v9Rigged("labrador",.68,0xcf9b5d,parent);}
-function v9LabPoseOld(a,state,dt){a.phase+=dt*(state==='walk'?9:4);a.sit.visible=state==='rest'||state==='idle';a.walk.visible=!a.sit.visible;let f=state==='walk'?Math.sin(a.phase)*.36:0;a.bones[2].rotation.x=f;a.bones[3].rotation.x=-f;a.bones[4].rotation.x=-f;a.bones[5].rotation.x=f;a.bones[1].rotation.x=state==='bark'?Math.sin(a.phase*3)*.15:Math.sin(a.phase)*.025;a.walk.position.y=state==='walk'?Math.abs(f)*.025:0;a.state=state;}
+function v9LabPose(a,state,dt){a.phase+=dt*(state==='walk'?9:4);a.sit.visible=state==='rest'||state==='idle';a.walk.visible=!a.sit.visible;let f=state==='walk'?Math.sin(a.phase)*.36:0;a.bones[2].rotation.x=f;a.bones[3].rotation.x=-f;a.bones[4].rotation.x=-f;a.bones[5].rotation.x=f;a.bones[1].rotation.x=state==='bark'?Math.sin(a.phase*3)*.15:Math.sin(a.phase)*.025;a.walk.position.y=state==='walk'?Math.abs(f)*.025:0;a.state=state;}
 // Reuse original sandbox animals for interaction locations, no playable mode.
 const v9Animals=[],v9DogColors=[0xb37340,0x80502f,0xd6ac72,0x744a38,0xc79450,0xb6a392,0x7f6352];
 const v9RestRegions=[];
