@@ -89,9 +89,34 @@ const villageSounds=(()=>{
 const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.045,620)
 let seed=6717;const rng=()=> (seed=seed*16807%2147483647)/2147483647
 const kh23Phone=window.KHMobile?.isMobile?.()===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const kh23Safe=kh23Phone||new URLSearchParams(location.search).get('graphics')==='low';
-const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false,powerPreference:kh23Safe?'low-power':'default'})
-const kh24HDR=!kh23Safe&&!!gl?.getExtension('EXT_color_buffer_float');
+const kh34Request=new URLSearchParams(location.search).get('graphics');
+const kh34Forced=['low','recovery'].includes(kh34Request),kh34Attrs={antialias:false,alpha:false,preserveDrawingBuffer:false};
+let canvas=document.createElement('canvas'),gl=null,kh34Caveat=false;
+if(!kh23Phone&&!kh34Forced)try{gl=canvas.getContext('webgl2',{...kh34Attrs,powerPreference:'default',failIfMajorPerformanceCaveat:true});}catch{}
+if(!gl){
+ kh34Caveat=!kh23Phone&&!kh34Forced;canvas=document.createElement('canvas');
+ try{gl=canvas.getContext('webgl2',{...kh34Attrs,powerPreference:'low-power'});}catch{}
+}
+function kh34FloatTarget(){
+ if(!gl||!gl.getExtension('EXT_color_buffer_float'))return false;
+ let f,t;
+ try{
+  f=gl.createFramebuffer();t=gl.createTexture();if(!f||!t)return false;
+  gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,4,4,0,gl.RGBA,gl.HALF_FLOAT,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ }catch{return false;}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);if(f)gl.deleteFramebuffer(f);if(t)gl.deleteTexture(t);}
+}
+const kh24HDR=!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget(),kh23Safe=kh23Phone||kh34Forced||!kh24HDR;
+let kh34Recovering=false,kh34BootTimer;
+function kh34RetryBoot(reason){
+ if(!gl||kh23Phone||kh34Forced||kh34Recovering)return kh34Recovering;
+ kh34Recovering=true;clearTimeout(kh34BootTimer);window.freeze=true;
+ const u=new URL(location.href);u.searchParams.set('graphics','recovery');
+ if($('step'))$('step').textContent='Switching to compatible graphics';
+ if($('v11Hint'))$('v11Hint').textContent=reason;
+ setTimeout(()=>location.replace(u.href),80);return true;
+}
 if(kh23Safe){
  const load=T.TextureLoader.prototype.load;
  T.TextureLoader.prototype.load=function(url,loaded,progress,error){
@@ -105,13 +130,13 @@ if(kh23Safe){
   },progress,error);
  };
 }
-window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,profile:kh24HDR?'Auto':'Low (SDR)'};
+window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
-if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR · Low graphics';
+if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR graphics available';
 canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault();
  if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
- else{window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and try Low Graphics.');}
+ else if(!kh34RetryBoot('Graphics connection lost during startup.')){window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and reload.');}
 });
 canvas.addEventListener('webglcontextrestored',()=>{if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
@@ -144,7 +169,13 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
  $('loader').querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;
  window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
 }
-async function kh20Phase(p,label,hint){v11Loading(p,label,hint);await new Promise(resolve=>setTimeout(resolve,18));}
+async function kh20Phase(p,label,hint){
+ v11Loading(p,label,hint);
+ if(p===98&&!kh34Forced&&!kh23Phone)kh34BootTimer=setTimeout(()=>{
+  if(!window.ready&&!document.hidden&&$('loader')?.dataset.state!=='error')kh34RetryBoot('The first frame took too long.');
+ },40000);
+ await new Promise(resolve=>setTimeout(resolve,18));
+}
 function stage(str){return kh20Phase(...v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)]);}
 function kh24Warn(area,msg){const a=(window.kh24Warnings??=[]);if(a.some(x=>x.area===area))return;
  a.push({area,message:msg});console.warn('[Khakata V20]',area,msg);
@@ -2800,11 +2831,11 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let mode=hdr?1:2,scale=hdr?1:.83,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
+let mode=kh34Forced||kh23Phone||kh34Caveat?2:0,scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- if(kh23Safe)ratio=Math.min(ratio,.70,Math.sqrt(240000/(innerWidth*innerHeight)));
+ if(kh23Safe){const [dpr,pixels]=[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  window.kh24Graphics.renderSize=[w,h];
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
@@ -2814,10 +2845,11 @@ function resize(){
 }
 window.onresize=()=>{resize();if(mapOpen)paintMap()};resize()
 function kh20Quality(selection){
- mode=hdr&&[0,1,2].includes(selection)?selection:hdr?1:2;
- scale=hdr?1:.83;window.kh24Graphics.profile=hdr?['Auto','High','Low'][mode]:'Low (SDR)';$('quality').textContent=hdr?'Quality · '+['Auto','High','Low'][mode]:'Quality · Low (SDR)';resize();
+ mode=[0,1,2].includes(selection)?selection:0;
+ scale=1;slow=fast=0;const label=['Auto','High','Low'][mode]+(hdr?'':' (SDR)');
+ window.kh24Graphics.profile=label;$('quality').textContent='Quality · '+label;resize();
 }
-kh20Quality(mode);$('quality').onclick=()=>{if(!hdr){message('SDR Low active · HDR not available');return;}kh20Quality((mode+1)%3);};
+kh20Quality(mode);$('quality').onclick=()=>kh20Quality((mode+1)%3);
 // Dynamic motorcycles are separate from the village's static geometry batches.
 const rides=[],cockpit=new T.Scene(),dashCam=new T.PerspectiveCamera(60,1,.01,4),bars=group(cockpit),rearCam=new T.PerspectiveCamera(68,2,.13,115),rearRT=kh23Safe?target(192,96):target(384,192)
 function lightRig(sc){
@@ -6023,8 +6055,11 @@ function v7Weather(dt){
 }
 for(let shop of marketUpdate.shops.filter(s=>s.label.includes('पान'))){person(shop.x-Math.sin(shop.a)*.12,shop.z-Math.cos(shop.a)*.12,shop.a,null,null,'पानवाला',true);let p=folk.at(-1);p.cartVendor=true;p.angle=shop.a;p.root.rotation.y=shop.a}
 // Full-screen game pause/settings UI, preserving the existing live world.
-settings.innerHTML=`<div class="v7setting"><div class="v7wordmark"><small>खाकटा गाउँ</small><strong>KHAKATA</strong><span>VILLAGE OPEN WORLD</span></div><div class="v7pause">Ⅱ &nbsp; GAME PAUSED</div><button id="khClose" class="v7resume">▶ &nbsp; RESUME GAME <span>ESC</span></button><nav id="v7Tabs"><button data-tab="visual" class="active">Graphics</button><button data-tab="game">Game</button><button data-tab="controls">Controls</button><button data-tab="audio">Audio</button></nav><div class="v7panel" data-panel="visual"><h2>Graphics & camera</h2><label>Quality<select id="v7Quality"><option value="0">Automatic</option><option value="1">High</option><option value="2">Low</option></select></label><label>Camera<select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><label>Shoulder view<select id="v7Shoulder"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label><button id="v7Recenter" type="button">Recenter camera</button><button id="v7Full">Toggle fullscreen</button></div><div class="v7panel" data-panel="game" hidden><h2>Village settings</h2><label>Automatic clock<input type="checkbox" id="v7AutoTime" checked></label><label>Time<button id="v7Time">Morning</button></label><label>Automatic weather<input type="checkbox" id="v7AutoRain" checked></label><label>Rain<button id="v7Rain">Toggle rain</button></label><button id="v7Wet">Wet / dry road</button><div class="v7row"><button id="v7Home">Home</button><button id="v7Map">Village map</button></div></div><div class="v7panel" data-panel="controls" hidden><h2>Controls</h2><label>On-screen controls<input id="v7Pad" type="checkbox"></label><label>Look sensitivity<select id="v7Look"><option value="0.45">Very low</option><option value="0.7">Low</option><option value="1" selected>Normal</option><option value="1.35">High</option><option value="1.7">Very high</option></select></label><div class="v7controls"><span><kbd>W A S D</kbd> Walk / drive</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>E</kbd> Ride / exit</span><span><kbd>I</kbd> Drive bus / auto</span><span><kbd>U</kbd> Passenger</span><span><kbd>C</kbd> Camera</span><span><kbd>Q</kbd> Eagle view</span><span><kbd>M</kbd> Map</span><span><kbd>F</kbd> Interact</span><span><kbd>Y</kbd> Rain</span><span><kbd>B</kbd> Horn</span><span><kbd>N</kbd> Time</span></div><div class="v7row"><button id="v7Ride">Ride / passenger</button><button id="v7Drive">Drive nearby</button></div></div><div class="v7panel" data-panel="audio" hidden><h2>Audio</h2><label>Village sound<button id="v7Sound">Toggle sound</button></label></div><footer>V13 &nbsp; • &nbsp; KHAKATA / NAGAR</footer></div>`;
-function v7Open(){if(settings.open)return;window.kh27SeatClose?.();keys={};$('v7Quality').value=mode;$('v7Quality').disabled=!hdr;$('v7Quality').title=hdr?'':'Low (SDR) is required on this device';$('v7Quality').options[2].textContent=hdr?'Low':'Low (SDR)';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);$('v7Shoulder').value=window.kh28CameraOptions().shoulder;settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
+settings.innerHTML=`<div class="v7setting"><div class="v7wordmark"><small>खाकटा गाउँ</small><strong>KHAKATA</strong><span>VILLAGE OPEN WORLD</span></div><div class="v7pause">Ⅱ &nbsp; GAME PAUSED</div><button id="khClose" class="v7resume">▶ &nbsp; RESUME GAME <span>ESC</span></button><nav id="v7Tabs"><button data-tab="visual" class="active">Graphics</button><button data-tab="game">Game</button><button data-tab="controls">Controls</button><button data-tab="audio">Audio</button></nav><div class="v7panel" data-panel="visual"><h2>Graphics & camera</h2><label>Quality<select id="v7Quality"><option value="0">Automatic</option><option value="1">High</option><option value="2">Low</option></select></label><button class="kh21Choice" id="kh34GraphicsRetry" type="button" hidden>Retry standard graphics</button><label>Camera<select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><label>Shoulder view<select id="v7Shoulder"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label><button id="v7Recenter" type="button">Recenter camera</button><button id="v7Full">Toggle fullscreen</button></div><div class="v7panel" data-panel="game" hidden><h2>Village settings</h2><label>Automatic clock<input type="checkbox" id="v7AutoTime" checked></label><label>Time<button id="v7Time">Morning</button></label><label>Automatic weather<input type="checkbox" id="v7AutoRain" checked></label><label>Rain<button id="v7Rain">Toggle rain</button></label><button id="v7Wet">Wet / dry road</button><div class="v7row"><button id="v7Home">Home</button><button id="v7Map">Village map</button></div></div><div class="v7panel" data-panel="controls" hidden><h2>Controls</h2><label>On-screen controls<input id="v7Pad" type="checkbox"></label><label>Look sensitivity<select id="v7Look"><option value="0.45">Very low</option><option value="0.7">Low</option><option value="1" selected>Normal</option><option value="1.35">High</option><option value="1.7">Very high</option></select></label><div class="v7controls"><span><kbd>W A S D</kbd> Walk / drive</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>E</kbd> Ride / exit</span><span><kbd>I</kbd> Drive bus / auto</span><span><kbd>U</kbd> Passenger</span><span><kbd>C</kbd> Camera</span><span><kbd>Q</kbd> Eagle view</span><span><kbd>M</kbd> Map</span><span><kbd>F</kbd> Interact</span><span><kbd>Y</kbd> Rain</span><span><kbd>B</kbd> Horn</span><span><kbd>N</kbd> Time</span></div><div class="v7row"><button id="v7Ride">Ride / passenger</button><button id="v7Drive">Drive nearby</button></div></div><div class="v7panel" data-panel="audio" hidden><h2>Audio</h2><label>Village sound<button id="v7Sound">Toggle sound</button></label></div><footer>V13 &nbsp; • &nbsp; KHAKATA / NAGAR</footer></div>`;
+const kh34RetryButton=$('kh34GraphicsRetry');
+kh34RetryButton.hidden=!kh34Forced||kh23Phone;
+kh34RetryButton.onclick=()=>{const u=new URL(location.href);u.searchParams.delete('graphics');location.replace(u.href);};
+function v7Open(){if(settings.open)return;window.kh27SeatClose?.();keys={};$('v7Quality').value=mode;$('v7Quality').title=hdr?'Resolution and performance preset':'SDR · resolution and performance preset';for(const [i,name] of ['Automatic','High','Low'].entries())$('v7Quality').options[i].textContent=name+(hdr?'':' (SDR)');$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);$('v7Shoulder').value=window.kh28CameraOptions().shoulder;settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
 function v7Close(){settings.close();keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
 $('khGear').onclick=v7Open;$('khClose').onclick=v7Close;settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
 settings.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{settings.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));settings.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab)});
@@ -12835,6 +12870,7 @@ function kh26Interaction(){
 }
 hint=function(){
  if(!kh26FreeFeet()||performance.now()<tipUntil){kh26Focus=null;return kh26OldHint();}
+ if(window.kh34AmmoNear?.()&&!kh29Overlay&&kh26LifeMenu.hidden){kh26Focus=null;rideHint.hidden=true;return;}
  const p=kh26Focus=kh26Interaction();
  if(!p||window.kh27VehicleHint?.())return kh26OldHint();
  const label='F · '+p.label.replace(/\s*[·•]\s*[FIUTE]$/,'');
@@ -13245,9 +13281,9 @@ function kh28Cycle(){
  kh28Selected=a[(a.indexOf(kh28Selected)+1)%a.length];return true;
 }
 function kh28Collect(){const c=kh28Find();if(!c)return false;c.found=true;c.mesh.removeFromParent();kh28Bag.set(c.id,kh28Gear[c.id].a);kh28Selected=c.id;message(kh28Gear[c.id].n+' added to kit');return true;}
-function kh28Puff(p,c,s,ttl,alpha=.65){
+function kh28Puff(p,c,s,ttl,alpha=.65,tag=null){
  while(kh28Effects.length>=18)kh28RemoveEffect(kh28Effects.shift());
- const m=new T.Mesh(kh28EffectGeo,new T.MeshBasicMaterial({color:c,transparent:true,opacity:alpha,depthWrite:false}));m.position.copy(p);m.scale.setScalar(.09);street.add(m);kh28Effects.push({m,s,ttl,alpha,start:life});
+ const m=new T.Mesh(kh28EffectGeo,new T.MeshBasicMaterial({color:c,transparent:true,opacity:alpha,depthWrite:false}));m.position.copy(p);m.scale.setScalar(.09);street.add(m);kh28Effects.push({m,s,ttl,alpha,tag,start:life});
 }
 function kh28RemoveEffect(e){e.m.removeFromParent();e.m.material.dispose();}
 function kh28Targets(){
@@ -13325,6 +13361,7 @@ function kh28Retire(q){
 function kh28CombatFrame(dt){
  kh28SeedCaches();if(!kh28Allowed()){kh28AimLock=false;kh28AimPointer=null;}
  for(const [p,q] of kh28Down){let age=life-q.at;
+  if(q.human&&age>=.30&&!q.kh34Marked){q.kh34Marked=true;window.kh34MarkFall?.(q.pos);}
   if(age>=12){kh28Retire(q);kh28Down.delete(p);continue;}
   const r=(q.human?khNPCs.get(p)?.root:null)||q.root;r.position.copy(q.pos);r.rotation.order='YXZ';r.rotation.y=q.heading;r.rotation.x=-Math.min(1,age/.35)*Math.PI/2;window.kh29DownPose?.(q,r,age);r.visible=Math.hypot(x-q.pos.x,z-q.pos.z)<55;
  }
@@ -13477,21 +13514,44 @@ function kh28HeldFrame(aim,off,dt){
   }catch{}
   return true;
  };
- let blood=false;
- try{blood=localStorage.getItem('kh29.impactColor')==='red';}catch{}
+ let blood=true;
+ try{const pref=localStorage.getItem('kh29.impactColor');blood=pref!=='light'&&pref!=='off'&&pref!=='false';}catch{}
+ const marks=[],markMax=10,markHold=2.5,markLife=7.5;
+ let markTex;
+ function kh34Texture(){
+  if(markTex)return markTex;
+  const cv=document.createElement('canvas');cv.width=cv.height=48;
+  const c=cv.getContext('2d');if(!c)return null;
+  const g=c.createRadialGradient(24,24,2,24,24,22);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.64,'rgba(255,255,255,.82)');g.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=g;c.fillRect(0,0,48,48);markTex=new T.CanvasTexture(cv);return markTex;
+ }
+ function kh34Remove(mark){mark.mesh.removeFromParent();mark.mesh.geometry.dispose();mark.mesh.material.dispose();}
+ function kh34ResetRed(){
+  while(marks.length)kh34Remove(marks.pop());
+  for(let i=kh28Effects.length-1;i>=0;i--)if(kh28Effects[i].tag==='red-hit'){kh28RemoveEffect(kh28Effects[i]);kh28Effects.splice(i,1);}
+ }
+ window.kh34MarkFall=point=>{
+  if(!blood||!point||![point.x,point.y,point.z].every(Number.isFinite))return false;
+  const u=point.x,v=point.z,ground=groundFor(u,v),sheet=kh34Texture();
+  if(!sheet||!Number.isFinite(ground)||Math.abs(point.y-ground)>1.05)return false;
+  while(marks.length>=markMax)kh34Remove(marks.shift());
+  const geo=new T.PlaneGeometry(.92,.64,3,3),p=geo.getAttribute('position');geo.rotateX(-Math.PI/2);
+  const f=(u*.23+v*.07)%6.283,co=Math.cos(f),si=Math.sin(f);
+  for(let i=0;i<p.count;i++){const dx=p.getX(i),dz=p.getZ(i),xx=dx*co-dz*si,zz=dx*si+dz*co;p.setXYZ(i,xx,groundFor(u+xx,v+zz)-ground+.048,zz);}
+  const mat=new T.MeshBasicMaterial({color:0xb02e4b,map:sheet,transparent:true,opacity:.73,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const mesh=new T.Mesh(geo,mat);mesh.name='kh34-temporary-impact-mark';mesh.position.set(u,ground,v);mesh.renderOrder=1;street.add(mesh);marks.push({mesh,at:life});return true;
+ };
+ tick(()=>{for(let i=marks.length-1;i>=0;i--){const m=marks[i],age=life-m.at;if(age>=markLife){kh34Remove(m);marks.splice(i,1);}else if(age>markHold)m.mesh.material.opacity=.73*(1-(age-markHold)/(markLife-markHold));}});
  const display=document.createElement('div'),text=document.createElement('span'),button=document.createElement('button');
- display.className='v7row';text.textContent='Impact effects';button.type='button';button.id='kh29BloodToggle';button.title='Optional brief stylized red impact particles. No persistent decals.';
- const sync=()=>{button.textContent=blood?'Blood on':'Blood off · sparks';button.setAttribute('aria-pressed',String(blood));};
- window.kh29SetBlood=on=>{blood=!!on;try{localStorage.setItem('kh29.impactColor',blood?'red':'light')}catch{}sync();return blood;};
+ display.className='v7row';text.textContent='Impact effects';button.type='button';button.id='kh29BloodToggle';button.title='Stylized red particles and temporary ground marks. Off uses simple sparks.';
+ const sync=()=>{button.textContent=blood?'On · red effects':'Off · sparks';button.setAttribute('aria-pressed',String(blood));};
+ window.kh29SetBlood=on=>{blood=!!on;if(!blood)kh34ResetRed();try{localStorage.setItem('kh29.impactColor',blood?'red':'light');}catch{}sync();return blood;};
  button.onclick=()=>window.kh29SetBlood(!blood);sync();display.append(text,button);settings.querySelector('[data-panel="game"]')?.append(display);
  window.kh29Impact=(point,final)=>{
-  const color=blood?0x9b3648:0xffcf8e,edge=blood?0x602436:0xc4efff;
-  kh28Puff(point,color,final?.39:.23,.26,blood?.56:.76);
-  for(let i=0;i<3;i++){
-   const phase=i*2.094+.5,p=point.clone();
-   p.x+=Math.sin(phase)*.17;p.z+=Math.cos(phase)*.17;p.y+=.045+i*.045;
-   kh28Puff(p,edge,.12,.13+i*.027,blood?.39:.71);
-  }
+  const color=blood?0xdf526a:0xffcf8e,edge=blood?0xaf3554:0xc4efff,tag=blood?'red-hit':null;
+  kh28Puff(point,color,final?.46:.29,blood?.40:.26,blood?.85:.76,tag);
+  for(let i=0;i<3;i++){const phase=i*2.094+.5,p=point.clone();p.x+=Math.sin(phase)*.17;p.z+=Math.cos(phase)*.17;p.y+=.045+i*.045;kh28Puff(p,edge,.14,(blood?.22:.13)+i*.027,blood?.63:.71,tag);}
   return true;
  };
  const axis=new T.Vector3(),side=new T.Vector3(),handGoal=new T.Vector3();
@@ -13544,7 +13604,7 @@ function kh28HeldFrame(aim,off,dt){
    }
   }
  };
- window.kh29FXState=()=>({blood,caution:caution.size,lastCue:kh29ImpulseId,shapes:typeof kh28Shapes!=='undefined'?kh28Shapes.map(m=>m.children.length):[]});
+ window.kh29FXState=()=>({blood,marks:marks.length,redParticles:kh28Effects.filter(e=>e.tag==='red-hit').length,caution:caution.size,lastCue:kh29ImpulseId,shapes:typeof kh28Shapes!=='undefined'?kh28Shapes.map(m=>m.children.length):[]});
 })();
 // V29: school pickup, persistent backpack, four favorites and a separate equipment wheel.
 const kh29Key='khakata-v29-backpack-v1',kh29Slots=[null,null,null,null],kh29Found=new Set(),kh29Stash=new Map(),kh29Drops=new Map(),kh29DropModels=new Map();
@@ -13807,7 +13867,7 @@ function kh29Frame(){
  kh29Main.hidden=!visible||(!walk&&!kh29HasBag);
  kh29Active.hidden=!walk;kh29Belt.hidden=!walk;kh29Tools.hidden=!kh29HasBag;kh29WheelButton.hidden=!walk;
  const supply=window.kh28CombatStatus?.();
- const prompt=supply?.refill?'Paan Tapri · Refill ammo [X]':supply?.starter?'Starter equipment · Pick up [X]':nearBag?'Backpack · Pick up [X]':drop?kh28Gear[drop.id].n+' · Pick up [X]':cache?(kh29HasBag?'Equipment cache · Pick up [X]':'Backpack required · School'):'';
+ const prompt=supply?.refill?'':supply?.starter?'Starter equipment · Pick up [X]':nearBag?'Backpack · Pick up [X]':drop?kh28Gear[drop.id].n+' · Pick up [X]':cache?(kh29HasBag?'Equipment cache · Pick up [X]':'Backpack required · School'):'';
  if(kh29Pickup.textContent!==prompt)kh29Pickup.textContent=prompt;kh29Pickup.hidden=!prompt;
  const state=JSON.stringify([kh28Selected,kh28Bag.get(kh28Selected),kh29Slots,kh29Slots.map(n=>kh29Count(kh28Bag.get(n)))]);
  if(state!==kh29HUDState){
@@ -14345,7 +14405,7 @@ kh33PaanShops.forEach(({u,v,shop},i)=>destination('Paan Tapri Shop '+(i+1)+' · 
 function kh32StarterNear(){return kh28Allowed()&&Math.hypot(x-kh32Supply.u,z-kh32Supply.v)<2.45;}
 function kh32SupplyNear(){
  if(!kh28Allowed())return null;
- return kh33PaanShops.find(({u,v,shop})=>Math.hypot(x-u,z-v)<1.55&&(x-shop.x)*Math.sin(shop.a)+(z-shop.z)*Math.cos(shop.a)>1.02)||null;
+ return kh33PaanShops.find(({u,v,shop})=>Math.hypot(x-u,z-v)<2.25&&(x-shop.x)*Math.sin(shop.a)+(z-shop.z)*Math.cos(shop.a)>.68)||null;
 }
 function kh33Starter(){
  if(!kh32StarterNear())return false;
@@ -14371,6 +14431,12 @@ function kh32Refill(){
 }
 const kh32OriginalCollect=kh28Collect;
 kh28Collect=()=>kh32Refill()||kh33Starter()||kh32OriginalCollect();
+const kh34AmmoPrompt=kh29Button('',()=>kh32Refill(),'kh34AmmoPrompt');
+kh34AmmoPrompt.type='button';kh34AmmoPrompt.hidden=true;kh34AmmoPrompt.setAttribute('aria-label','Collect ammo (X)');
+kh34AmmoPrompt.append(kh29El('kbd','','X'),kh29El('span','','Collect ammo'));
+kh34AmmoPrompt.addEventListener('pointerdown',e=>e.stopPropagation());
+document.body.append(kh34AmmoPrompt);
+window.kh34AmmoNear=()=>!!kh32SupplyNear();
 const kh32PriorStatus=window.kh28CombatStatus;
 window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),refill=!!kh32SupplyNear(),starter=!refill&&kh32StarterNear();return {...s,near:s.near||refill||starter,refill,starter,hands:kh28Allowed()&&kh28Selected===null};};
 const kh32Vitals=kh29El('div','kh32Vitals');kh32Vitals.id='kh32Vitals';
@@ -14405,6 +14471,8 @@ function kh32VItalStep(dt){
 }
 tick(kh32VItalStep);
 function kh32HUD(){
+ const ammoVisible=!!kh32SupplyNear()&&!kh29Overlay&&kh26LifeMenu.hidden&&!document.body.classList.contains('clean');
+ if(kh34AmmoPrompt.hidden===ammoVisible)kh34AmmoPrompt.hidden=!ammoVisible;
  const walk=kh28Allowed(),s=window.kh26PlayerTest?.state?.();
  kh32Vitals.hidden=!walk;kh32Quick.hidden=!walk;
  kh32MeterVal(kh32Endurance,s?.staminaOn?s.stamina:100);kh32Endurance.meter.title=s?.staminaOn?'Sprint stamina':'Stamina limit is off in Settings';
@@ -14672,12 +14740,18 @@ await kh20Phase(98,'Opening the road','Drawing the first playable frame.');
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;
 draw(performance.now());
+if(kh34Recovering)return;
+const kh34FirstError=gl.getError();
+if(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION){
+ if(kh34RetryBoot('The first graphics frame could not be allocated.'))return;
+ throw Error('The first graphics frame could not be allocated. Close other heavy tabs and reload.');
+}
 window.v20FirstFrameMs=Math.round(performance.now());
-if(gl.isContextLost())throw Error('Graphics connection lost during startup. Close other tabs and retry.');
+if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
 v11Loading(100,'Ready to play','Welcome to Khakata.');
 await new Promise(r=>setTimeout(r,180));
-if(gl.isContextLost())throw Error('Graphics connection lost during startup. Close other tabs and retry.');
-$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
+if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
+clearTimeout(kh34BootTimer);$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.

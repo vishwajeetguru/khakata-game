@@ -85,21 +85,44 @@
   }catch{}
   return true;
  };
- let blood=false;
- try{blood=localStorage.getItem('kh29.impactColor')==='red';}catch{}
+ let blood=true;
+ try{const pref=localStorage.getItem('kh29.impactColor');blood=pref!=='light'&&pref!=='off'&&pref!=='false';}catch{}
+ const marks=[],markMax=10,markHold=2.5,markLife=7.5;
+ let markTex;
+ function kh34Texture(){
+  if(markTex)return markTex;
+  const cv=document.createElement('canvas');cv.width=cv.height=48;
+  const c=cv.getContext('2d');if(!c)return null;
+  const g=c.createRadialGradient(24,24,2,24,24,22);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.64,'rgba(255,255,255,.82)');g.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=g;c.fillRect(0,0,48,48);markTex=new T.CanvasTexture(cv);return markTex;
+ }
+ function kh34Remove(mark){mark.mesh.removeFromParent();mark.mesh.geometry.dispose();mark.mesh.material.dispose();}
+ function kh34ResetRed(){
+  while(marks.length)kh34Remove(marks.pop());
+  for(let i=kh28Effects.length-1;i>=0;i--)if(kh28Effects[i].tag==='red-hit'){kh28RemoveEffect(kh28Effects[i]);kh28Effects.splice(i,1);}
+ }
+ window.kh34MarkFall=point=>{
+  if(!blood||!point||![point.x,point.y,point.z].every(Number.isFinite))return false;
+  const u=point.x,v=point.z,ground=groundFor(u,v),sheet=kh34Texture();
+  if(!sheet||!Number.isFinite(ground)||Math.abs(point.y-ground)>1.05)return false;
+  while(marks.length>=markMax)kh34Remove(marks.shift());
+  const geo=new T.PlaneGeometry(.92,.64,3,3),p=geo.getAttribute('position');geo.rotateX(-Math.PI/2);
+  const f=(u*.23+v*.07)%6.283,co=Math.cos(f),si=Math.sin(f);
+  for(let i=0;i<p.count;i++){const dx=p.getX(i),dz=p.getZ(i),xx=dx*co-dz*si,zz=dx*si+dz*co;p.setXYZ(i,xx,groundFor(u+xx,v+zz)-ground+.048,zz);}
+  const mat=new T.MeshBasicMaterial({color:0xb02e4b,map:sheet,transparent:true,opacity:.73,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const mesh=new T.Mesh(geo,mat);mesh.name='kh34-temporary-impact-mark';mesh.position.set(u,ground,v);mesh.renderOrder=1;street.add(mesh);marks.push({mesh,at:life});return true;
+ };
+ tick(()=>{for(let i=marks.length-1;i>=0;i--){const m=marks[i],age=life-m.at;if(age>=markLife){kh34Remove(m);marks.splice(i,1);}else if(age>markHold)m.mesh.material.opacity=.73*(1-(age-markHold)/(markLife-markHold));}});
  const display=document.createElement('div'),text=document.createElement('span'),button=document.createElement('button');
- display.className='v7row';text.textContent='Impact effects';button.type='button';button.id='kh29BloodToggle';button.title='Optional brief stylized red impact particles. No persistent decals.';
- const sync=()=>{button.textContent=blood?'Blood on':'Blood off · sparks';button.setAttribute('aria-pressed',String(blood));};
- window.kh29SetBlood=on=>{blood=!!on;try{localStorage.setItem('kh29.impactColor',blood?'red':'light')}catch{}sync();return blood;};
+ display.className='v7row';text.textContent='Impact effects';button.type='button';button.id='kh29BloodToggle';button.title='Stylized red particles and temporary ground marks. Off uses simple sparks.';
+ const sync=()=>{button.textContent=blood?'On · red effects':'Off · sparks';button.setAttribute('aria-pressed',String(blood));};
+ window.kh29SetBlood=on=>{blood=!!on;if(!blood)kh34ResetRed();try{localStorage.setItem('kh29.impactColor',blood?'red':'light');}catch{}sync();return blood;};
  button.onclick=()=>window.kh29SetBlood(!blood);sync();display.append(text,button);settings.querySelector('[data-panel="game"]')?.append(display);
  window.kh29Impact=(point,final)=>{
-  const color=blood?0x9b3648:0xffcf8e,edge=blood?0x602436:0xc4efff;
-  kh28Puff(point,color,final?.39:.23,.26,blood?.56:.76);
-  for(let i=0;i<3;i++){
-   const phase=i*2.094+.5,p=point.clone();
-   p.x+=Math.sin(phase)*.17;p.z+=Math.cos(phase)*.17;p.y+=.045+i*.045;
-   kh28Puff(p,edge,.12,.13+i*.027,blood?.39:.71);
-  }
+  const color=blood?0xdf526a:0xffcf8e,edge=blood?0xaf3554:0xc4efff,tag=blood?'red-hit':null;
+  kh28Puff(point,color,final?.46:.29,blood?.40:.26,blood?.85:.76,tag);
+  for(let i=0;i<3;i++){const phase=i*2.094+.5,p=point.clone();p.x+=Math.sin(phase)*.17;p.z+=Math.cos(phase)*.17;p.y+=.045+i*.045;kh28Puff(p,edge,.14,(blood?.22:.13)+i*.027,blood?.63:.71,tag);}
   return true;
  };
  const axis=new T.Vector3(),side=new T.Vector3(),handGoal=new T.Vector3();
@@ -152,5 +175,5 @@
    }
   }
  };
- window.kh29FXState=()=>({blood,caution:caution.size,lastCue:kh29ImpulseId,shapes:typeof kh28Shapes!=='undefined'?kh28Shapes.map(m=>m.children.length):[]});
+ window.kh29FXState=()=>({blood,marks:marks.length,redParticles:kh28Effects.filter(e=>e.tag==='red-hit').length,caution:caution.size,lastCue:kh29ImpulseId,shapes:typeof kh28Shapes!=='undefined'?kh28Shapes.map(m=>m.children.length):[]});
 })();

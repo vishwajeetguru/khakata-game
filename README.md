@@ -1,17 +1,28 @@
-# Khakata GTA • V32 Village Supply & HUD
+# Khakata GTA • V34 Field Fixes
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
-**V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, bundled voice recordings and the jukebox music, as in the previous public editions.
+**V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, private recordings and the jukebox music, as in the previous public editions.
 
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Ride or exit. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
 
-## V32 update
+## V34 update
+- Automatic compatible restart for detected startup rendering failures. Low, Automatic and High are distinct resolution presets in SDR.
+- Paan Tapri has a nearby **X · Collect ammo** hint and touch action.
+- Red impact effects default on for new profiles; a defeated NPC leaves a temporary stylized mark. Existing off preferences are respected.
+- [V34 step-by-step playtest](V34-PLAYTEST.md).
+
+## V33 update
+- The two existing paan shops refill equipped ammo. Four cosmetic accessories were retired without resetting other clothing.
+- The five selected gameplay sounds are included. No local sound pack is required.
+- [V33 step-by-step playtest](V33-PLAYTEST.md).
+
+## V32 update (historical)
 - One Village Gate supply stop, capped pistol/rifle refills, and four numbered favorites beside the unarmed slot.
 - Context-sensitive loadout, HP and stamina bars, and raincoat sleeves that follow the original rig.
-- The Audio menu can import the owner's optional sound pack locally. The audio files are not included in this public repository.
+- The Audio menu can import the owner's optional sound pack locally. At that point, the audio files had not been included in the public release.
 - [V32 step-by-step playtest](V32-PLAYTEST.md).
 
 ## V31 update

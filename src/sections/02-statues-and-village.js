@@ -2030,11 +2030,11 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let mode=hdr?1:2,scale=hdr?1:.83,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
+let mode=kh34Forced||kh23Phone||kh34Caveat?2:0,scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- if(kh23Safe)ratio=Math.min(ratio,.70,Math.sqrt(240000/(innerWidth*innerHeight)));
+ if(kh23Safe){const [dpr,pixels]=[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  window.kh24Graphics.renderSize=[w,h];
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
@@ -2044,10 +2044,11 @@ function resize(){
 }
 window.onresize=()=>{resize();if(mapOpen)paintMap()};resize()
 function kh20Quality(selection){
- mode=hdr&&[0,1,2].includes(selection)?selection:hdr?1:2;
- scale=hdr?1:.83;window.kh24Graphics.profile=hdr?['Auto','High','Low'][mode]:'Low (SDR)';$('quality').textContent=hdr?'Quality · '+['Auto','High','Low'][mode]:'Quality · Low (SDR)';resize();
+ mode=[0,1,2].includes(selection)?selection:0;
+ scale=1;slow=fast=0;const label=['Auto','High','Low'][mode]+(hdr?'':' (SDR)');
+ window.kh24Graphics.profile=label;$('quality').textContent='Quality · '+label;resize();
 }
-kh20Quality(mode);$('quality').onclick=()=>{if(!hdr){message('SDR Low active · HDR not available');return;}kh20Quality((mode+1)%3);};
+kh20Quality(mode);$('quality').onclick=()=>kh20Quality((mode+1)%3);
 // Dynamic motorcycles are separate from the village's static geometry batches.
 const rides=[],cockpit=new T.Scene(),dashCam=new T.PerspectiveCamera(60,1,.01,4),bars=group(cockpit),rearCam=new T.PerspectiveCamera(68,2,.13,115),rearRT=kh23Safe?target(192,96):target(384,192)
 function lightRig(sc){

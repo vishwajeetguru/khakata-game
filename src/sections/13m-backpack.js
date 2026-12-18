@@ -259,7 +259,7 @@ function kh29Frame(){
  kh29Main.hidden=!visible||(!walk&&!kh29HasBag);
  kh29Active.hidden=!walk;kh29Belt.hidden=!walk;kh29Tools.hidden=!kh29HasBag;kh29WheelButton.hidden=!walk;
  const supply=window.kh28CombatStatus?.();
- const prompt=supply?.refill?'Paan Tapri · Refill ammo [X]':supply?.starter?'Starter equipment · Pick up [X]':nearBag?'Backpack · Pick up [X]':drop?kh28Gear[drop.id].n+' · Pick up [X]':cache?(kh29HasBag?'Equipment cache · Pick up [X]':'Backpack required · School'):'';
+ const prompt=supply?.refill?'':supply?.starter?'Starter equipment · Pick up [X]':nearBag?'Backpack · Pick up [X]':drop?kh28Gear[drop.id].n+' · Pick up [X]':cache?(kh29HasBag?'Equipment cache · Pick up [X]':'Backpack required · School'):'';
  if(kh29Pickup.textContent!==prompt)kh29Pickup.textContent=prompt;kh29Pickup.hidden=!prompt;
  const state=JSON.stringify([kh28Selected,kh28Bag.get(kh28Selected),kh29Slots,kh29Slots.map(n=>kh29Count(kh28Bag.get(n)))]);
  if(state!==kh29HUDState){

@@ -89,9 +89,34 @@ const villageSounds=(()=>{
 const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.045,620)
 let seed=6717;const rng=()=> (seed=seed*16807%2147483647)/2147483647
 const kh23Phone=window.KHMobile?.isMobile?.()===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const kh23Safe=kh23Phone||new URLSearchParams(location.search).get('graphics')==='low';
-const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false,powerPreference:kh23Safe?'low-power':'default'})
-const kh24HDR=!kh23Safe&&!!gl?.getExtension('EXT_color_buffer_float');
+const kh34Request=new URLSearchParams(location.search).get('graphics');
+const kh34Forced=['low','recovery'].includes(kh34Request),kh34Attrs={antialias:false,alpha:false,preserveDrawingBuffer:false};
+let canvas=document.createElement('canvas'),gl=null,kh34Caveat=false;
+if(!kh23Phone&&!kh34Forced)try{gl=canvas.getContext('webgl2',{...kh34Attrs,powerPreference:'default',failIfMajorPerformanceCaveat:true});}catch{}
+if(!gl){
+ kh34Caveat=!kh23Phone&&!kh34Forced;canvas=document.createElement('canvas');
+ try{gl=canvas.getContext('webgl2',{...kh34Attrs,powerPreference:'low-power'});}catch{}
+}
+function kh34FloatTarget(){
+ if(!gl||!gl.getExtension('EXT_color_buffer_float'))return false;
+ let f,t;
+ try{
+  f=gl.createFramebuffer();t=gl.createTexture();if(!f||!t)return false;
+  gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,4,4,0,gl.RGBA,gl.HALF_FLOAT,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ }catch{return false;}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);if(f)gl.deleteFramebuffer(f);if(t)gl.deleteTexture(t);}
+}
+const kh24HDR=!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget(),kh23Safe=kh23Phone||kh34Forced||!kh24HDR;
+let kh34Recovering=false,kh34BootTimer;
+function kh34RetryBoot(reason){
+ if(!gl||kh23Phone||kh34Forced||kh34Recovering)return kh34Recovering;
+ kh34Recovering=true;clearTimeout(kh34BootTimer);window.freeze=true;
+ const u=new URL(location.href);u.searchParams.set('graphics','recovery');
+ if($('step'))$('step').textContent='Switching to compatible graphics';
+ if($('v11Hint'))$('v11Hint').textContent=reason;
+ setTimeout(()=>location.replace(u.href),80);return true;
+}
 if(kh23Safe){
  const load=T.TextureLoader.prototype.load;
  T.TextureLoader.prototype.load=function(url,loaded,progress,error){
@@ -105,13 +130,13 @@ if(kh23Safe){
   },progress,error);
  };
 }
-window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,profile:kh24HDR?'Auto':'Low (SDR)'};
+window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
-if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR · Low graphics';
+if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR graphics available';
 canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault();
  if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
- else{window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and try Low Graphics.');}
+ else if(!kh34RetryBoot('Graphics connection lost during startup.')){window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and reload.');}
 });
 canvas.addEventListener('webglcontextrestored',()=>{if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
@@ -144,7 +169,13 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
  $('loader').querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;
  window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
 }
-async function kh20Phase(p,label,hint){v11Loading(p,label,hint);await new Promise(resolve=>setTimeout(resolve,18));}
+async function kh20Phase(p,label,hint){
+ v11Loading(p,label,hint);
+ if(p===98&&!kh34Forced&&!kh23Phone)kh34BootTimer=setTimeout(()=>{
+  if(!window.ready&&!document.hidden&&$('loader')?.dataset.state!=='error')kh34RetryBoot('The first frame took too long.');
+ },40000);
+ await new Promise(resolve=>setTimeout(resolve,18));
+}
 function stage(str){return kh20Phase(...v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)]);}
 function kh24Warn(area,msg){const a=(window.kh24Warnings??=[]);if(a.some(x=>x.area===area))return;
  a.push({area,message:msg});console.warn('[Khakata V20]',area,msg);

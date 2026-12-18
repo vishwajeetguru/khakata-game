@@ -3,7 +3,7 @@
  const tip=[
   ['ON FOOT','WASD to move · Drag to look · Shift to run.'],
   ['TAKE A RIDE','E to ride or exit. Use I near a drivable vehicle.'],
-  ['FIND YOUR WAY','Press M to open the map and pin a destination.'],
+  ['FIND YOUR WAY','Press Shift+M to open the map and pin a destination.'],
   ['STOP AT THE TEMPLE','When the prayer prompt appears, press P to start or stop.'],
   ['MAKE IT YOURS','Press Esc for camera, lighting, weather and sound.'],
  ];
@@ -13,9 +13,19 @@
  function shift(by){i=(i+by+tip.length)%tip.length;paintTip();}
  $('kh20NextTip')?.addEventListener('click',()=>{stop();shift(1);});
  $('kh20PrevTip')?.addEventListener('click',()=>{stop();shift(-1);});
- const lowRequested=new URLSearchParams(location.search).get('graphics')==='low';
+ let worldFiles=0;
+ function worldProgress(e){
+  const url=e.target?.getAttribute?.('src');
+  if(e.target?.tagName!=='SCRIPT'||!url?.startsWith('assets/models/')||window.v20Stages?.length||$('loader')?.dataset.state==='error')return;
+  if(e.type==='load')worldFiles++;
+  if($('step'))$('step').textContent='Downloading world assets';
+  if($('v11Hint'))$('v11Hint').textContent=worldFiles+' world files loaded. First loads can take longer.';
+ }
+ document.addEventListener('load',worldProgress,true);document.addEventListener('error',worldProgress,true);
+ document.addEventListener('DOMContentLoaded',()=>{document.removeEventListener('load',worldProgress,true);document.removeEventListener('error',worldProgress,true);},{once:true});
+ const lowRequested=['low','recovery'].includes(new URLSearchParams(location.search).get('graphics'));
  const retryLabel=lowRequested?'Reload Khakata':'Try Low Graphics';
- const retry=()=>{if(lowRequested){location.reload();return;}const next=new URL(location.href);next.searchParams.set('graphics','low');location.replace(next.href);};
+ const retry=()=>{if(lowRequested||window.kh24BootError==='NO_WEBGL2'){location.reload();return;}const next=new URL(location.href);next.searchParams.set('graphics','low');location.replace(next.href);};
  $('kh20Reload')?.addEventListener('click',retry);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>shift(1),5600);
  window.kh24ShowError=message=>{
@@ -23,7 +33,7 @@
   const l=$('loader');if(!l){if(document.querySelector('.kh20RuntimeError'))return;const a=document.createElement('div');a.className='kh20RuntimeError';a.setAttribute('role','alert');const s=document.createElement('span');s.textContent=message;const b=document.createElement('button');b.textContent=retryLabel;b.onclick=retry;a.append(s,b);document.body.append(a);return;}
   const msg=$('step'),hint=$('v11Hint');l.dataset.state='error';msg.textContent='Unable to load game: '+message;
   hint.textContent='Open in your system browser and close other heavy tabs. WebGL 2 is required.';
-  $('kh20Reload').textContent=retryLabel;$('kh20Reload').hidden=false;
+  $('kh20Reload').textContent=window.kh24BootError==='NO_WEBGL2'?'Reload game':retryLabel;$('kh20Reload').hidden=false;
  };
  const icons={
   eagle:'<path fill="currentColor" stroke="none" d="M1 5c3 2 6 3 9 5l1-3 2-1 2 2-1 1 0 1c3-2 6-3 9-5l-1 4-3 3-4 2 2 4-5-2-5 2 2-4-4-2-3-3Z"/>',
@@ -49,7 +59,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V28 / ACTION WHEEL');
+  const stamp=el('div','kh20MenuStamp','V34 / FIELD FIXES');
   const profile=el('div','kh26PauseProfile');profile.append(el('span','','PLAYER'));
   const pname=el('strong','',window.kh26GetPlayerName?.()||'VISHWAJWET');pname.dataset.kh26PlayerName='';profile.append(pname);
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));

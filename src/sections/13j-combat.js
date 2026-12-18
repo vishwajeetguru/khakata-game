@@ -43,9 +43,9 @@ function kh28Cycle(){
  kh28Selected=a[(a.indexOf(kh28Selected)+1)%a.length];return true;
 }
 function kh28Collect(){const c=kh28Find();if(!c)return false;c.found=true;c.mesh.removeFromParent();kh28Bag.set(c.id,kh28Gear[c.id].a);kh28Selected=c.id;message(kh28Gear[c.id].n+' added to kit');return true;}
-function kh28Puff(p,c,s,ttl,alpha=.65){
+function kh28Puff(p,c,s,ttl,alpha=.65,tag=null){
  while(kh28Effects.length>=18)kh28RemoveEffect(kh28Effects.shift());
- const m=new T.Mesh(kh28EffectGeo,new T.MeshBasicMaterial({color:c,transparent:true,opacity:alpha,depthWrite:false}));m.position.copy(p);m.scale.setScalar(.09);street.add(m);kh28Effects.push({m,s,ttl,alpha,start:life});
+ const m=new T.Mesh(kh28EffectGeo,new T.MeshBasicMaterial({color:c,transparent:true,opacity:alpha,depthWrite:false}));m.position.copy(p);m.scale.setScalar(.09);street.add(m);kh28Effects.push({m,s,ttl,alpha,tag,start:life});
 }
 function kh28RemoveEffect(e){e.m.removeFromParent();e.m.material.dispose();}
 function kh28Targets(){
@@ -123,6 +123,7 @@ function kh28Retire(q){
 function kh28CombatFrame(dt){
  kh28SeedCaches();if(!kh28Allowed()){kh28AimLock=false;kh28AimPointer=null;}
  for(const [p,q] of kh28Down){let age=life-q.at;
+  if(q.human&&age>=.30&&!q.kh34Marked){q.kh34Marked=true;window.kh34MarkFall?.(q.pos);}
   if(age>=12){kh28Retire(q);kh28Down.delete(p);continue;}
   const r=(q.human?khNPCs.get(p)?.root:null)||q.root;r.position.copy(q.pos);r.rotation.order='YXZ';r.rotation.y=q.heading;r.rotation.x=-Math.min(1,age/.35)*Math.PI/2;window.kh29DownPose?.(q,r,age);r.visible=Math.hypot(x-q.pos.x,z-q.pos.z)<55;
  }

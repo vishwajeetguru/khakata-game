@@ -27,7 +27,7 @@ kh33PaanShops.forEach(({u,v,shop},i)=>destination('Paan Tapri Shop '+(i+1)+' · 
 function kh32StarterNear(){return kh28Allowed()&&Math.hypot(x-kh32Supply.u,z-kh32Supply.v)<2.45;}
 function kh32SupplyNear(){
  if(!kh28Allowed())return null;
- return kh33PaanShops.find(({u,v,shop})=>Math.hypot(x-u,z-v)<1.55&&(x-shop.x)*Math.sin(shop.a)+(z-shop.z)*Math.cos(shop.a)>1.02)||null;
+ return kh33PaanShops.find(({u,v,shop})=>Math.hypot(x-u,z-v)<2.25&&(x-shop.x)*Math.sin(shop.a)+(z-shop.z)*Math.cos(shop.a)>.68)||null;
 }
 function kh33Starter(){
  if(!kh32StarterNear())return false;
@@ -53,6 +53,12 @@ function kh32Refill(){
 }
 const kh32OriginalCollect=kh28Collect;
 kh28Collect=()=>kh32Refill()||kh33Starter()||kh32OriginalCollect();
+const kh34AmmoPrompt=kh29Button('',()=>kh32Refill(),'kh34AmmoPrompt');
+kh34AmmoPrompt.type='button';kh34AmmoPrompt.hidden=true;kh34AmmoPrompt.setAttribute('aria-label','Collect ammo (X)');
+kh34AmmoPrompt.append(kh29El('kbd','','X'),kh29El('span','','Collect ammo'));
+kh34AmmoPrompt.addEventListener('pointerdown',e=>e.stopPropagation());
+document.body.append(kh34AmmoPrompt);
+window.kh34AmmoNear=()=>!!kh32SupplyNear();
 const kh32PriorStatus=window.kh28CombatStatus;
 window.kh28CombatStatus=()=>{const s=kh32PriorStatus(),refill=!!kh32SupplyNear(),starter=!refill&&kh32StarterNear();return {...s,near:s.near||refill||starter,refill,starter,hands:kh28Allowed()&&kh28Selected===null};};
 const kh32Vitals=kh29El('div','kh32Vitals');kh32Vitals.id='kh32Vitals';
@@ -87,6 +93,8 @@ function kh32VItalStep(dt){
 }
 tick(kh32VItalStep);
 function kh32HUD(){
+ const ammoVisible=!!kh32SupplyNear()&&!kh29Overlay&&kh26LifeMenu.hidden&&!document.body.classList.contains('clean');
+ if(kh34AmmoPrompt.hidden===ammoVisible)kh34AmmoPrompt.hidden=!ammoVisible;
  const walk=kh28Allowed(),s=window.kh26PlayerTest?.state?.();
  kh32Vitals.hidden=!walk;kh32Quick.hidden=!walk;
  kh32MeterVal(kh32Endurance,s?.staminaOn?s.stamina:100);kh32Endurance.meter.title=s?.staminaOn?'Sprint stamina':'Stamina limit is off in Settings';

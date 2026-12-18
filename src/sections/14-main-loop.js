@@ -133,12 +133,18 @@ await kh20Phase(98,'Opening the road','Drawing the first playable frame.');
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;
 draw(performance.now());
+if(kh34Recovering)return;
+const kh34FirstError=gl.getError();
+if(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION){
+ if(kh34RetryBoot('The first graphics frame could not be allocated.'))return;
+ throw Error('The first graphics frame could not be allocated. Close other heavy tabs and reload.');
+}
 window.v20FirstFrameMs=Math.round(performance.now());
-if(gl.isContextLost())throw Error('Graphics connection lost during startup. Close other tabs and retry.');
+if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
 v11Loading(100,'Ready to play','Welcome to Khakata.');
 await new Promise(r=>setTimeout(r,180));
-if(gl.isContextLost())throw Error('Graphics connection lost during startup. Close other tabs and retry.');
-$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
+if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
+clearTimeout(kh34BootTimer);$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.
