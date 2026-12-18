@@ -1,0 +1,100 @@
+/* V21: keep the supplied wordmark in-frame, with progress on the right. */
+.kh21VisuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#loader.kh20Load{isolation:isolate;display:flex;align-items:center;justify-content:flex-end;padding:clamp(13px,4vw,75px);background:#171d22;overflow:auto}
+#loader.kh20Load::before{content:"";z-index:-1;position:fixed;inset:0;background:url('../assets/v21-khakata-cover.webp') center/contain no-repeat,radial-gradient(ellipse at 78% 21%,#816b50,#161b20 77%)}
+#loader .kh20LoadingCard{width:min(33vw,340px);padding:clamp(12px,1.55vw,22px);margin-top:min(19dvh,160px);background:#131d23e8;border-color:#dac09982;box-shadow:0 14px 55px #080b12a0;backdrop-filter:none}
+#loader .kh20Tip{margin-top:10px;border-top:1px solid #dac09950;padding-top:9px}
+#loader #v11Hint,#loader .kh20Tip p{min-height:0}
+@media(max-width:640px) and (orientation:portrait){
+ #loader.kh20Load{align-items:flex-start;justify-content:center;padding:calc(max(18dvh, 47vw) + 5dvh) 16px 16px}
+ #loader.kh20Load::before{background-position:center top,center;background-size:100% auto,cover}
+ #loader .kh20LoadingCard{margin-top:0;width:min(100%,385px)}
+}
+@media(max-height:390px) and (orientation:landscape){#loader .kh20LoadingCard{margin-top:8dvh;width:min(37vw,330px)}}
+#khHUD{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));gap:7px}
+#khHUD button.kh21Icon,#v12MusicHUD button.kh21Icon,#khSound.kh21Icon{box-sizing:border-box;width:43px;height:43px;display:grid;place-items:center;padding:0;border:1px solid #cda9708f;border-radius:13px;background:linear-gradient(145deg,#26363aee,#101b24f5);color:#ffdf9f;box-shadow:0 3px 12px #09131c64;cursor:pointer}
+.kh21Icon svg{display:block;width:23px;height:23px}
+#khHUD button.kh21Icon:is(:hover,:focus-visible,[aria-pressed=true]),#v12MusicHUD button.kh21Icon:is(:hover,:focus-visible,[aria-expanded=true]),#khSound.kh21Icon:is(:hover,:focus-visible){border-color:#ffe09b;background:#59412d;color:#fff1ca}
+#khHUD .kh21Icon:focus-visible,#v12MusicHUD .kh21Icon:focus-visible,#khSound:focus-visible{outline:2px solid #ffeaba;outline-offset:2px}
+#khSound.kh21Icon{z-index:14;position:fixed;bottom:max(18px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right))}
+#khSound[aria-pressed=false]{color:#e6c8bd;border-color:#d9aaaa75}
+#khSound:disabled{opacity:.55}
+#clock.v7clock b em{font-style:normal;font-size:.56em;letter-spacing:.08em;color:#ffda8c}
+body.mapOn #khSound,body.clean #khSound{display:none}
+#kh21Flight{display:none;position:absolute;right:0;top:calc(100% + 7px);white-space:nowrap;color:#ffdf9f;background:#151f27ec;border:1px solid #dec28b70;border-radius:8px;padding:5px 9px;font-size:11px;pointer-events:none}
+body.kh21Flying #kh21Flight{display:block}
+#kh21Flight[data-rising]{background:#2b3e47;box-shadow:0 0 12px #dfbc643b}
+@media(max-width:650px){#khHUD{top:8px;right:8px;gap:5px}#khRadar{width:clamp(65px,17vw,105px)!important;border-width:3px!important}#khHUD button.kh21Icon,#v12MusicHUD button.kh21Icon,#khSound.kh21Icon{width:40px;height:40px}#clock.v7clock{top:8px!important;left:8px!important;min-width:0!important;padding:6px 8px!important;grid-template-columns:18px auto!important;column-gap:4px!important}#clock.v7clock b{font-size:15px}#clock.v7clock span{font-size:17px}#clock.v7clock small{font-size:9px}}
+@media(pointer:coarse) and (max-height:600px), (max-width:650px){#khSound.kh21Icon{bottom:max(66px, calc(env(safe-area-inset-bottom) + 58px));right:max(10px,env(safe-area-inset-right))}}
+
+/* Neon pause treatment. The game remains visible beside the menu on wide displays. */
+dialog#khSettings:has(.kh21Neon){width:min(1050px,97vw);max-width:none;margin:auto auto auto clamp(8px,2vw,38px);max-height:95dvh}
+dialog#khSettings:has(.kh21Neon)::backdrop{background:linear-gradient(90deg,#0a1026f7 0%,#0d1527c6 45%,#0f152650 100%);backdrop-filter:none}
+dialog#khSettings .v7setting.kh21Neon{width:100%;grid-template-columns:minmax(190px,.67fr) minmax(345px,1.4fr);min-height:0;gap:clamp(14px,2vw,29px);background:none;border:0;box-shadow:none;color:#e8eafd;padding:8px 8px 12px}
+dialog#khSettings .kh21Neon .kh20MenuHero{background:none;border:0;padding:7px 0;justify-content:flex-start}
+dialog#khSettings .kh21Neon .kh20MenuMast{position:static;color:#7ae9f0;text-shadow:0 0 12px #4ebaf6;font-size:clamp(8px,1vw,11px);margin:0 0 8px}
+dialog#khSettings .kh21Neon .kh20MenuTitle{font-weight:1000;letter-spacing:-.07em;color:#fff2fb!important;text-shadow:1px 3px #8b3e75,0 0 18px #ff59b466;transform:skewY(-3deg);font-size:clamp(34px,4.6vw,69px)!important}
+dialog#khSettings .kh21Neon .kh20MenuSubtitle{font:italic 750 clamp(14px,2.8vw,32px)/1.05 Georgia,serif;color:#ffaad8;text-shadow:0 0 15px #ee61ae;letter-spacing:0;margin:9px 0 17px}
+dialog#khSettings .kh21Neon #khClose,dialog#khSettings .kh21Neon .kh21Map,dialog#khSettings .kh21Neon #v7Tabs button{display:flex;align-items:center;gap:9px;margin:0;width:100%;min-height:35px;padding:7px 10px;background:#11162cc4;border:1px solid #aa83ba52;box-shadow:none;border-radius:6px;color:#f9aadd;font:850 11px/1.15 system-ui;text-transform:uppercase;text-align:left;letter-spacing:.05em}
+dialog#khSettings .kh21Neon #khClose span{color:#ffddef;background:none}
+dialog#khSettings .kh21Neon #khClose kbd{background:#66395c;color:#ffe8fa}
+dialog#khSettings .kh21Neon .kh21Map{margin-top:4px}
+dialog#khSettings .kh21Neon #v7Tabs.kh20MenuNav{grid-template-columns:1fr;gap:4px!important;margin:4px 0 0}
+dialog#khSettings .kh21Neon #v7Tabs button:is(.active,:hover),dialog#khSettings .kh21Neon .kh21Map:hover,dialog#khSettings .kh21Neon #khClose:hover{border-color:#9ef4fa;background:linear-gradient(95deg,#8a3b7b,#53325a);color:#eaffff;box-shadow:0 0 12px #48d5f045,inset 0 0 10px #f562b74d}
+dialog#khSettings .kh21Neon .kh20TabIcon{color:#8fedf2}
+dialog#khSettings .kh21Neon .kh20MenuTime{color:#bae0ee;margin:11px 0 0}
+dialog#khSettings .kh21Neon .kh20MenuStamp{color:#e491c7;margin:6px 0 0}
+dialog#khSettings .kh21Neon .kh20MenuBody{padding:7px 0 0}
+dialog#khSettings .kh21Neon .kh20MenuTop{border-color:#e58abd6e}
+dialog#khSettings .kh21Neon .kh20Micro,dialog#khSettings .kh21Neon .kh20PauseChip{color:#ffaad8}
+dialog#khSettings .kh21Neon .kh20Micro{font-size:clamp(14px,2.3vw,29px);text-shadow:0 0 16px #e875b4aa}
+dialog#khSettings .kh21Neon .kh20PauseChip{border-color:#c877ad9e}
+dialog#khSettings .kh21Neon .kh20MenuDeck{min-height:0;max-height:70dvh;box-sizing:border-box;padding:clamp(9px,1.5vw,18px);background:linear-gradient(140deg,#211c3af8,#141b30ed);border:1px solid #9df2fb;outline:1px solid #e682be;outline-offset:3px;box-shadow:0 0 16px #ed5cc74a,inset 0 0 15px #80cfdf30;scrollbar-color:#c16b9f #241c36}
+dialog#khSettings .kh21Neon .kh20MenuDeck h2{font-size:clamp(15px,2vw,22px)!important;color:#ffaedf!important;text-transform:uppercase;padding:0 0 9px;border-bottom:1px solid #f589c6a0;letter-spacing:.055em}
+dialog#khSettings .kh21Neon .kh20MenuDeck label{color:#ebedff;border-color:#abadde35}
+dialog#khSettings .kh21Neon .kh20MenuFooter{color:#dfabd1;letter-spacing:.07em}
+.kh21OptionRow{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:8px;margin:0 0 6px;background:#8582b72b;border:1px solid #8e83b761;border-radius:7px}
+.kh21OptionName{color:#fff1fb;font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:750;white-space:nowrap}
+.kh21Options{display:flex;gap:4px;flex-wrap:wrap}
+dialog#khSettings .kh21Options button{margin:0;background:#384360;border:1px solid #8295ba88;color:#fff5fc;border-radius:5px;font:750 10px system-ui;padding:6px 7px;text-transform:uppercase}
+dialog#khSettings .kh21Options button[aria-pressed=true]{background:#59426a;color:#9ff8ff;border-color:#ff96d6;box-shadow:0 0 8px #fe7fbe54}
+.kh21Options button:disabled:not([aria-pressed=true]){opacity:.42}
+.kh21Stats{color:#b7f4fd;font:700 12px system-ui}
+@media(max-width:700px){
+ dialog#khSettings:has(.kh21Neon){width:min(96vw,565px);margin:auto}
+ dialog#khSettings .v7setting.kh21Neon{grid-template-columns:1fr;gap:4px}
+ dialog#khSettings .kh21Neon .kh20MenuHero{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;align-items:center}
+ dialog#khSettings .kh21Neon .kh20MenuTitle{font-size:26px!important;grid-column:1}
+ dialog#khSettings .kh21Neon .kh20MenuMast,dialog#khSettings .kh21Neon .kh20MenuStamp{display:none}
+ dialog#khSettings .kh21Neon .kh20MenuSubtitle{margin:0;grid-column:2;grid-row:1}
+ dialog#khSettings .kh21Neon .kh21Map{margin:0}
+ dialog#khSettings .kh21Neon nav#v7Tabs.kh20MenuNav{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+ dialog#khSettings .kh21Neon #v7Tabs button{padding:5px;gap:4px;font-size:9px;min-height:31px}
+ dialog#khSettings .kh21Neon .kh20MenuTime{grid-column:1/-1;margin:3px 0}
+ dialog#khSettings .kh21Neon .kh20MenuDeck{max-height:48dvh}
+}
+@media(max-height:500px) and (min-width:701px){
+ dialog#khSettings .v7setting.kh21Neon{grid-template-columns:minmax(180px,.66fr) minmax(315px,1.4fr)}
+ dialog#khSettings .kh21Neon .kh20MenuSubtitle{margin:3px 0 8px}
+ dialog#khSettings .kh21Neon #v7Tabs button,dialog#khSettings .kh21Neon #khClose,dialog#khSettings .kh21Neon .kh21Map{min-height:25px;padding:4px 8px}
+ dialog#khSettings .kh21Neon .kh20MenuDeck{max-height:70dvh}
+}
+body.kh21PadOff:not(.mapOn) #pad{display:none!important}
+body.mapOn #pad{display:none!important}
+@media(pointer:coarse), (max-width:940px){body:not(.kh21PadOff) #v12MusicHUD{bottom:max(112px, calc(env(safe-area-inset-bottom) + 100px));left:10px}}
+#khSettings,#khSettings .kh20MenuDeck,#v12MusicPanel{touch-action:pan-y}
+@media(orientation:landscape) and (min-width:550px) and (max-width:700px){
+ dialog#khSettings:has(.kh21Neon){width:min(96vw,650px)}
+ dialog#khSettings .v7setting.kh21Neon{grid-template-columns:minmax(128px,.65fr) minmax(275px,1.55fr);gap:15px}
+ dialog#khSettings .kh21Neon .kh20MenuHero{display:flex;align-items:stretch}
+ dialog#khSettings .kh21Neon .kh20MenuSubtitle{margin:3px 0 5px}
+ dialog#khSettings .kh21Neon nav#v7Tabs.kh20MenuNav{grid-template-columns:1fr}
+ dialog#khSettings .kh21Neon #v7Tabs button,dialog#khSettings .kh21Neon .kh21Map,dialog#khSettings .kh21Neon #khClose{min-height:24px;padding:4px 7px}
+ dialog#khSettings .kh21Neon .kh20MenuDeck{max-height:68dvh}
+}
+#khTouch .khTop{display:none}
+@media(pointer:coarse), (max-width:940px){
+ body:not(.kh21PadOff) #v12MusicHUD{bottom:auto;top:max(81px,calc(env(safe-area-inset-top) + 72px));left:10px}
+ body:not(.kh21PadOff) #khSound.kh21Icon{bottom:auto;right:auto;top:max(81px,calc(env(safe-area-inset-top) + 72px));left:58px}
+}
+@media(max-width:650px){body:not(.kh21PadOff) #v12MusicHUD,body:not(.kh21PadOff) #khSound.kh21Icon{top:max(68px,calc(env(safe-area-inset-top) + 60px))}}

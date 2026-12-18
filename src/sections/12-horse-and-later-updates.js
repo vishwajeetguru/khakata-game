@@ -30,7 +30,7 @@ await stage("KHAKATA / Finalizing world");
 const v12TrackStarts=[0,329.07,804.88,1163.68,1451.58,1776.36,2249.04,2606.60,2967.24,3302.69,3677.20,4040.78,4339.18,4699.30,5032.48,5437.20,5871.42,6243.60,6585.13,6988.01];
 const v12MusicFile=null,v12Duration=7305.456327;
 const v12Audio=document.createElement('audio');v12Audio.id='v12ExternalAudio';v12Audio.preload='metadata';if(v12MusicFile)v12Audio.src=v12MusicFile;v12Audio.loop=true;v12Audio.volume=.65;document.body.append(v12Audio);
-const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';v12Hud.innerHTML='<button id="v12PhoneButton" title="Open mobile music player · O">▣ Mobile · O</button><button id="v12RadioButton" title="Control salon radio · K" hidden>♫ Salon radio · K</button><span id="v12MusicHint" hidden></span>';document.body.append(v12Hud);
+const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';v12Hud.innerHTML='<button type="button" id="v12PhoneButton" class="kh21Icon" aria-label="Mobile phone" aria-controls="v12MusicPanel" aria-expanded="false" aria-keyshortcuts="O" title="Mobile phone · O">'+window.kh21Icon('phone')+'</button><button id="v12RadioButton" title="Control salon radio · K" hidden>♫ Salon radio · K</button><span id="v12MusicHint" hidden></span>';document.body.append(v12Hud);
 const v12Panel=document.createElement('section');v12Panel.id='v12MusicPanel';v12Panel.hidden=true;v12Panel.setAttribute('aria-label','Music controls');
 v12Panel.innerHTML='<div class="v12top"><span id="v12PhoneClock">07:00</span><span id="v12Device">KHAKATA PHONE</span></div><div class="v12app"><div><h2 id="v12PanelTitle">Music</h2><p id="v12PanelSubtitle">Local jukebox</p></div><button id="v12Close" aria-label="Close music controls">×</button></div><div class="v12art"><strong>90s<br>HINDI HITS<small>RETRO JUKEBOX</small></strong></div><div class="v12trackhead"><strong id="v12TrackTitle">Track 01</strong><small id="v12TrackCount">01 / 20</small></div><div id="v12Output" class="v12out">Choose Play to connect earphones</div><label id="v12Carry" hidden style="font-size:11px;display:flex;align-items:center;gap:5px;color:#ded4b6"><input id="v12CarryCheck" type="checkbox"> Continue on earphones when leaving salon</label><input id="v12Seek" type="range" min="0" max="1000" value="0" aria-label="Seek current track"><div class="v12times"><span id="v12Elapsed">0:00</span><span id="v12TrackLength">0:00</span></div><div class="v12controls"><button id="v12Prev" aria-label="Previous track">◀◀</button><button id="v12Play" aria-label="Play or pause">▶ Play</button><button id="v12Next" aria-label="Next track">▶▶</button></div><div class="v12vol"><span>Volume</span><input id="v12Volume" type="range" min="0" max="100" value="65" aria-label="Music volume"><output id="v12VolLabel">65%</output></div><div class="v12playlist-label"><span>PLAYLIST</span><span>Approx. track markers</span></div><div id="v12TrackList"></div><div id="v12MusicError" role="status" hidden></div><div class="v12foot"><span id="v12MusicFileText">External MP3 · shared playback</span><button id="v12ChooseFile">Choose MP3</button><input id="v12File" type="file" accept="audio/*,.mp3" hidden></div>';
 document.body.append(v12Panel);
@@ -76,8 +76,8 @@ function v12Toggle(){if(v12Audio.paused){v12PlayIntent()}else{if(v12Near)v12Salo
 function v12SeekTo(t){let target=Math.max(0,Math.min(v12DurationNow()-.10,t));try{if(v12Audio.readyState===0){v12SeekPending=target;}else{v12Audio.currentTime=target;v12SeekPending=null}}catch{v12SeekPending=target;}}
 function v12Select(i,play=false){let list=v12Tracks();i=(i%list.length+list.length)%list.length;v12SeekTo(list[i]+.07);if(play)v12PlayIntent();else{v12ApplyAudio();v12UI(true)}}
 function v12Open(mode){if(settings.open||mapOpen||flight)return false;if(mode==='radio'&&!v12Near){message('Move closer to the hair salon');return false}
- window.endYT16?.();v12Mode=mode;v12Panel.hidden=false;keys={};v12Panel.classList.toggle('radio',mode==='radio');$('v12Device').textContent=mode==='radio'?'GANESH SALON':'KHAKATA PHONE';$('v12PanelTitle').textContent=mode==='radio'?'Salon radio':'Music';$('v12PanelSubtitle').textContent=mode==='radio'?'Village jukebox · local speaker':'Personal MP3 player';v12ApplyAudio(true);v12UI(true);return true}
-function v12ClosePanel(){window.endYT16?.();v12Mode=null;v12Panel.hidden=true;keys={};}
+ window.endYT16?.();v12Mode=mode;v12Panel.hidden=false;$('v12PhoneButton').setAttribute('aria-expanded',String(mode==='phone'));keys={};v12Panel.classList.toggle('radio',mode==='radio');$('v12Device').textContent=mode==='radio'?'GANESH SALON':'KHAKATA PHONE';$('v12PanelTitle').textContent=mode==='radio'?'Salon radio':'Music';$('v12PanelSubtitle').textContent=mode==='radio'?'Village jukebox · local speaker':'Personal MP3 player';v12ApplyAudio(true);v12UI(true);return true}
+function v12ClosePanel(){window.endYT16?.();v12Mode=null;v12Panel.hidden=true;$('v12PhoneButton').setAttribute('aria-expanded','false');keys={};}
 window.v12OpenSalon=()=>v12Open('radio');
 $('v12PhoneButton').onclick=()=>v12Mode==='phone'?v12ClosePanel():v12Open('phone');$('v12RadioButton').onclick=()=>v12Mode==='radio'?v12ClosePanel():v12Open('radio');$('v12Close').onclick=v12ClosePanel;
 $('v12CarryCheck').onchange=e=>{v12Personal=e.target.checked;v12ApplyAudio(true);v12UI(true)};$('v12Play').onclick=v12Toggle;$('v12Prev').onclick=()=>{let i=v12TrackIndex();v12Select(i-1,true)};$('v12Next').onclick=()=>v12Select(v12TrackIndex()+1,true);
@@ -551,8 +551,8 @@ v13Train.position.set(-85,.03,350);v13City.train=v13TrainState;v13TrainState.sol
 v14SpawnPeople();
 const v13OriginalRidge=ridgeSample;ridgeSample=(u,v)=>Math.abs(u)<5.25&&v>=320&&v<=386?v13FlyHeight(v):Math.abs(u)<5.25&&v>=129&&v<=209?v15BridgeHeight(v):v13OriginalRidge(u,v);
 function v13Update(dt){
- let near=!flight?z>65:camera.position.z>35;v13CityRoot.visible=near||flight;
- v13Train.visible=near||flight;let t=v13TrainState;if(t.wait>0)t.wait=Math.max(0,t.wait-dt);else{t.u+=t.dir*dt*8;if(!t.served&&Math.abs(t.u+18)<1.4){t.wait=8;t.served=true}if(t.u>88||t.u< -88){t.dir*=-1;t.served=false;}}
+ const aerialCity=flight&&(kh21Lift>=.42||z>65);let near=flight?aerialCity:z>65;v13CityRoot.visible=near;
+ v13Train.visible=near;let t=v13TrainState;if(t.wait>0)t.wait=Math.max(0,t.wait-dt);else{t.u+=t.dir*dt*8;if(!t.served&&Math.abs(t.u+18)<1.4){t.wait=8;t.served=true}if(t.u>88||t.u< -88){t.dir*=-1;t.served=false;}}
  v13Train.position.x=t.u;v13Train.rotation.y=0;for(let i=0;i<4;i++){let b=t.solids[i];b[0]=t.u+(1.5-i)*8.7;b[1]=350;}
  // The elevated flyover is right above the railway; do not apply train collision on its deck.
  v14TrafficTick(dt);
@@ -563,7 +563,7 @@ function v13Update(dt){
    let stop=!flight&&controlled?.vehicle?.f!==f&&ahead>0&&ahead<f.v15Length/2+2.8&&cross<f.v15Width/2+.45;
    stop=stop||window.v14TrafficHold(f,o.kind);f.step(dt,stop);v15PoseVehicle(o);
   }
-  v15TickVehicle(o,dt,near||flight);
+  v15TickVehicle(o,dt,near);
  }
 }
 
@@ -806,11 +806,12 @@ v12Panel.insertAdjacentHTML('beforeend','<div id="yt16" hidden><form id="add16">
 let ids16=[]
 try{ids16=JSON.parse(localStorage.getItem('khYT16')||'[]').filter(t=>typeof t==='string'&&/^[\w-]{11}$/.test(t))}catch{}
 function refresh16(){let list=$('list16');list.replaceChildren();ids16.forEach((id,i)=>list.add(new Option('Video '+(i+1)+'  ·  '+id,id)));for(let k of ['list16','play16','del16'])$(k).hidden=!ids16.length;try{localStorage.setItem('khYT16',JSON.stringify(ids16))}catch{}}
+window.kh21AudioChanged=muted=>{if($('v7Sound'))$('v7Sound').textContent=muted?'Unmute sound':'Mute sound';v12ApplyAudio();if(muted&&window.yt16active){end16();$('note16').textContent='Game muted. Unmute and press Play to restart the video.';}};
 function end16(){window.yt16active=false;$('screen16').replaceChildren();$('web16').hidden=true}
 window.endYT16=()=>{end16();v12Panel.classList.remove('yt16');$('yt16').hidden=true;$('switch16').textContent='YouTube'}
 $('switch16').onclick=()=>{if(!$('yt16').hidden){window.endYT16();v12ApplyAudio(true);return}v12Panel.classList.add('yt16');$('yt16').hidden=false;$('switch16').textContent='MP3';refresh16();$('note16').textContent='Paste a video URL or select a saved video. Closing the phone stops YouTube.'}
 function play16(){
- let id=$('list16').value;if(!ids16.includes(id))return;end16();window.yt16active=true;v12Audio.pause()
+ if(villageSounds.muted){$('note16').textContent='Turn game sound on before playing a video.';return;}let id=$('list16').value;if(!ids16.includes(id))return;end16();window.yt16active=true;v12Audio.pause()
  let f=document.createElement('iframe');f.title='YouTube player';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube.com/embed/'+id+'?playsinline=1&autoplay=1&rel=0';$('screen16').append(f);$('web16').href='https://www.youtube.com/watch?v='+id;$('web16').hidden=false
  $('note16').textContent=location.protocol==='file:'?'For embedded playback launch with Start-Game.cmd or use Open YouTube.':'Tap ▶ if needed. If playback is restricted, use Open YouTube.'
 }

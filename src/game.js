@@ -3,10 +3,10 @@ const villageSounds=(()=>{
  let ctx,bus,noise,send,last=-1,dist=0,foot=1,enabled=true,active=true,muted=false,place=[0,0],nextBird=0,nextBell=0,nextDrop=0
  try{muted=localStorage.getItem('khakataQuiet')==='yes'}catch{}
  const button=document.createElement('button')
- button.style.cssText='position:fixed;bottom:68px;right:16px;z-index:3;pointer-events:auto;color:#fff;background:#132329d9;border:1px solid #fff4;border-radius:20px;padding:8px 14px;font:12px system-ui;cursor:pointer;clip-path:none'
- button.title='Toggle sound (V)'
+ button.id='khSound';button.className='kh21Icon';button.type='button';
+ button.setAttribute('aria-keyshortcuts','V');
  document.body.append(button)
- function refresh(){button.textContent=enabled?(muted?'Sound off · V':'Sound on · V'):'Audio unavailable';button.setAttribute('aria-pressed',String(!muted))}
+ function refresh(){const active=enabled&&!muted;button.innerHTML=window.kh21Icon(active?'speaker':'mute');button.title=enabled?(muted?'Turn sound on · V':'Mute sound · V'):'Audio unavailable';button.disabled=!enabled;button.setAttribute('aria-label','Game sound');button.setAttribute('aria-pressed',String(active))}
  refresh()
  function gain(){if(ctx)bus.gain.setTargetAtTime(muted||!active||document.hidden?0:.65,ctx.currentTime,.018)}
  function wake(){
@@ -67,12 +67,23 @@ const villageSounds=(()=>{
  hiss(t,.24,.34,165+Math.random()*60,p);hiss(t+.045,.22,.067,1750+Math.random()*900,p)
  note(t,.125,.086,p,[103,63,46])
  if(Math.abs(x)<3||Math.abs(z+14)<3)hiss(t+.078,.25,.043,4300,p)}
- function toggle(){muted=!muted;try{localStorage.setItem('khakataQuiet',muted?'yes':'no')}catch{}wake();refresh();gain()}
+ // A separate short UI cue stays audible while the world bus is paused, but obeys global mute.
+ function menuCue(kind){
+  if(muted||!enabled||document.hidden)return;
+  const c=wake();if(!c)return;
+  const now=c.currentTime+.009;
+  for(const [freq,delay] of (kind==='select'?[[460,0],[660,.047]]:[[420,0]])){
+   const at=now+delay,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,at);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.045,at+.009);
+   g.gain.exponentialRampToValueAtTime(.0001,at+.085);o.connect(g).connect(c.destination);o.start(at);o.stop(at+.09);
+  }
+ }
+ function toggle(){muted=!muted;try{localStorage.setItem('khakataQuiet',muted?'yes':'no')}catch{}wake();refresh();gain();window.kh21AudioChanged?.(muted)}
  button.onclick=toggle
  window.addEventListener('pointerdown',wake,true)
  window.addEventListener('keydown',e=>{if(e.target?.id==='url16'||e.repeat)return;wake();if(e.code==='KeyG')whistle();if(e.code==='KeyV')toggle()},true)
  document.addEventListener('visibilitychange',gain)
- return {step,wake,get bus(){return bus},get audible(){return !!ctx&&ctx.state==='running'&&!muted&&active&&!document.hidden},pause(v){active=!v;gain()}}
+ return {step,wake,menuCue,get bus(){return bus},get muted(){return muted},get audible(){return !!ctx&&ctx.state==='running'&&!muted&&active&&!document.hidden},pause(v){active=!v;gain()}}
 })()
 
 const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.045,620)
@@ -116,7 +127,6 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
  $('step').textContent=label;$('v11Percent').textContent=p+'%';$('v11Fill').style.width=p+'%';
  $('loader').querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;
  window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
- window.kh20LoadStage?.(p);
 }
 async function kh20Phase(p,label,hint){v11Loading(p,label,hint);await new Promise(resolve=>setTimeout(resolve,18));}
 function stage(str){return kh20Phase(...v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)]);}
@@ -3208,8 +3218,8 @@ function crowdTick(dt){
  const counts=[0,0,0,0],S=Math.sin,C=Math.cos
  for(let p of folk){
  if(p.mintReplacement||p.khRainHidden){p.head.userData.mask.visible=false;continue}
- let v=p.root.position,dx=v.x-x,dz=v.z-z,d=Math.hypot(dx,dz),t=life+p.i,face=p.angle,speed=0
- if(!p.v8Fallen&&!(p.v8DodgeUntil>life)&&!p.khShelter&&p!==anjali&&!p.tea&&!p.cartVendor&&(d<36||flight)&&!mapOpen){
+ let v=p.root.position,dx=v.x-x,dz=v.z-z,d=Math.hypot(dx,dz),t=life+p.i,face=p.angle,speed=0;const aerial=flight&&kh21NearAerial(v.x,ridgeHeight(v.x,v.z)+1,v.z,50)
+ if(!p.v8Fallen&&!(p.v8DodgeUntil>life)&&!p.khShelter&&p!==anjali&&!p.tea&&!p.cartVendor&&(flight?aerial:d<36)&&!mapOpen){
  let side=dx*C(yaw)-dz*S(yaw),ahead=-dx*S(yaw)-dz*C(yaw)
  let alert=mounted&&ahead>-1.1&&ahead<(life-hornTime<2?12:Math.max(4,Math.abs(velocity)*.7))&&Math.abs(side)<1.67
  let chat=p===talkTarget&&life<chatEnd&&d<4,turn=chat||d<1.56||alert
@@ -3247,15 +3257,15 @@ function crowdTick(dt){
  arm.arm.rotation.x=-.40-.98*drink;arm.arm.rotation.z=-.13;arm.elbow.rotation.x=-.72-.45*drink;
  p.root.updateMatrixWorld(true);
  let hand=new T.Vector3(0,-.277,.061).applyMatrix4(arm.elbow.matrixWorld);p.cup.position.copy(hand);p.cup.position.y+=.052;
- p.cup.rotation.set(.09+.19*drink,p.root.rotation.y,0);p.cup.visible=d<36||flight;
- if(p.pani){p.cup.position.y-=.035;p.cup.visible=(d<36||flight)&&drink<.90;
+ p.cup.rotation.set(.09+.19*drink,p.root.rotation.y,0);p.cup.visible=flight?aerial:d<36;
+ if(p.pani){p.cup.position.y-=.035;p.cup.visible=(flight?aerial:d<36)&&drink<.90;
   let other=p.limbs.find(l=>l.s===1);other.arm.rotation.x=-.46;other.elbow.rotation.x=-1.03;
-  p.root.updateMatrixWorld(true);p.plate.position.copy(new T.Vector3(0,-.277,.055).applyMatrix4(other.elbow.matrixWorld));p.plate.position.y+=.04;p.plate.visible=d<36||flight;}
+  p.root.updateMatrixWorld(true);p.plate.position.copy(new T.Vector3(0,-.277,.055).applyMatrix4(other.elbow.matrixWorld));p.plate.position.y+=.04;p.plate.visible=flight?aerial:d<36;}
  }
  let mask=p.head.userData.mask
- mask.visible=d<=34||flight
+ mask.visible=flight?aerial:d<=34
  if(p.khFull){mask.visible=false;continue}
- if(d>34&&!flight)continue
+ if(flight?!aerial:d>34)continue
  p.root.updateMatrixWorld(true)
  mask.matrix.copy(p.head.matrixWorld);mask.matrixWorldNeedsUpdate=true
  for(let [node,k,c] of p.parts){let batch=crowdBatches[k],n=counts[k]++;batch.setMatrixAt(n,node.matrixWorld);batch.setColorAt(n,c)}
@@ -3442,7 +3452,9 @@ function liveDestination(name,f,side=3){
  Object.assign(stop,{a:p[0],b:p[1],w:Math.atan2(p[0]-f.u,p[1]-f.v),h:-.065});mapPoint.x=f.u;mapPoint.z=f.v;};
 }
 
-let favorite=null,controlled=null,landPose,flight=false
+let favorite=null,controlled=null,landPose,flight=false,kh21Lift=1,kh21PaintBeforeLift=false;
+function kh21NearAerial(u,h,v,r){return (u-camera.position.x)**2+(h-camera.position.y)**2+(v-camera.position.z)**2<r*r;}
+function kh21EagleUI(on){const b=$('khEagle');if(!b)return;b.setAttribute('aria-pressed',String(on));b.title=on?'Return to ground · Q':'Eagle View · Q';document.body.classList.toggle('kh21Flying',on);if(!on)$('kh21Flight')?.removeAttribute('data-rising');}
 function tick(fn){updates.push(fn)}
 function action(a,b,r,label,fn,key='KeyF'){const item={a,b,r,label,fn,key};actions.push(item);return item}
 const valOf=q=>typeof q==='function'?q():q
@@ -3477,7 +3489,7 @@ function pilot(config){
 function land(){
  if(!controlled)return
  let old=controlled;controlled=null;[x,z,yaw,pitch]=landPose;keys={};flight=false
- old.exit?.();$('tips').innerHTML=baseTips;dirty=true;tipUntil=0;$('eagle').classList.remove('on');$('eagle').textContent='Eagle · Q'
+ kh21Lift=1;kh21PaintBeforeLift=false;kh21EagleUI(false);old.exit?.();$('tips').innerHTML=baseTips;dirty=true;tipUntil=0;$('eagle').classList.remove('on');$('eagle').textContent='Eagle · Q'
 }
 function unseat(){
  if(controlled)land()
@@ -3515,8 +3527,11 @@ function travel(o){
 }
 function fly(){
  if(flight){land();return}
- if(!unseat())return
- let a=z>155?0:-10,b=z>155?290:-12,h=Math.max(258,339/camera.aspect),bank=0,overview=true
+ if(inside||settings.open||mapOpen||!v12Panel.hidden||!unseat())return
+ const origin=camera.position.clone(),oldAngle=camera.quaternion.clone();
+ const birdAngle=new T.Quaternion(),birdEuler=new T.Euler(0,0,0,'YXZ');
+ let a=z>155?0:-10,b=z>155?290:-12,h=Math.max(258,339/camera.aspect),bank=0,overview=true,lastLabel='';
+ h=Math.min(h,Math.max(505,366/camera.aspect));kh21Lift=0;
  pilot({name:'Eagle view',help:'WASD Fly　 Space ↑　 C ↓　 Drag Look　 Shift Boost　 0 Overview　 Q Return',update(dt){
  const f=k=>+!!keys[k],dx=f('KeyD')-f('KeyA'),dz=f('KeyW')-f('KeyS'),rise=f('Space')-f('KeyC'),s=dt*(keys.ShiftLeft?54:23)
  if(f('Digit0')){a=0;b=170;h=Math.max(492,366/camera.aspect);pitch=-PI/2;yaw=0;overview=true}
@@ -3526,10 +3541,17 @@ function fly(){
  a=clamp(a+s*(dx*Math.cos(yaw)-dz*Math.sin(yaw)),-256,252)
  b=clamp(b-s*(dz*Math.cos(yaw)+dx*Math.sin(yaw)) ,-180,522)
  h=clamp(h+rise*s,10+ridgeHeight(a,b),Math.min(545,Math.max(505,366/camera.aspect)));bank+=(-dx*.085-bank)*Math.min(1,dt*3)
- camera.position.set(a,h+.18*Math.sin(life*1.4),b);camera.rotation.set(pitch,yaw,bank,'YXZ')
- $('stamp').innerHTML='<strong>EAGLE　/　'+Math.round(h)+' m</strong>'+(overview?'खाकटा  ·  Overview':'खाकटा  ·  Flight')
+ const lifting=kh21Lift<1;
+ if(lifting){kh21Lift=Math.min(1,kh21Lift+Math.max(0,dt)/.88);}
+ // Keep the last ground view at the start. Widen into the overview instead of exposing a blank frame.
+ const q=kh21Lift*kh21Lift*(3-2*kh21Lift);
+ camera.position.set(T.MathUtils.lerp(origin.x,a,q),T.MathUtils.lerp(origin.y,h+.18*Math.sin(life*1.4),q),T.MathUtils.lerp(origin.z,b,q));
+ if(lifting){birdAngle.setFromEuler(birdEuler.set(pitch,yaw,bank,'YXZ'));camera.quaternion.copy(oldAngle).slerp(birdAngle,q);}
+ else camera.rotation.set(pitch,yaw,bank,'YXZ');
+ const label=kh21Lift<1?'Taking flight…':'Eagle View · '+Math.round(camera.position.y)+' m';
+ if(label!==lastLabel){const live=$('kh21Flight');live.textContent=label;live.toggleAttribute('data-rising',kh21Lift<1);lastLabel=label;}
  }})
- flight=true;yaw=0;pitch=-PI/2;$('eagle').classList.add('on');$('eagle').textContent='Return · Q'}
+ flight=true;kh21PaintBeforeLift=true;kh21EagleUI(true);$('kh21Flight').textContent='Taking flight…';$('kh21Flight').setAttribute('data-rising','');yaw=0;pitch=-PI/2;$('eagle').classList.add('on');$('eagle').textContent='Return · Q'}
 $('eagle').onclick=fly
 $('roadBtn').onclick=()=>{let v=atmosphere.rainRoad.value=1-atmosphere.rainRoad.value;dirty=true;$('roadBtn').textContent=(v?'Wet':'Dry')+' road · P'}
 $('tour').onclick=toggleMap;
@@ -3547,7 +3569,7 @@ function controls(e){
  let use=nearestAct(e.code)
  if(use){e.preventDefault();use.fn();return true}
  return false}
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!mapOpen)e.preventDefault()},true)
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!mapOpen&&!e.target.closest?.('button,select,input,dialog,[role=button]'))e.preventDefault()},true)
 destination('Shivaji Maharaj Chowk',0,-6.1,0,.211)
 destination('Home',74,-15.1,0,.113)
 destination('Gram Panchayat',1.65,-24.86,1.36,.247)
@@ -4120,7 +4142,7 @@ tick(dt=>{
  for(let a of pack){
  if(a.v9Managed)continue;
  let {root,head,hook,tail,legs,parts,scale,id,name}=a,p=root.position,dist=X(x-p.x,z-p.z),t=life+id*.61
- if(a.realistic)a.realistic.model.visible=dist<100||flight||a===chosen;
+ if(a.realistic)a.realistic.model.visible=flight?kh21NearAerial(p.x,p.y,p.z,75):dist<100||a===chosen;
  if(a!==chosen&&!flight&&dist>62)continue
  if(a!==chosen&&dist<18&&villageSounds.bus){
  if(hour===0&&name==='Rooster'&&(!wasMorning||life-alarm>63)){call(a,.57);wasMorning=true;alarm=life}
@@ -5331,7 +5353,7 @@ const markers=document.createElement('div');markers.id='landmarks'
 
 // Compact gameplay HUD and selectable player camera.
 let thirdPerson=true; try{thirdPerson=localStorage.getItem("khCamera")!=="first"}catch(e){} // Always start in visible third-person mode; C remains an explicit toggle.
-const hud=document.createElement('div');hud.id='khHUD';hud.innerHTML='<button id="khEagle">Eagle view</button><button id="khGear" aria-label="Settings">⚙</button><canvas id="khRadar" width="240" height="240" role="button" tabindex="0" aria-label="Open full village map"></canvas>';document.body.append(hud);
+const hud=document.createElement('div');hud.id='khHUD';hud.innerHTML='<button id="khEagle" class="kh21Icon" type="button" aria-label="Eagle View" aria-pressed="false" aria-keyshortcuts="Q" title="Eagle View · Q">'+window.kh21Icon('eagle')+'</button><button id="khGear" class="kh21Icon" type="button" aria-label="Settings" aria-haspopup="dialog" aria-keyshortcuts="Escape" title="Settings · Esc">'+window.kh21Icon('settings')+'</button><canvas id="khRadar" width="240" height="240" role="button" tabindex="0" aria-label="Open full village and city map" title="Village and city map · M"></canvas><span id="kh21Flight"></span>';document.body.append(hud);
 const settings=document.createElement('dialog');settings.id='khSettings';settings.innerHTML='<h2>Settings</h2><label>Camera <select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><div class="actions" id="khActions"></div><p>WASD move · F interact · E ride/exit · U passenger · I drive · Q eagle · M map · C camera · O mobile · K salon radio</p><button id="khClose">Resume game</button>';document.body.append(settings);
 $('khCamera').value=thirdPerson?'third':'first';function chooseCamera(v){thirdPerson=v==='third';$('khCamera').value=v;try{localStorage.setItem('khCamera',v)}catch(e){}}$('khCamera').onchange=e=>chooseCamera(e.target.value);$('khGear').onclick=()=>{keys={};settings.showModal()};$('khClose').onclick=()=>settings.close();$('khEagle').onclick=()=>$('eagle').click();$('khRadar').onclick=()=>toggleMap();$('khRadar').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMap()}};
 for(const [id,label] of [['roadBtn','Wet / dry road'],['clock','Time of day'],['quality','Graphics quality'],['wide','Fullscreen'],['family','Home'],['tour','Places']]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{settings.close();$(id).click()};$('khActions').append(b)}for(const [label,fn] of [['Ride / passenger',()=>{let a=nearestAct('KeyU');if(a)a.fn();else message('Move closer to a vehicle')}],['Drive',()=>{let a=nearestAct('KeyI');if(a)a.fn();else message('Move closer to a vehicle')}],['Enter / exit home',()=>{if(inside||atHouse())indoors(!inside)}]]){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{settings.close();fn()};$('khActions').append(b)}let rb=document.createElement('button');rb.textContent='Rain ON / OFF';rb.onclick=()=>{settings.close();toggleRain()};$('khActions').append(rb);
@@ -5355,8 +5377,8 @@ function fullTemplate(id,height){let t=mintTemplates.get(id),root=group(street),
 
 function updateFullNPCs(dt){
  for(const [p,a] of khNPCs){if(!folk.includes(p)||p.mintReplacement)a.root.visible=false;}
- for(const p of folk){if(p.mintReplacement||p.khRainHidden){let a=khNPCs.get(p);if(a)a.root.visible=false;continue}let v=p.root.position,near=Math.hypot(v.x-(flight?camera.position.x:x),v.z-(flight?camera.position.z:z))<(flight?85:42);let a=khNPCs.get(p);
- if(!a&&near){try{if(p.v14Npc!==undefined){a=v14NPC(p.v14Npc);}else if(p.v11Shop){let rig=makeAvatar(street,true);styleVillager(rig,p.i);a={root:rig.r,rig};}else if(p.v9Woman){a=v9Woman(p.i); }else if(p.female){a=fullTemplate(p!==anjali&&p.i%2===0?'indian-village-woman':'realistic-young-indian-woman',1.55+(p.i%5)*.025);}else if(p.i%5===0){a=fullTemplate('indian-old-man-in-dhoti',1.65);}else if(p.i%5===1){a=fullTemplate('realistic-young-indian-man',1.72);}else{let rig=makeAvatar(street,true);styleVillager(rig,p.i);a={root:rig.r,rig};}khNPCs.set(p,a);p.khFull=true;}catch(e){console.warn('NPC model fallback',p.name,e);continue;}}
+ for(const p of folk){if(p.mintReplacement||p.khRainHidden){let a=khNPCs.get(p);if(a)a.root.visible=false;continue}let v=p.root.position,near=flight?kh21NearAerial(v.x,ridgeHeight(v.x,v.z)+1,v.z,45):Math.hypot(v.x-x,v.z-z)<42;let a=khNPCs.get(p);
+ if(!a&&near&&!flight){try{if(p.v14Npc!==undefined){a=v14NPC(p.v14Npc);}else if(p.v11Shop){let rig=makeAvatar(street,true);styleVillager(rig,p.i);a={root:rig.r,rig};}else if(p.v9Woman){a=v9Woman(p.i); }else if(p.female){a=fullTemplate(p!==anjali&&p.i%2===0?'indian-village-woman':'realistic-young-indian-woman',1.55+(p.i%5)*.025);}else if(p.i%5===0){a=fullTemplate('indian-old-man-in-dhoti',1.65);}else if(p.i%5===1){a=fullTemplate('realistic-young-indian-man',1.72);}else{let rig=makeAvatar(street,true);styleVillager(rig,p.i);a={root:rig.r,rig};}khNPCs.set(p,a);p.khFull=true;}catch(e){console.warn('NPC model fallback',p.name,e);continue;}}
  if(!a)continue;a.root.visible=near;if(!near)continue;let moving=a.prev&&Math.hypot(v.x-a.prev[0],v.z-a.prev[1])>.001;a.prev=[v.x,v.z];a.root.position.set(v.x,p===anjali?v.y:ridgeHeight(v.x,v.z)+v.y,v.z);a.root.rotation.y=p.root.rotation.y;
  if(a.v14NPC){v14NPCPose(a,dt,moving,p.v8Fallen,p===talkTarget&&life<chatEnd||p.cartVendor&&Math.sin(life+p.i)>.5,!!p.khShelter||p.v8DodgeUntil>life);}else if(a.v9Woman){v9WomanPose(a,dt,moving,p.v8Fallen,p===talkTarget&&life<chatEnd);}else if(a.rig){setAvatarAction(a.rig,p.v8Fallen?'Fall':(p===talkTarget&&life<chatEnd||p.v11Shop&&!p.v11Customer&&Math.sin(life*.9+p.i)>.76)?'Talk':moving?(p.khShelter||p.v8DodgeUntil>life?'Run':'Walk'):'Idle',dt);}else{a.gait+=dt*(moving?5:0);let step=moving?Math.sin(a.gait)*.23:0;a.bones[3].rotation.x=step;a.bones[4].rotation.x=-step;a.bones[5].rotation.x=Math.max(0,-step);a.bones[6].rotation.x=Math.max(0,step);}
  p.head.userData.mask.visible=false;
@@ -5533,7 +5555,7 @@ driveLife=function(f,mode,model,solids=[],height=2,max=7,passenger=false){
 let v7Sensitivity=1;let gameMinutes=7*60,autoClock=true,autoWeather=true,weatherLeft=80,wetLevel=0,wasRain=false;
 const v7Clock=$('clock');document.body.append(v7Clock);v7Clock.className='v7clock';v7Clock.title='Click to advance time • N';const v7Periods=['Morning','Afternoon','Evening','Night'],v7Icons=['☀','☀','◐','☾'];
 function v7Period(t){return t>=360&&t<720?0:t>=720&&t<1020?1:t>=1020&&t<1200?2:3}
-let v7ClockCache="";function v7TimeLabel(){let t=Math.floor(gameMinutes),i=v7Period(t),cache=t+":"+raining;if(v7ClockCache===cache)return;v7ClockCache=cache;v7Clock.innerHTML='<span>'+v7Icons[i]+'</span><b>'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+'</b><small>'+v7Periods[i]+(raining?' · Rain':'')+'</small>';if($('v7Time'))$('v7Time').textContent=v7Periods[i]+' · '+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+let v7ClockCache="";function v7TimeLabel(){let t=Math.floor(gameMinutes),i=v7Period(t),cache=t+":"+raining;if(v7ClockCache===cache)return;v7ClockCache=cache;const [clock,suffix]=window.kh21Time(t).split(' ');v7Clock.innerHTML='<span aria-hidden="true">'+v7Icons[i]+'</span><b>'+clock+' <em>'+suffix+'</em></b><small>'+v7Periods[i]+(raining?' · Rain':'')+'</small>';if($('v7Time'))$('v7Time').textContent=v7Periods[i]+' · '+clock+' '+suffix}
 function v7NextTime(){let i=(v7Period(gameMinutes)+1)%4;gameMinutes=[7*60,13*60,18*60,22*60][i];setClock(i);v7TimeLabel()}
 v7Clock.onclick=v7NextTime;
 let lastRoster=-10;let rainActors=new Map(),v7UmbrellaColors=[0x602938,0x24595e,0x354862,0xd49a35,0x424140];
@@ -5551,11 +5573,11 @@ function v7Weather(dt){
 for(let shop of marketUpdate.shops.filter(s=>s.label.includes('पान'))){person(shop.x-Math.sin(shop.a)*.12,shop.z-Math.cos(shop.a)*.12,shop.a,null,null,'पानवाला',true);let p=folk.at(-1);p.cartVendor=true;p.angle=shop.a;p.root.rotation.y=shop.a}
 // Full-screen game pause/settings UI, preserving the existing live world.
 settings.innerHTML=`<div class="v7setting"><div class="v7wordmark"><small>खाकटा गाउँ</small><strong>KHAKATA</strong><span>VILLAGE OPEN WORLD</span></div><div class="v7pause">Ⅱ &nbsp; GAME PAUSED</div><button id="khClose" class="v7resume">▶ &nbsp; RESUME GAME <span>ESC</span></button><nav id="v7Tabs"><button data-tab="visual" class="active">Graphics</button><button data-tab="game">Game</button><button data-tab="controls">Controls</button><button data-tab="audio">Audio</button></nav><div class="v7panel" data-panel="visual"><h2>Graphics & camera</h2><label>Quality<select id="v7Quality"><option value="0">Automatic</option><option value="1">High</option><option value="2">Low</option></select></label><label>Camera<select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><button id="v7Full">Toggle fullscreen</button></div><div class="v7panel" data-panel="game" hidden><h2>Village settings</h2><label>Automatic clock<input type="checkbox" id="v7AutoTime" checked></label><label>Time<button id="v7Time">Morning</button></label><label>Automatic weather<input type="checkbox" id="v7AutoRain" checked></label><label>Rain<button id="v7Rain">Toggle rain</button></label><button id="v7Wet">Wet / dry road</button><div class="v7row"><button id="v7Home">Home</button><button id="v7Map">Village map</button></div></div><div class="v7panel" data-panel="controls" hidden><h2>Controls</h2><label>On-screen controls<input id="v7Pad" type="checkbox"></label><label>Look sensitivity<select id="v7Look"><option value=".6">Low</option><option value="1" selected>Normal</option><option value="1.5">High</option></select></label><div class="v7controls"><span><kbd>W A S D</kbd> Walk / drive</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>E</kbd> Ride / exit</span><span><kbd>I</kbd> Drive bus / auto</span><span><kbd>U</kbd> Passenger</span><span><kbd>C</kbd> Camera</span><span><kbd>Q</kbd> Eagle view</span><span><kbd>M</kbd> Map</span><span><kbd>F</kbd> Interact</span><span><kbd>Y</kbd> Rain</span><span><kbd>B</kbd> Horn</span><span><kbd>N</kbd> Time</span></div><div class="v7row"><button id="v7Ride">Ride / passenger</button><button id="v7Drive">Drive nearby</button></div></div><div class="v7panel" data-panel="audio" hidden><h2>Audio</h2><label>Village sound<button id="v7Sound">Toggle sound</button></label></div><footer>V13 &nbsp; • &nbsp; KHAKATA / NAGAR</footer></div>`;
-function v7Open(){if(settings.open)return;keys={};$('v7Quality').value=mode;$('v7Quality').disabled=!hdr;$('v7Quality').title=hdr?'':'Low (SDR) is required on this device';$('v7Quality').options[2].textContent=hdr?'Low':'Low (SDR)';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Pad').checked=getComputedStyle($('pad')).display!=='none';$('v7Look').value=String(v7Sensitivity);settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
+function v7Open(){if(settings.open)return;keys={};$('v7Quality').value=mode;$('v7Quality').disabled=!hdr;$('v7Quality').title=hdr?'':'Low (SDR) is required on this device';$('v7Quality').options[2].textContent=hdr?'Low':'Low (SDR)';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=getComputedStyle($('pad')).display!=='none';$('v7Look').value=String(v7Sensitivity);settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
 function v7Close(){settings.close();keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
 $('khGear').onclick=v7Open;$('khClose').onclick=v7Close;settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
 settings.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{settings.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));settings.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab)});
-$('v7Pad').onchange=e=>$('pad').style.display=e.target.checked?'grid':'none';$('v7Look').onchange=e=>v7Sensitivity=+e.target.value;$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>kh20Quality(+e.target.value);$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=()=>{wetLevel=wetLevel>.5?0:1;atmosphere.rainRoad.value=wetLevel;dirty=true};$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{let b=[...document.querySelectorAll('button')].find(b=>b.title==='Toggle sound (V)');b?.click();$('v7Sound').textContent=b?.textContent||'Toggle sound'};
+$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>v7Sensitivity=+e.target.value;$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>kh20Quality(+e.target.value);$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=()=>{wetLevel=wetLevel>.5?0:1;atmosphere.rainRoad.value=wetLevel;dirty=true};$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
 document.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)settings.open?v7Close():v7Open();return}if(settings.open){if(e.target.tagName!=='SELECT'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON')e.preventDefault();e.stopPropagation();return}if(e.code==='KeyN'&&!e.repeat){e.stopImmediatePropagation();v7NextTime()}if(e.code==='KeyY'&&!e.repeat){weatherLeft=raining?100:37}},true);
 const oldRoad=$('roadBtn').onclick;$('roadBtn').onclick=()=>{wetLevel=wetLevel>.5?0:1;oldRoad();atmosphere.rainRoad.value=wetLevel};
 v7TimeLabel();
@@ -10503,7 +10525,7 @@ function v9GuardTick(dt,force=false){
 function v9IndoorTick(dt){if(!v9GuardSM.inside){v9GuardSM.inside=v9Labrador(hall);v9GuardSM.inside.root.position.set(.90,.015,4.62);v9GuardSM.inside.root.rotation.y=.20;}v9GuardTick(dt);let a=v9GuardSM.inside;a.root.visible=true;v9Animate(a,'rest',dt);}
 let v9CrowStart=-100;
 function v9AnimalTick(dt){
- for(const n of v9Animals){const a=n.actor,p=a.root.position,dist=Math.hypot(p.x-(flight?camera.position.x:x),p.z-(flight?camera.position.z:z));a.root.visible=dist<(flight?180:73);
+ for(const n of v9Animals){const a=n.actor,p=a.root.position,dist=Math.hypot(p.x-(flight?camera.position.x:x),p.z-(flight?camera.position.z:z));a.root.visible=flight?kh21NearAerial(p.x,p.y,p.z,63):dist<73;
  n.wait-=dt;let dx=n.goal[0]-p.x,dz=n.goal[1]-p.z,d=Math.hypot(dx,dz);
  if(n.wait<=0){n.cycles++;n.rest=!n.rest;if(!n.rest){let valid=null;for(let k=0;k<24;k++){let ang=(n.cycles*2.369+n.index*1.31+k*2.399),r=n.range*(.32+.57*((k*7+n.index*3)%13)/13),u=n.home[0]+Math.sin(ang)*r,v=n.home[1]+Math.cos(ang)*r;if(clearAt(u,v,.17,null)&&[.25,.5,.75].every(t=>clearAt(p.x+(u-p.x)*t,p.z+(v-p.z)*t,.16,null))){valid=[u,v];break;}}n.goal=valid||n.home;n.wait=5+n.range*.6;}
  else n.wait=3.5+n.index%5*1.4;}
@@ -10769,7 +10791,7 @@ await stage("KHAKATA / Finalizing world");
 const v12TrackStarts=[0,329.07,804.88,1163.68,1451.58,1776.36,2249.04,2606.60,2967.24,3302.69,3677.20,4040.78,4339.18,4699.30,5032.48,5437.20,5871.42,6243.60,6585.13,6988.01];
 const v12MusicFile=null,v12Duration=7305.456327;
 const v12Audio=document.createElement('audio');v12Audio.id='v12ExternalAudio';v12Audio.preload='metadata';if(v12MusicFile)v12Audio.src=v12MusicFile;v12Audio.loop=true;v12Audio.volume=.65;document.body.append(v12Audio);
-const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';v12Hud.innerHTML='<button id="v12PhoneButton" title="Open mobile music player · O">▣ Mobile · O</button><button id="v12RadioButton" title="Control salon radio · K" hidden>♫ Salon radio · K</button><span id="v12MusicHint" hidden></span>';document.body.append(v12Hud);
+const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';v12Hud.innerHTML='<button type="button" id="v12PhoneButton" class="kh21Icon" aria-label="Mobile phone" aria-controls="v12MusicPanel" aria-expanded="false" aria-keyshortcuts="O" title="Mobile phone · O">'+window.kh21Icon('phone')+'</button><button id="v12RadioButton" title="Control salon radio · K" hidden>♫ Salon radio · K</button><span id="v12MusicHint" hidden></span>';document.body.append(v12Hud);
 const v12Panel=document.createElement('section');v12Panel.id='v12MusicPanel';v12Panel.hidden=true;v12Panel.setAttribute('aria-label','Music controls');
 v12Panel.innerHTML='<div class="v12top"><span id="v12PhoneClock">07:00</span><span id="v12Device">KHAKATA PHONE</span></div><div class="v12app"><div><h2 id="v12PanelTitle">Music</h2><p id="v12PanelSubtitle">Local jukebox</p></div><button id="v12Close" aria-label="Close music controls">×</button></div><div class="v12art"><strong>90s<br>HINDI HITS<small>RETRO JUKEBOX</small></strong></div><div class="v12trackhead"><strong id="v12TrackTitle">Track 01</strong><small id="v12TrackCount">01 / 20</small></div><div id="v12Output" class="v12out">Choose Play to connect earphones</div><label id="v12Carry" hidden style="font-size:11px;display:flex;align-items:center;gap:5px;color:#ded4b6"><input id="v12CarryCheck" type="checkbox"> Continue on earphones when leaving salon</label><input id="v12Seek" type="range" min="0" max="1000" value="0" aria-label="Seek current track"><div class="v12times"><span id="v12Elapsed">0:00</span><span id="v12TrackLength">0:00</span></div><div class="v12controls"><button id="v12Prev" aria-label="Previous track">◀◀</button><button id="v12Play" aria-label="Play or pause">▶ Play</button><button id="v12Next" aria-label="Next track">▶▶</button></div><div class="v12vol"><span>Volume</span><input id="v12Volume" type="range" min="0" max="100" value="65" aria-label="Music volume"><output id="v12VolLabel">65%</output></div><div class="v12playlist-label"><span>PLAYLIST</span><span>Approx. track markers</span></div><div id="v12TrackList"></div><div id="v12MusicError" role="status" hidden></div><div class="v12foot"><span id="v12MusicFileText">External MP3 · shared playback</span><button id="v12ChooseFile">Choose MP3</button><input id="v12File" type="file" accept="audio/*,.mp3" hidden></div>';
 document.body.append(v12Panel);
@@ -10815,8 +10837,8 @@ function v12Toggle(){if(v12Audio.paused){v12PlayIntent()}else{if(v12Near)v12Salo
 function v12SeekTo(t){let target=Math.max(0,Math.min(v12DurationNow()-.10,t));try{if(v12Audio.readyState===0){v12SeekPending=target;}else{v12Audio.currentTime=target;v12SeekPending=null}}catch{v12SeekPending=target;}}
 function v12Select(i,play=false){let list=v12Tracks();i=(i%list.length+list.length)%list.length;v12SeekTo(list[i]+.07);if(play)v12PlayIntent();else{v12ApplyAudio();v12UI(true)}}
 function v12Open(mode){if(settings.open||mapOpen||flight)return false;if(mode==='radio'&&!v12Near){message('Move closer to the hair salon');return false}
- window.endYT16?.();v12Mode=mode;v12Panel.hidden=false;keys={};v12Panel.classList.toggle('radio',mode==='radio');$('v12Device').textContent=mode==='radio'?'GANESH SALON':'KHAKATA PHONE';$('v12PanelTitle').textContent=mode==='radio'?'Salon radio':'Music';$('v12PanelSubtitle').textContent=mode==='radio'?'Village jukebox · local speaker':'Personal MP3 player';v12ApplyAudio(true);v12UI(true);return true}
-function v12ClosePanel(){window.endYT16?.();v12Mode=null;v12Panel.hidden=true;keys={};}
+ window.endYT16?.();v12Mode=mode;v12Panel.hidden=false;$('v12PhoneButton').setAttribute('aria-expanded',String(mode==='phone'));keys={};v12Panel.classList.toggle('radio',mode==='radio');$('v12Device').textContent=mode==='radio'?'GANESH SALON':'KHAKATA PHONE';$('v12PanelTitle').textContent=mode==='radio'?'Salon radio':'Music';$('v12PanelSubtitle').textContent=mode==='radio'?'Village jukebox · local speaker':'Personal MP3 player';v12ApplyAudio(true);v12UI(true);return true}
+function v12ClosePanel(){window.endYT16?.();v12Mode=null;v12Panel.hidden=true;$('v12PhoneButton').setAttribute('aria-expanded','false');keys={};}
 window.v12OpenSalon=()=>v12Open('radio');
 $('v12PhoneButton').onclick=()=>v12Mode==='phone'?v12ClosePanel():v12Open('phone');$('v12RadioButton').onclick=()=>v12Mode==='radio'?v12ClosePanel():v12Open('radio');$('v12Close').onclick=v12ClosePanel;
 $('v12CarryCheck').onchange=e=>{v12Personal=e.target.checked;v12ApplyAudio(true);v12UI(true)};$('v12Play').onclick=v12Toggle;$('v12Prev').onclick=()=>{let i=v12TrackIndex();v12Select(i-1,true)};$('v12Next').onclick=()=>v12Select(v12TrackIndex()+1,true);
@@ -11290,8 +11312,8 @@ v13Train.position.set(-85,.03,350);v13City.train=v13TrainState;v13TrainState.sol
 v14SpawnPeople();
 const v13OriginalRidge=ridgeSample;ridgeSample=(u,v)=>Math.abs(u)<5.25&&v>=320&&v<=386?v13FlyHeight(v):Math.abs(u)<5.25&&v>=129&&v<=209?v15BridgeHeight(v):v13OriginalRidge(u,v);
 function v13Update(dt){
- let near=!flight?z>65:camera.position.z>35;v13CityRoot.visible=near||flight;
- v13Train.visible=near||flight;let t=v13TrainState;if(t.wait>0)t.wait=Math.max(0,t.wait-dt);else{t.u+=t.dir*dt*8;if(!t.served&&Math.abs(t.u+18)<1.4){t.wait=8;t.served=true}if(t.u>88||t.u< -88){t.dir*=-1;t.served=false;}}
+ const aerialCity=flight&&(kh21Lift>=.42||z>65);let near=flight?aerialCity:z>65;v13CityRoot.visible=near;
+ v13Train.visible=near;let t=v13TrainState;if(t.wait>0)t.wait=Math.max(0,t.wait-dt);else{t.u+=t.dir*dt*8;if(!t.served&&Math.abs(t.u+18)<1.4){t.wait=8;t.served=true}if(t.u>88||t.u< -88){t.dir*=-1;t.served=false;}}
  v13Train.position.x=t.u;v13Train.rotation.y=0;for(let i=0;i<4;i++){let b=t.solids[i];b[0]=t.u+(1.5-i)*8.7;b[1]=350;}
  // The elevated flyover is right above the railway; do not apply train collision on its deck.
  v14TrafficTick(dt);
@@ -11302,7 +11324,7 @@ function v13Update(dt){
    let stop=!flight&&controlled?.vehicle?.f!==f&&ahead>0&&ahead<f.v15Length/2+2.8&&cross<f.v15Width/2+.45;
    stop=stop||window.v14TrafficHold(f,o.kind);f.step(dt,stop);v15PoseVehicle(o);
   }
-  v15TickVehicle(o,dt,near||flight);
+  v15TickVehicle(o,dt,near);
  }
 }
 
@@ -11545,11 +11567,12 @@ v12Panel.insertAdjacentHTML('beforeend','<div id="yt16" hidden><form id="add16">
 let ids16=[]
 try{ids16=JSON.parse(localStorage.getItem('khYT16')||'[]').filter(t=>typeof t==='string'&&/^[\w-]{11}$/.test(t))}catch{}
 function refresh16(){let list=$('list16');list.replaceChildren();ids16.forEach((id,i)=>list.add(new Option('Video '+(i+1)+'  ·  '+id,id)));for(let k of ['list16','play16','del16'])$(k).hidden=!ids16.length;try{localStorage.setItem('khYT16',JSON.stringify(ids16))}catch{}}
+window.kh21AudioChanged=muted=>{if($('v7Sound'))$('v7Sound').textContent=muted?'Unmute sound':'Mute sound';v12ApplyAudio();if(muted&&window.yt16active){end16();$('note16').textContent='Game muted. Unmute and press Play to restart the video.';}};
 function end16(){window.yt16active=false;$('screen16').replaceChildren();$('web16').hidden=true}
 window.endYT16=()=>{end16();v12Panel.classList.remove('yt16');$('yt16').hidden=true;$('switch16').textContent='YouTube'}
 $('switch16').onclick=()=>{if(!$('yt16').hidden){window.endYT16();v12ApplyAudio(true);return}v12Panel.classList.add('yt16');$('yt16').hidden=false;$('switch16').textContent='MP3';refresh16();$('note16').textContent='Paste a video URL or select a saved video. Closing the phone stops YouTube.'}
 function play16(){
- let id=$('list16').value;if(!ids16.includes(id))return;end16();window.yt16active=true;v12Audio.pause()
+ if(villageSounds.muted){$('note16').textContent='Turn game sound on before playing a video.';return;}let id=$('list16').value;if(!ids16.includes(id))return;end16();window.yt16active=true;v12Audio.pause()
  let f=document.createElement('iframe');f.title='YouTube player';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube.com/embed/'+id+'?playsinline=1&autoplay=1&rel=0';$('screen16').append(f);$('web16').href='https://www.youtube.com/watch?v='+id;$('web16').hidden=false
  $('note16').textContent=location.protocol==='file:'?'For embedded playback launch with Start-Game.cmd or use Open YouTube.':'Tap ▶ if needed. If playback is restricted, use Open YouTube.'
 }
@@ -11828,7 +11851,21 @@ try{
  for(let i=0;i<4;i++){let a=prayerMake(group(prayerRoot),1.58+(i%2)*.08);a.site=i%2;a.t=i*6.2;a.root.visible=true;prayerActors.push(a);}
 }catch(e){console.warn('Prayer GLB unavailable',e);prayerButton.title='Prayer model unavailable';}
 window.prayerDebug=()=>({loaded:!!prayerAsset,player:!!prayerPlayer,npcs:prayerActors.length,site:prayerSite,active:prayerActive,button:prayerButton.style.display,avatarVisible:avatar.r.visible,prayerVisible:!!prayerPlayer?.root.visible});
+// Eagle View covers much more terrain than the ground camera. Keep its render buffer
+// separate and bounded; the HUD and ground-quality setting remain full-resolution.
+const kh21Aerial=target();
+kh21Aerial.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
+const kh21Pixels=new T.Vector2();
+function kh21FlightTarget(){
+ if(!flight)return frame;
+ const ratio=Math.min(.72,Math.sqrt(540000/(frame.width*frame.height)));
+ const w=Math.max(2,Math.round(frame.width*ratio)),h=Math.max(2,Math.round(frame.height*ratio));
+ if(kh21Aerial.width!==w||kh21Aerial.height!==h)kh21Aerial.setSize(w,h);
+ return kh21Aerial;
+}
 function draw(now){if(settings.open){v12MusicTick(0);v10StopAudio();v11Stop();last=now;if(!window.freeze)requestAnimationFrame(draw);return}if(mapOpen){v12MusicTick(0);v10StopAudio();v11Stop();window.silenceFalls?.();if(typeof stopVendorVoice==='function')stopVendorVoice();if(typeof truckAudio!=='undefined')for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);last=now;if(!window.freeze)requestAnimationFrame(draw);return}
+ // Let the HUD paint on the preserved ground frame before any cold aerial shader work.
+ if(kh21PaintBeforeLift&&!window.freeze){kh21PaintBeforeLift=false;last=now;requestAnimationFrame(draw);return;}
  let dt=Math.min((now-last)*.001,.125);last=now;
 if(inside){v12MusicTick(dt);v10StopAudio();v11Stop();v7Weather(dt);window.silenceFalls?.();stopVendorVoice();for(let a of truckAudio)if(a)a.level.gain.setTargetAtTime(0,a.ctx.currentTime,.08);if($('photos').hidden)houseFrame(dt);if(!window.freeze)requestAnimationFrame(draw);return}
 $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)fn(dt);v7Traffic(dt);v8FallTick(dt);v8Yield(dt);let oldX=x,oldZ=z;walk(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;updateFullNPCs(dt);v8FallVisual(dt);crowdTick(dt);v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
@@ -11849,16 +11886,20 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)f
  if(mounted&&life-rearTime>.15){
  rearTime=life;rearCam.position.copy(camera.position);rearCam.rotation.set(-.04,yaw+PI,0,'YXZ')
  renderer.setRenderTarget(rearRT);renderer.render(street,rearCam)}
- let nearPlane=flight?Math.max(.5,camera.position.y*.025):.045;if(camera.near!==nearPlane){camera.near=nearPlane;camera.updateProjectionMatrix();}post.uniforms.nearPlane.value=nearPlane;renderer.setRenderTarget(frame);renderer.render(street,camera);if(mounted&&!thirdPerson&&!avatar.r.visible)showBars()
- if(hdr&&frames>=36&&frames%18===0){measuring.value=true;renderer.setRenderTarget(meter);renderer.render(screen,ortho);renderer.readRenderTargetPixels(meter,0,0,1,1,out);measuring.value=false;goal=clamp(.116/Math.max(.01,(out[0]/255)**2),.73,1.29)}
+ let nearPlane=flight?Math.max(.5,camera.position.y*.025):.045;if(camera.near!==nearPlane){camera.near=nearPlane;camera.updateProjectionMatrix();}post.uniforms.nearPlane.value=nearPlane;
+ const target=kh21FlightTarget();
+ post.uniforms.pic.value=target.texture;post.uniforms.depthMap.value=target.depthTexture;
+ post.uniforms.pix.value=flight?kh21Pixels.set(target.width,target.height):atmosphere.screenSize.value;
+ renderer.setRenderTarget(target);renderer.render(street,camera);if(mounted&&!thirdPerson&&!avatar.r.visible)showBars()
+ if(hdr&&!flight&&frames>=36&&frames%18===0){measuring.value=true;renderer.setRenderTarget(meter);renderer.render(screen,ortho);renderer.readRenderTargetPixels(meter,0,0,1,1,out);measuring.value=false;goal=clamp(.116/Math.max(.01,(out[0]/255)**2),.73,1.29)}
  renderer.setRenderTarget(null);renderer.render(screen,ortho)
  
  badgeTick();frames++;if(!window.freeze)requestAnimationFrame(draw)
 }
 window.review={get tractors(){return tractorStatus()},tractorStep(seconds){for(let i=0;i<Math.ceil(seconds/.1);i++)tractorsStep(.1,true);return tractorStatus()},get market(){return marketUpdate},get power(){return villagePower},get traffic(){let b=villageTraffic.bus,v=villageTraffic.vendor;const info=f=>({position:[f.u,f.v],heading:f.heading,progress:f.i,routeLength:f.route.length,stops:f.data.stops.length,stopped:f.wait,stop:f.stop,visited:f.visited,laps:f.laps,speed:f.speed,signs:f.signs});return {bus:info(b),vendor:info(v),stall:villageTraffic.stall,audio:v.audio()}},trafficStep(seconds){for(let i=0;i<Math.ceil(seconds*8);i++){life+=.125;villageTraffic.bus.testStep(.125);villageTraffic.vendor.testStep(.125)}},get vehicleAssets(){return {autos:autoModels.map(n=>({position:n.position.toArray(),model:n.userData.vehicleAsset})),bikes:rides.filter(n=>!n.scoot&&n.model.userData.vehicleAsset).map(n=>({name:n.name,position:n.model.position.toArray(),model:n.model.userData.vehicleAsset,visible:n.model.visible})),panipuri:paniInfo}},get lifeNPC(){return mintPeople.map(n=>({name:n.name,id:n.id,pos:n.root.position.toArray(),route:n.route?.targets.length,target:n.route?.targets[n.route.index]?.kind,visited:n.route?.visited,waiting:n.route?.wait,phase:n.gait,walking:n.route?.moving,fail:n.route?.failures}))},get homes(){return houseDoors},get homeApproach(){return homes.map(h=>{let id=snap(h.point);return {house:[h.x,h.z],wanted:h.point,actual:id>=0?coords(id):null,distance:id>=0?Math.hypot(coords(id)[0]-h.point[0],coords(id)[1]-h.point[1]):null}})},get roadway(){return roadWorkInfo},npcStep(seconds){for(let i=0;i<Math.ceil(seconds*20);i++){life+=.05;lifeWalkTick(.05)}},npcAt(i){let n=mintPeople[i];x=n.root.position.x+Math.sin(n.root.rotation.y)*3.2;z=n.root.position.z+Math.cos(n.root.rotation.y)*3.2;yaw=n.root.rotation.y;pitch=-.12;sway=0},get mint(){return mintInstances.map(n=>({id:n.id,name:n.name,pos:n.root.position.toArray(),angle:n.angle,height:n.height,foot:n.foot,visible:n.model.visible,triangles:n.model.geometry.index.count/3,prop:n.prop}))},mintView(i,dist=2.5){const n=mintInstances[i],a=n.root.rotation.y;x=n.root.position.x+Math.sin(a)*dist;z=n.root.position.z+Math.cos(a)*dist;yaw=a;pitch=Math.atan2(n.height*.54-1.65,dist);sway=0},get nearbyMint(){return nearestPerson()?.name},get cattle(){return [...companions.values()].filter(a=>a.realistic).map(a=>({name:a.name,position:a.root.position.toArray(),heading:a.root.rotation.y,visible:a.realistic.model.visible,triangles:a.realistic.model.geometry.index.count/3,feed:a.fed,phase:a.phase}))},get room(){return [inside,px,pz]},toggleMap,get keys(){return keys},hillRoad,sites,outskirts,ridgeHeight,clearAt,blocks,stops,travel,get control(){return controlled?.name},get active(){return valOf(nearestAct()?.label)},get voice(){return [!!speechBuffer,!!speaker,spoken]},visitTick,get visit(){return visit},get hour(){return hour},get crowd(){return folk.map(n=>[n.name,n.root.position.x,n.root.position.z])},get ride(){return [mounted?.name,velocity,rides.map(b=>[b.x,b.z,b.model.visible])]},walk,draw,camera,get state(){return [x,z,yaw,pitch,goal,frames,out[0]]},pose(u,v,w,h){x=center(v)+u;z=v;yaw=w;pitch=h;sway=0},move(code,n){keys[code]=true;for(let i=0;i<n;i++){life+=1/60;walk(1/60);crowdTick(1/60)};keys[code]=false}}
 
-window.KHMobile.install({getKeys:()=>keys,look:(dx,dy)=>{yaw-=dx*.035*v7Sensitivity;pitch=clamp(pitch-dy*.025*v7Sensitivity,-1.37,1.45)},blocked:()=>settings.open||mapOpen||!v12Panel.hidden,enabled:()=>getComputedStyle($('pad')).display!=='none'||matchMedia('(pointer:coarse)').matches});
-window.kh20InstallMenu?.(settings);
+window.KHMobile.install({getKeys:()=>keys,look:(dx,dy)=>{yaw-=dx*.035*v7Sensitivity;pitch=clamp(pitch-dy*.025*v7Sensitivity,-1.37,1.45)},blocked:()=>settings.open||mapOpen||!v12Panel.hidden,enabled:()=>!document.body.classList.contains('kh21PadOff')&&(getComputedStyle($('pad')).display!=='none'||matchMedia('(pointer:coarse)').matches)});
+window.kh20InstallMenu?.(settings,{cue:villageSounds.menuCue,renderSize:()=>[frame.width,frame.height]});
 await kh20Phase(98,'Opening the road','Drawing the first playable frame.');
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;

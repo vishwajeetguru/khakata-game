@@ -3,10 +3,10 @@ const villageSounds=(()=>{
  let ctx,bus,noise,send,last=-1,dist=0,foot=1,enabled=true,active=true,muted=false,place=[0,0],nextBird=0,nextBell=0,nextDrop=0
  try{muted=localStorage.getItem('khakataQuiet')==='yes'}catch{}
  const button=document.createElement('button')
- button.style.cssText='position:fixed;bottom:68px;right:16px;z-index:3;pointer-events:auto;color:#fff;background:#132329d9;border:1px solid #fff4;border-radius:20px;padding:8px 14px;font:12px system-ui;cursor:pointer;clip-path:none'
- button.title='Toggle sound (V)'
+ button.id='khSound';button.className='kh21Icon';button.type='button';
+ button.setAttribute('aria-keyshortcuts','V');
  document.body.append(button)
- function refresh(){button.textContent=enabled?(muted?'Sound off · V':'Sound on · V'):'Audio unavailable';button.setAttribute('aria-pressed',String(!muted))}
+ function refresh(){const active=enabled&&!muted;button.innerHTML=window.kh21Icon(active?'speaker':'mute');button.title=enabled?(muted?'Turn sound on · V':'Mute sound · V'):'Audio unavailable';button.disabled=!enabled;button.setAttribute('aria-label','Game sound');button.setAttribute('aria-pressed',String(active))}
  refresh()
  function gain(){if(ctx)bus.gain.setTargetAtTime(muted||!active||document.hidden?0:.65,ctx.currentTime,.018)}
  function wake(){
@@ -67,12 +67,23 @@ const villageSounds=(()=>{
  hiss(t,.24,.34,165+Math.random()*60,p);hiss(t+.045,.22,.067,1750+Math.random()*900,p)
  note(t,.125,.086,p,[103,63,46])
  if(Math.abs(x)<3||Math.abs(z+14)<3)hiss(t+.078,.25,.043,4300,p)}
- function toggle(){muted=!muted;try{localStorage.setItem('khakataQuiet',muted?'yes':'no')}catch{}wake();refresh();gain()}
+ // A separate short UI cue stays audible while the world bus is paused, but obeys global mute.
+ function menuCue(kind){
+  if(muted||!enabled||document.hidden)return;
+  const c=wake();if(!c)return;
+  const now=c.currentTime+.009;
+  for(const [freq,delay] of (kind==='select'?[[460,0],[660,.047]]:[[420,0]])){
+   const at=now+delay,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,at);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.045,at+.009);
+   g.gain.exponentialRampToValueAtTime(.0001,at+.085);o.connect(g).connect(c.destination);o.start(at);o.stop(at+.09);
+  }
+ }
+ function toggle(){muted=!muted;try{localStorage.setItem('khakataQuiet',muted?'yes':'no')}catch{}wake();refresh();gain();window.kh21AudioChanged?.(muted)}
  button.onclick=toggle
  window.addEventListener('pointerdown',wake,true)
  window.addEventListener('keydown',e=>{if(e.target?.id==='url16'||e.repeat)return;wake();if(e.code==='KeyG')whistle();if(e.code==='KeyV')toggle()},true)
  document.addEventListener('visibilitychange',gain)
- return {step,wake,get bus(){return bus},get audible(){return !!ctx&&ctx.state==='running'&&!muted&&active&&!document.hidden},pause(v){active=!v;gain()}}
+ return {step,wake,menuCue,get bus(){return bus},get muted(){return muted},get audible(){return !!ctx&&ctx.state==='running'&&!muted&&active&&!document.hidden},pause(v){active=!v;gain()}}
 })()
 
 const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.045,620)
@@ -116,7 +127,6 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
  $('step').textContent=label;$('v11Percent').textContent=p+'%';$('v11Fill').style.width=p+'%';
  $('loader').querySelector('[role=progressbar]').setAttribute('aria-valuenow',p);$('v11Hint').textContent=hint;
  window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
- window.kh20LoadStage?.(p);
 }
 async function kh20Phase(p,label,hint){v11Loading(p,label,hint);await new Promise(resolve=>setTimeout(resolve,18));}
 function stage(str){return kh20Phase(...v11LoadingStages[Math.min(v11LoadIndex++,v11LoadingStages.length-1)]);}

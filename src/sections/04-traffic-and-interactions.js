@@ -38,7 +38,9 @@ function liveDestination(name,f,side=3){
  Object.assign(stop,{a:p[0],b:p[1],w:Math.atan2(p[0]-f.u,p[1]-f.v),h:-.065});mapPoint.x=f.u;mapPoint.z=f.v;};
 }
 
-let favorite=null,controlled=null,landPose,flight=false
+let favorite=null,controlled=null,landPose,flight=false,kh21Lift=1,kh21PaintBeforeLift=false;
+function kh21NearAerial(u,h,v,r){return (u-camera.position.x)**2+(h-camera.position.y)**2+(v-camera.position.z)**2<r*r;}
+function kh21EagleUI(on){const b=$('khEagle');if(!b)return;b.setAttribute('aria-pressed',String(on));b.title=on?'Return to ground · Q':'Eagle View · Q';document.body.classList.toggle('kh21Flying',on);if(!on)$('kh21Flight')?.removeAttribute('data-rising');}
 function tick(fn){updates.push(fn)}
 function action(a,b,r,label,fn,key='KeyF'){const item={a,b,r,label,fn,key};actions.push(item);return item}
 const valOf=q=>typeof q==='function'?q():q
@@ -73,7 +75,7 @@ function pilot(config){
 function land(){
  if(!controlled)return
  let old=controlled;controlled=null;[x,z,yaw,pitch]=landPose;keys={};flight=false
- old.exit?.();$('tips').innerHTML=baseTips;dirty=true;tipUntil=0;$('eagle').classList.remove('on');$('eagle').textContent='Eagle · Q'
+ kh21Lift=1;kh21PaintBeforeLift=false;kh21EagleUI(false);old.exit?.();$('tips').innerHTML=baseTips;dirty=true;tipUntil=0;$('eagle').classList.remove('on');$('eagle').textContent='Eagle · Q'
 }
 function unseat(){
  if(controlled)land()
@@ -111,8 +113,11 @@ function travel(o){
 }
 function fly(){
  if(flight){land();return}
- if(!unseat())return
- let a=z>155?0:-10,b=z>155?290:-12,h=Math.max(258,339/camera.aspect),bank=0,overview=true
+ if(inside||settings.open||mapOpen||!v12Panel.hidden||!unseat())return
+ const origin=camera.position.clone(),oldAngle=camera.quaternion.clone();
+ const birdAngle=new T.Quaternion(),birdEuler=new T.Euler(0,0,0,'YXZ');
+ let a=z>155?0:-10,b=z>155?290:-12,h=Math.max(258,339/camera.aspect),bank=0,overview=true,lastLabel='';
+ h=Math.min(h,Math.max(505,366/camera.aspect));kh21Lift=0;
  pilot({name:'Eagle view',help:'WASD Fly　 Space ↑　 C ↓　 Drag Look　 Shift Boost　 0 Overview　 Q Return',update(dt){
  const f=k=>+!!keys[k],dx=f('KeyD')-f('KeyA'),dz=f('KeyW')-f('KeyS'),rise=f('Space')-f('KeyC'),s=dt*(keys.ShiftLeft?54:23)
  if(f('Digit0')){a=0;b=170;h=Math.max(492,366/camera.aspect);pitch=-PI/2;yaw=0;overview=true}
@@ -122,10 +127,17 @@ function fly(){
  a=clamp(a+s*(dx*Math.cos(yaw)-dz*Math.sin(yaw)),-256,252)
  b=clamp(b-s*(dz*Math.cos(yaw)+dx*Math.sin(yaw)) ,-180,522)
  h=clamp(h+rise*s,10+ridgeHeight(a,b),Math.min(545,Math.max(505,366/camera.aspect)));bank+=(-dx*.085-bank)*Math.min(1,dt*3)
- camera.position.set(a,h+.18*Math.sin(life*1.4),b);camera.rotation.set(pitch,yaw,bank,'YXZ')
- $('stamp').innerHTML='<strong>EAGLE　/　'+Math.round(h)+' m</strong>'+(overview?'खाकटा  ·  Overview':'खाकटा  ·  Flight')
+ const lifting=kh21Lift<1;
+ if(lifting){kh21Lift=Math.min(1,kh21Lift+Math.max(0,dt)/.88);}
+ // Keep the last ground view at the start. Widen into the overview instead of exposing a blank frame.
+ const q=kh21Lift*kh21Lift*(3-2*kh21Lift);
+ camera.position.set(T.MathUtils.lerp(origin.x,a,q),T.MathUtils.lerp(origin.y,h+.18*Math.sin(life*1.4),q),T.MathUtils.lerp(origin.z,b,q));
+ if(lifting){birdAngle.setFromEuler(birdEuler.set(pitch,yaw,bank,'YXZ'));camera.quaternion.copy(oldAngle).slerp(birdAngle,q);}
+ else camera.rotation.set(pitch,yaw,bank,'YXZ');
+ const label=kh21Lift<1?'Taking flight…':'Eagle View · '+Math.round(camera.position.y)+' m';
+ if(label!==lastLabel){const live=$('kh21Flight');live.textContent=label;live.toggleAttribute('data-rising',kh21Lift<1);lastLabel=label;}
  }})
- flight=true;yaw=0;pitch=-PI/2;$('eagle').classList.add('on');$('eagle').textContent='Return · Q'}
+ flight=true;kh21PaintBeforeLift=true;kh21EagleUI(true);$('kh21Flight').textContent='Taking flight…';$('kh21Flight').setAttribute('data-rising','');yaw=0;pitch=-PI/2;$('eagle').classList.add('on');$('eagle').textContent='Return · Q'}
 $('eagle').onclick=fly
 $('roadBtn').onclick=()=>{let v=atmosphere.rainRoad.value=1-atmosphere.rainRoad.value;dirty=true;$('roadBtn').textContent=(v?'Wet':'Dry')+' road · P'}
 $('tour').onclick=toggleMap;
@@ -143,7 +155,7 @@ function controls(e){
  let use=nearestAct(e.code)
  if(use){e.preventDefault();use.fn();return true}
  return false}
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!mapOpen)e.preventDefault()},true)
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!mapOpen&&!e.target.closest?.('button,select,input,dialog,[role=button]'))e.preventDefault()},true)
 destination('Shivaji Maharaj Chowk',0,-6.1,0,.211)
 destination('Home',74,-15.1,0,.113)
 destination('Gram Panchayat',1.65,-24.86,1.36,.247)
@@ -716,7 +728,7 @@ tick(dt=>{
  for(let a of pack){
  if(a.v9Managed)continue;
  let {root,head,hook,tail,legs,parts,scale,id,name}=a,p=root.position,dist=X(x-p.x,z-p.z),t=life+id*.61
- if(a.realistic)a.realistic.model.visible=dist<100||flight||a===chosen;
+ if(a.realistic)a.realistic.model.visible=flight?kh21NearAerial(p.x,p.y,p.z,75):dist<100||a===chosen;
  if(a!==chosen&&!flight&&dist>62)continue
  if(a!==chosen&&dist<18&&villageSounds.bus){
  if(hour===0&&name==='Rooster'&&(!wasMorning||life-alarm>63)){call(a,.57);wasMorning=true;alarm=life}

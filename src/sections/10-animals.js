@@ -140,7 +140,7 @@ function v9GuardTick(dt,force=false){
 function v9IndoorTick(dt){if(!v9GuardSM.inside){v9GuardSM.inside=v9Labrador(hall);v9GuardSM.inside.root.position.set(.90,.015,4.62);v9GuardSM.inside.root.rotation.y=.20;}v9GuardTick(dt);let a=v9GuardSM.inside;a.root.visible=true;v9Animate(a,'rest',dt);}
 let v9CrowStart=-100;
 function v9AnimalTick(dt){
- for(const n of v9Animals){const a=n.actor,p=a.root.position,dist=Math.hypot(p.x-(flight?camera.position.x:x),p.z-(flight?camera.position.z:z));a.root.visible=dist<(flight?180:73);
+ for(const n of v9Animals){const a=n.actor,p=a.root.position,dist=Math.hypot(p.x-(flight?camera.position.x:x),p.z-(flight?camera.position.z:z));a.root.visible=flight?kh21NearAerial(p.x,p.y,p.z,63):dist<73;
  n.wait-=dt;let dx=n.goal[0]-p.x,dz=n.goal[1]-p.z,d=Math.hypot(dx,dz);
  if(n.wait<=0){n.cycles++;n.rest=!n.rest;if(!n.rest){let valid=null;for(let k=0;k<24;k++){let ang=(n.cycles*2.369+n.index*1.31+k*2.399),r=n.range*(.32+.57*((k*7+n.index*3)%13)/13),u=n.home[0]+Math.sin(ang)*r,v=n.home[1]+Math.cos(ang)*r;if(clearAt(u,v,.17,null)&&[.25,.5,.75].every(t=>clearAt(p.x+(u-p.x)*t,p.z+(v-p.z)*t,.16,null))){valid=[u,v];break;}}n.goal=valid||n.home;n.wait=5+n.range*.6;}
  else n.wait=3.5+n.index%5*1.4;}

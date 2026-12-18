@@ -431,8 +431,8 @@ function crowdTick(dt){
  const counts=[0,0,0,0],S=Math.sin,C=Math.cos
  for(let p of folk){
  if(p.mintReplacement||p.khRainHidden){p.head.userData.mask.visible=false;continue}
- let v=p.root.position,dx=v.x-x,dz=v.z-z,d=Math.hypot(dx,dz),t=life+p.i,face=p.angle,speed=0
- if(!p.v8Fallen&&!(p.v8DodgeUntil>life)&&!p.khShelter&&p!==anjali&&!p.tea&&!p.cartVendor&&(d<36||flight)&&!mapOpen){
+ let v=p.root.position,dx=v.x-x,dz=v.z-z,d=Math.hypot(dx,dz),t=life+p.i,face=p.angle,speed=0;const aerial=flight&&kh21NearAerial(v.x,ridgeHeight(v.x,v.z)+1,v.z,50)
+ if(!p.v8Fallen&&!(p.v8DodgeUntil>life)&&!p.khShelter&&p!==anjali&&!p.tea&&!p.cartVendor&&(flight?aerial:d<36)&&!mapOpen){
  let side=dx*C(yaw)-dz*S(yaw),ahead=-dx*S(yaw)-dz*C(yaw)
  let alert=mounted&&ahead>-1.1&&ahead<(life-hornTime<2?12:Math.max(4,Math.abs(velocity)*.7))&&Math.abs(side)<1.67
  let chat=p===talkTarget&&life<chatEnd&&d<4,turn=chat||d<1.56||alert
@@ -470,15 +470,15 @@ function crowdTick(dt){
  arm.arm.rotation.x=-.40-.98*drink;arm.arm.rotation.z=-.13;arm.elbow.rotation.x=-.72-.45*drink;
  p.root.updateMatrixWorld(true);
  let hand=new T.Vector3(0,-.277,.061).applyMatrix4(arm.elbow.matrixWorld);p.cup.position.copy(hand);p.cup.position.y+=.052;
- p.cup.rotation.set(.09+.19*drink,p.root.rotation.y,0);p.cup.visible=d<36||flight;
- if(p.pani){p.cup.position.y-=.035;p.cup.visible=(d<36||flight)&&drink<.90;
+ p.cup.rotation.set(.09+.19*drink,p.root.rotation.y,0);p.cup.visible=flight?aerial:d<36;
+ if(p.pani){p.cup.position.y-=.035;p.cup.visible=(flight?aerial:d<36)&&drink<.90;
   let other=p.limbs.find(l=>l.s===1);other.arm.rotation.x=-.46;other.elbow.rotation.x=-1.03;
-  p.root.updateMatrixWorld(true);p.plate.position.copy(new T.Vector3(0,-.277,.055).applyMatrix4(other.elbow.matrixWorld));p.plate.position.y+=.04;p.plate.visible=d<36||flight;}
+  p.root.updateMatrixWorld(true);p.plate.position.copy(new T.Vector3(0,-.277,.055).applyMatrix4(other.elbow.matrixWorld));p.plate.position.y+=.04;p.plate.visible=flight?aerial:d<36;}
  }
  let mask=p.head.userData.mask
- mask.visible=d<=34||flight
+ mask.visible=flight?aerial:d<=34
  if(p.khFull){mask.visible=false;continue}
- if(d>34&&!flight)continue
+ if(flight?!aerial:d>34)continue
  p.root.updateMatrixWorld(true)
  mask.matrix.copy(p.head.matrixWorld);mask.matrixWorldNeedsUpdate=true
  for(let [node,k,c] of p.parts){let batch=crowdBatches[k],n=counts[k]++;batch.setMatrixAt(n,node.matrixWorld);batch.setColorAt(n,c)}

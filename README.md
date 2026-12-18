@@ -1,4 +1,4 @@
-# Khakata GTA • V20 Roadbook
+# Khakata GTA • V21 Eagle HUD
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,11 @@
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **Y:** Camera. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V21 update
+- Eagle View (Q) lifts from the current camera into the existing overview. It uses a bounded aerial rendering buffer without changing ground graphics quality, with immediate takeoff feedback while the current view stays visible. Q returns to the original position.
+- Loading uses the supplied Khakata cover with a right-side stage percentage and game tips.
+- Phone, sound, Eagle View and Settings use labeled icons; the city and village map remains on the radar. The game clock and pause menu show 12-hour time with AM/PM.
 
 ## V20 fixes
 - **V19-01 · Graphics startup:** WebGL 2 can start without floating-point render targets. Devices without WebGL 2 get a clear error and Reload action.
