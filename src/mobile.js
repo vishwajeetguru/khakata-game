@@ -44,13 +44,41 @@
     b.dataset.extra=id;b.setAttribute('aria-label',label);b.title=label;
     b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg><span>'+label+'</span>';
     // Do not let a touch begin a game-camera drag. Click also supports keyboard focus.
-    b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',()=>fn(b));extras.append(b);return b;
+    b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>fn(b,e));extras.append(b);return b;
    };
    const wheel=extra('wheel','Emotes','<circle cx="12" cy="12" r="9"/><path d="M8 13c1 4 7 4 8 0m-7-4h.01m6 0h.01"/>',b=>{if(window.kh28OpenWheel)window.kh28OpenWheel();else{fire(b,'keydown','KeyZ');fire(b,'keyup','KeyZ');}});
    const shoulder=extra('shoulder','Shoulder','<path d="M6 6h12v12H6zM2 12h8m4 0h8m-3-3 3 3-3 3M5 9l-3 3 3 3"/>',()=>window.kh28Shoulder?.());
    const center=extra('center','Center view','<circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>',()=>window.kh28CameraRecenter?.());
    const aim=extra('aim','Aim','<circle cx="12" cy="12" r="7"/><path d="M12 7v10m-5-5h10"/>',()=>window.kh28CombatTouch?.('aim'));
-   const fireButton=extra('fire','Use item','<path d="M12 2l2.2 6.2 6.5-2.2-3.1 6 4.4 4-6.3.4L12 22l-3.7-5.6-6.3-.4 4.4-4-3.1-6 6.5 2.2z"/>',()=>window.kh28CombatTouch?.('fire'));
+   let kh42TouchID=null,kh42PointerClick=false;
+   const kh42TouchGun=()=>!!window.kh41CombatConfig?.(window.kh28CombatStatus?.()?.itemId);
+   const fireButton=extra('fire','Use item','<path d="M12 2l2.2 6.2 6.5-2.2-3.1 6 4.4 4-6.3.4L12 22l-3.7-5.6-6.3-.4 4.4-4-3.1-6 6.5 2.2z"/>',(_,e)=>{
+    const pointerClick=e.detail!==0||e.pointerType==='touch'||e.pointerType==='pen'||e.pointerType==='mouse';
+    if(pointerClick&&kh42PointerClick){kh42PointerClick=false;return;}
+    if(kh42TouchGun()){
+     if(pointerClick)return;
+     window.kh42TriggerDown?.('touch');window.kh42TriggerUp?.('touch');return;
+    }
+    window.kh28CombatTouch?.('fire');
+   });
+   function kh42FinishTouch(e,abort=false){
+    if(kh42TouchID===null||e&&e.pointerId!==kh42TouchID)return;
+    const id=kh42TouchID;kh42TouchID=null;
+    if(fireButton.hasPointerCapture?.(id))fireButton.releasePointerCapture(id);
+    if(abort)window.kh42ClearTrigger?.();else window.kh42TriggerUp?.('touch',id);
+    fireButton.classList.remove('held');
+   }
+   fireButton.addEventListener('pointerdown',e=>{
+    if(e.button!==0||kh42TouchID!==null)return;
+    kh42PointerClick=false;
+    if(!kh42TouchGun()||root.hidden||extras.hidden||fireButton.hidden||api.blocked?.())return;
+    e.preventDefault();kh42TouchID=e.pointerId;kh42PointerClick=true;
+    try{fireButton.setPointerCapture?.(e.pointerId);}catch{}
+    fireButton.classList.add('held');window.kh42TriggerDown?.('touch',e.pointerId);
+   });
+   window.addEventListener('pointerup',e=>kh42FinishTouch(e),true);
+   for(const name of ['pointercancel','lostpointercapture'])window.addEventListener(name,e=>kh42FinishTouch(e,true),true);
+   resets.push(()=>kh42FinishTouch(null,true));
    const gear=extra('gear','Next item','<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',()=>window.kh28CombatTouch?.('next'));
    const reload=extra('reload','Reload','<path d="M19 9a7 7 0 1 0 1 6M19 5v5h-5"/>',()=>window.kh41ReloadKey?.());
    const loot=extra('loot','Pick up','<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 11h16m-8-1v4"/>',()=>window.kh28CombatTouch?.('loot'));
@@ -58,7 +86,7 @@
    const jumpOrBrake=actions.querySelector('[data-action=brake]'),interact=actions.querySelector('[data-action=interact]'),run=actions.querySelector('[data-action=run]');let groundAction='',interactAction='',runAction='';
    function frame(now){const speedAction=window.kh36DriverBoost?.()?'Boost':'Run';if(run&&speedAction!==runAction){runAction=speedAction;run.innerHTML=icon(speedAction.toLowerCase())+'<span>'+speedAction+'</span>';run.title=speedAction;run.setAttribute('aria-label',speedAction);}const exitState=window.kh38ExitState?.();const action=exitState?(exitState.stopped?'Get out':'Stop to exit'):window.kh27VehicleHint?.()?'Choose seat':'Interact';interact.disabled=!!exitState&&!exitState.stopped;for(const b of actions.querySelectorAll('[data-action=drive],[data-action=ride],[data-action=passenger]'))b.hidden=!!exitState;if(action!==interactAction){interactAction=action;interact.querySelector('span').textContent=action;interact.title=action;interact.setAttribute('aria-label',action);}const nextAction=api.vehicle?.()?'Brake':'Jump';if(nextAction!==groundAction){groundAction=nextAction;jumpOrBrake.innerHTML=icon(nextAction.toLowerCase())+'<span>'+nextAction+'</span>';jumpOrBrake.title=nextAction;jumpOrBrake.setAttribute('aria-label',nextAction);}const dt=Math.min(2,Math.max(0,(now-prev)/16.67));prev=now;const next=api.flight?.()??document.body.classList.contains('kh21Flying');if(next!==flight){clear();flight=next;root.classList.toggle('kh22Flight',flight);}const show=!document.hidden&&(api.enabled?.()??true)&&!api.blocked?.()&&!document.body.classList.contains('clean');if(!show&&!root.hidden)clear();root.hidden=!show;document.body.classList.toggle('khTouchActive',show);if(show){
       const status=window.kh28CombatStatus?.()||{},onFoot=!api.vehicle?.()&&!flight,gestureOwnsUI=!!(window.kh28WheelOpen?.()||window.kh29LoadoutOpen?.());
-      extras.hidden=!onFoot||gestureOwnsUI;
+      extras.hidden=!onFoot||gestureOwnsUI;if(extras.hidden||kh42TouchID!==null&&!window.kh41CombatConfig?.(status.itemId))kh42FinishTouch(null,true);
       wheel.hidden=false;
       shoulder.hidden=!window.kh28Shoulder;center.hidden=!window.kh28CameraRecenter;
       const equipped=!!status.equipped||!!status.hands;aim.hidden=!equipped;fireButton.hidden=!equipped;gear.hidden=!(status.count>1);loot.hidden=!status.near;const lootLabel=status.pickLabel||'Pick up';if(loot.getAttribute('aria-label')!==lootLabel){loot.setAttribute('aria-label',lootLabel);loot.title=status.pickHint?lootLabel+' · '+status.pickHint:lootLabel;loot.querySelector('span').textContent=status.pickHint?.includes('School')?'Backpack at School':lootLabel;}

@@ -13352,8 +13352,9 @@ const kh28Gear=[
  {n:'Shotgun',c:0xd6ab78,r:20,d:62,t:.64,a:15,m:65}
 ];
 const kh28Bag=new Map(),kh28Caches=[],kh28Down=new Map(),kh28Health=new WeakMap(),kh28Effects=[];
-let kh28Selected=null,kh28AimLock=false,kh28AimPointer=null,kh28NextUse=0,kh28Near=null,kh28Init=false,kh28HudState='';
-const kh28MID=new T.Vector2(),kh28AimRay=new T.Raycaster();
+let kh28Selected=null,kh28AimLock=false,kh28AimPointer=null,kh28Near=null,kh28Init=false,kh28HudState='';
+const kh28NextUseById=new Map(),kh28MID=new T.Vector2(),kh28AimRay=new T.Raycaster();
+const kh42SpreadRay=new T.Ray(),kh42AxisX=new T.Vector3(),kh42AxisY=new T.Vector3();
 const kh28CacheGeo=new T.BoxGeometry(.31,.21,.29),kh28EffectGeo=new T.SphereGeometry(1,8,6);
 const kh28CacheMaterial=new T.MeshStandardMaterial({color:0x655137,roughness:.88});
 const kh28Style=document.createElement('style');kh28Style.textContent=`
@@ -13432,13 +13433,18 @@ function kh28Damage(q,damage,pt){
  kh28Down.set(q.p,{...q,at:life,pos:p.clone(),heading:q.root.rotation.y});
 }
 function kh28Use(){
- if(!kh28Allowed()||kh28Selected===null||!kh28ActiveAim()&&!window.kh41CombatConfig?.(kh28Selected)||life<kh28NextUse||!kh28Bag.has(kh28Selected))return false;
- const id=kh28Selected,w=kh28Gear[id],a=kh28Bag.get(id);if(window.kh41CombatConfig?.(id)&&!window.kh41Consume?.(id))return false;if(a<=0){message(w.n+' is empty · choose another item');kh28NextUse=life+.45;return false;}
- if(Number.isFinite(a))kh28Bag.set(id,a-1);kh28NextUse=life+w.t;kh28Tone(id===7?0:id===8?1:id);window.kh31UsePulse?.(id);
+ const id=kh28Selected,gun=window.kh41CombatConfig?.(id);
+ if(!kh28Allowed()||id===null||!kh28ActiveAim()&&!gun||life<(kh28NextUseById.get(id)??0)||!kh28Bag.has(id))return false;
+ const w=kh28Gear[id],a=kh28Bag.get(id);
+ if(gun&&!window.kh41Consume?.(id))return false;
+ if(a<=0){message(w.n+' is empty · choose another item');kh28NextUseById.set(id,life+.45);return false;}
+ if(Number.isFinite(a))kh28Bag.set(id,a-1);
+ kh28NextUseById.set(id,life+(gun?(window.kh42ShotCadence?.(id)??gun.cooldown):w.t));
+ if(!gun||!window.kh42ShotAudio?.(gun.soundId))kh28Tone(id===7?0:id===8?1:id);
+ window.kh31UsePulse?.(id);if(gun)window.kh42ShotVisual?.(id);
  camera.updateMatrixWorld();kh28AimRay.setFromCamera(kh28MID,camera);const ray=kh28AimRay.ray;
  const start=new T.Vector3(x,groundFor(x,z)+1.25,z);
  const targetPoint=q=>new T.Vector3(q.root.position.x,Math.max(groundFor(q.root.position.x,q.root.position.z),q.root.position.y)+q.h,q.root.position.z);
- const canReach=p=>Math.hypot(p.x-x,p.z-z)<=w.r;
  const all=kh28Targets().map(q=>({q,p:targetPoint(q)}));
  if(w.b){
   const flat=Math.hypot(ray.direction.x,ray.direction.z)||1;
@@ -13448,8 +13454,23 @@ function kh28Use(){
   end.set(lx,groundFor(lx,lz)+.4,lz);kh28Puff(end,w.c,w.b,id===4?2.7:id===5?.52:1.5,id===4?.55:.72);
   if(w.d)for(const {q,p} of all)if(Math.hypot(p.x-end.x,p.z-end.z)<w.b&&!q.kh38Seat&&kh28Cover(end,p))kh28Damage(q,w.d,p);
  }else{
-  const hit=window.kh31ReticleTarget?.(ray,start,all,w);
-  if(hit)kh28Damage(hit.q,w.d,hit.p);
+  const hits=new Map(),pellets=gun?.pellets??1,spread=gun?.spread??0;
+  if(spread){
+   kh42AxisX.set(1,0,0).applyQuaternion(camera.quaternion);
+   kh42AxisY.set(0,1,0).applyQuaternion(camera.quaternion);
+  }
+  // Aggregate virtual hits before dispatch, so a volley cannot replay a seated NPC transition.
+  for(let i=0;i<pellets;i++){
+   let shot=ray;
+   if(spread){
+    const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
+    kh42SpreadRay.copy(ray);kh42SpreadRay.direction.addScaledVector(kh42AxisX,Math.cos(a)*r).addScaledVector(kh42AxisY,Math.sin(a)*r).normalize();
+    shot=kh42SpreadRay;
+   }
+   const hit=window.kh31ReticleTarget?.(shot,start,all,w);
+   if(hit){const old=hits.get(hit.q.p);if(old)old.damage+=gun?.damage??w.d;else hits.set(hit.q.p,{...hit,damage:gun?.damage??w.d});}
+  }
+  if(hits.size){for(const hit of hits.values())kh28Damage(hit.q,hit.damage,hit.p);}
   else{const fx=start.clone().addScaledVector(ray.direction,id<2?1.1:.75);kh28Puff(fx,w.c,id<2?.14:.23,.18,.5);}
  }
  return true;
@@ -13494,27 +13515,70 @@ window.kh28CombatTouch=action=>{
  if(action==='fire')return kh28Use();return false;
 };
 canvas.addEventListener('contextmenu',e=>{if(kh28Allowed())e.preventDefault();});
+let kh42MousePointer=null,kh42MouseFire=null,kh42KeyFire=false;
+const kh42FireCode=code=>code==='Digit9'||code==='Numpad9';
+const kh42GunInput=()=>kh28Allowed()&&!!window.kh41CombatConfig?.(kh28Selected);
+window.kh42InputCancel=()=>{kh42MouseFire=null;kh42KeyFire=false;window.kh42ClearTrigger?.();};
+function kh42AimMouse(id){kh28AimPointer=id??kh42MousePointer??-1;}
+function kh42DownMouse(e){
+ e.preventDefault();e.stopImmediatePropagation();
+ if(kh42MouseFire!==null)return;
+ kh42MouseFire=e.pointerId??kh42MousePointer??-1;
+ window.kh42TriggerDown?.('mouse',kh42MouseFire);
+}
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'||!kh28Allowed())return;
- if(e.button===0||e.button===2)window.kh41CaptureLook?.(e);
+ if(e.button===0||e.button===2){kh42MousePointer=e.pointerId;window.kh41CaptureLook?.(e);}
  if(window.kh41BoxPointer?.(e))return;
- if(e.button===2){kh28AimPointer=e.pointerId;}
- else if(e.button===0&&(kh28ActiveAim()||window.kh41CombatConfig?.(kh28Selected))){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
+ if(e.button===2){kh42AimMouse(e.pointerId);return;}
+ if(e.button!==0)return;
+ if(kh42GunInput()){kh42DownMouse(e);return;}
+ if(kh28ActiveAim()){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
 },true);
-// A physical mouse chord emits mousedown for the second button, not pointerdown.
+// The second physical mouse button only emits mousedown. Handle either chord order.
 canvas.addEventListener('mousedown',e=>{
+ if(!kh28Allowed())return;
  if((e.button===2||e.button===0&&(e.buttons&2))&&window.kh41BoxPointer?.(e))return;
- if(e.button!==0||!(e.buttons&2)||!kh28Allowed()||!kh28ActiveAim())return;
- e.preventDefault();e.stopImmediatePropagation();kh28Use();
+ if(e.button===2&&kh42GunInput()){
+  kh42AimMouse();if(document.pointerLockElement!==canvas&&!pointer)pointer=[e.clientX,e.clientY];return;
+ }
+ if(e.button!==0)return;
+ if(kh42GunInput()){kh42DownMouse(e);return;}
+ if((e.buttons&2)&&kh28ActiveAim()){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
 },true);
-window.addEventListener('mouseup',e=>{if(e.button===2)kh28AimPointer=null;},true);
-for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,e=>{if(e.pointerId===kh28AimPointer&&(type!=='pointerup'||e.button===2))kh28AimPointer=null;},true);
-window.addEventListener('blur',()=>{kh28AimLock=false;kh28AimPointer=null;});
+function kh42MouseUp(e){
+ if(e.pointerType==='touch')return;
+ if((e.button===0||e.buttons===0)&&kh42MouseFire!==null){const id=kh42MouseFire;kh42MouseFire=null;window.kh42TriggerUp?.('mouse',id);}
+ if(e.button===2||e.buttons===0){kh28AimPointer=null;if(document.pointerLockElement!==canvas)pointer=null;}
+ if(e.buttons===0)kh42MousePointer=null;
+}
+window.addEventListener('mouseup',kh42MouseUp,true);
+window.addEventListener('pointerup',kh42MouseUp,true);
+for(const name of ['pointercancel','lostpointercapture'])window.addEventListener(name,e=>{
+ if(e.pointerType==='touch')return;
+ const fire=kh42MouseFire!==null&&(kh42MouseFire===e.pointerId||kh42MouseFire===-1&&e.target===canvas);
+ const aim=kh28AimPointer!==null&&(kh28AimPointer===e.pointerId||kh28AimPointer===-1&&e.target===canvas);
+ if(!fire&&!aim)return;kh42MousePointer=null;kh28AimPointer=null;window.kh42InputCancel();
+},true);
+function kh42SuspendInput(){kh28AimLock=false;kh28AimPointer=null;kh42MousePointer=null;window.kh42InputCancel();}
+window.addEventListener('blur',kh42SuspendInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)kh42SuspendInput();});
+let kh42OwnedLock=document.pointerLockElement===canvas;
+document.addEventListener('pointerlockchange',()=>{const has=document.pointerLockElement===canvas;if(kh42OwnedLock&&!has)kh42SuspendInput();kh42OwnedLock=has;});
 window.addEventListener('keydown',e=>{
- if(e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+ if(kh42GunInput()&&(kh42FireCode(e.code)||e.code==='KeyB')){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.repeat)return;
+  if(e.code==='KeyB'){window.kh42CycleMode?.();return;}
+  if(!kh42KeyFire){kh42KeyFire=true;window.kh42TriggerDown?.('key');}
+  return;
+ }
+ if(e.repeat)return;
  const action={KeyX:'loot',Digit7:'next',Digit8:'aim',Digit9:'fire'}[e.code];if(!action||!kh28Allowed())return;
  if(window.kh28CombatTouch(action)||action==='fire'){e.preventDefault();e.stopImmediatePropagation();}
 },true);
+window.addEventListener('keyup',e=>{if(kh42FireCode(e.code)&&kh42KeyFire){kh42KeyFire=false;window.kh42TriggerUp?.('key');}},true);
 
 // Stylized held-item silhouettes use the game rig, never external weapon assets.
 const kh28Held=new T.Group(),kh28CamRight=new T.Vector3(),kh28CamUp=new T.Vector3(),kh28CamForward=new T.Vector3(),kh28Hand=avatar.nodes.find(n=>n.name==='RightHand');
@@ -13966,7 +14030,12 @@ function kh29ClosestDrop(){if(!kh29HasBag||!kh28Allowed())return null;let d=2.05
 function kh29PickSlot(id){if(!kh29Slots.includes(id)){const n=kh29Slots.indexOf(null);if(n>=0)kh29Slots[n]=id;}}
 function kh29Select(id){
  if(id!==null&&!kh28Bag.has(id))return false;
- if(kh28Selected!==id){window.kh41BoxReset?.();kh28Selected=id;window.kh41SlotChanged?.(id);kh28AimLock=false;kh28AimPointer=null;villageSounds.menuCue('select');kh29Save();}return true;
+ if(kh28Selected!==id){
+  const carryAim=!!(window.kh41CombatConfig?.(kh28Selected)&&window.kh41CombatConfig?.(id));
+  window.kh42InputCancel?.();window.kh41BoxReset?.();kh28Selected=id;window.kh41SlotChanged?.(id);
+  if(!carryAim){kh28AimLock=false;kh28AimPointer=null;}
+  villageSounds.menuCue('select');kh29Save();
+ }return true;
 }
 function kh29ArmCycle(dir=1){const l=[null,...kh29Slots.filter(n=>kh28Bag.has(n)),...[...kh28Bag.keys()].filter(n=>!kh29Slots.includes(n))];if(l.length<2)return false;const i=Math.max(0,l.indexOf(kh28Selected));return kh29Select(l[(i+dir+l.length)%l.length]);}
 function kh29DropModel(id){const o=kh29Drops.get(id);if(!o||kh29DropModels.has(id))return;
@@ -14021,7 +14090,7 @@ kh29Sheet.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===k
 function kh29ModalAllowed(mode){return mode==='bag'&&inside?!!window.ready&&!window.freeze&&!settings.open&&!mapOpen&&!v18PhotoOn&&!v12Mode:kh29BaseAllowed();}
 function kh29Open(mode){
  if(!kh29HasBag||!kh29ModalAllowed(mode))return false;if(kh29Overlay){kh29Close();return true;}
- kh29FocusBack=document.activeElement;kh29Overlay=mode;if(mode==='bag')kh35Reset();kh28AimLock=false;kh28AimPointer=null;keys={};kh29Sheet.hidden=false;kh29RenderPanel();kh29Card.querySelector('button')?.focus({preventScroll:true});villageSounds.menuCue('select');villageSounds.pause(true);return true;
+ kh29FocusBack=document.activeElement;kh29Overlay=mode;if(mode==='bag')kh35Reset();window.kh42InputCancel?.();kh28AimLock=false;kh28AimPointer=null;keys={};kh29Sheet.hidden=false;kh29RenderPanel();kh29Card.querySelector('button')?.focus({preventScroll:true});villageSounds.menuCue('select');villageSounds.pause(true);return true;
 }
 function kh29Close(){
  if(!kh29Overlay)return;kh29Overlay='';kh29Sheet.hidden=true;keys={};if(!settings.open&&!mapOpen)villageSounds.pause(false);
@@ -15850,23 +15919,79 @@ function kh40FollowFrame(dt,du,dv){
 window.kh40FollowState=()=>({mode:kh40Preference,enabled:kh40FollowOn(),basis:kh40Input.basis,target:kh40Input.target,heading:kh40Input.heading,yaw,manualFor:Math.max(0,kh40Input.holdUntil-life)});
 // The following are fictional arcade values; counts are kept in the existing backpack.
 const kh41Guns={
- 0:{magSize:15,hipFov:72,adsFov:53,reload:1.05,recoil:.58},
- 1:{magSize:24,hipFov:72,adsFov:49,reload:1.28,recoil:.78},
- 7:{magSize:1,hipFov:72,adsFov:54,reload:1.12,recoil:.90},
- 8:{magSize:5,hipFov:72,adsFov:53,reload:1.37,recoil:1}
+ 0:{fireMode:'semi',modes:['semi','burst'],burstCount:3,burstInterval:.08,cooldown:.20,magSize:15,reload:1.05,recoil:.58,damage:38,pellets:1,spread:0,soundId:'pistol',hipFov:72,adsFov:53},
+ 1:{fireMode:'auto',modes:['auto','burst','semi'],burstCount:3,burstInterval:.08,cooldown:.11,magSize:24,starterTotal:48,reload:1.28,recoil:.72,damage:42,pellets:1,spread:0,soundId:'rifle',hipFov:72,adsFov:49},
+ 7:{fireMode:'semi',modes:['semi'],burstCount:1,burstInterval:0,cooldown:.52,magSize:1,reload:1.12,recoil:.95,damage:58,pellets:1,spread:.03,soundId:'katta',hipFov:72,adsFov:54},
+ 8:{fireMode:'semi',modes:['semi'],burstCount:1,burstInterval:0,cooldown:.64,magSize:5,reload:1.37,recoil:1.05,damage:14,pellets:7,spread:.055,soundId:'shotgun',hipFov:72,adsFov:53}
 };
 for(const [key,p] of Object.entries(kh41Guns)){
- const w=kh28Gear[key];Object.assign(p,{hipPos:[.298,-.342,-1.16],adsPos:[0,-.217,-1.16],fireRate:1/w.t,damage:w.d});
+ const gear=kh28Gear[key];gear.t=p.cooldown;gear.d=p.damage;
+ if(p.starterTotal!=null)gear.a=p.starterTotal;
+ Object.assign(p,{hipPos:[.298,-.342,-1.16],adsPos:[0,-.217,-1.16],fireRate:1/p.cooldown});
 }
 const kh41Magazine=new Map(),kh41StoredKey='khakata-v41-magazines';
 let kh41Reloading=null,kh41LastShot=-60,kh41ShotSlot=-1,kh41SwapAt=-30;
 const kh41Opts=id=>kh41Guns[id]??null;
 window.kh41CombatConfig=id=>kh41Opts(id);
+
+// Keep input ownership separate from a committed burst. Ordinary release stops
+// Auto immediately, but cancels a burst only on lost focus, swap, or reload.
+const kh42Held=new Map(),kh42Modes=new Map();
+let kh42TriggerId=null,kh42Burst=null;
+const kh42Mode=id=>kh42Modes.get(id)??kh41Opts(id)?.fireMode;
+const kh42Due=id=>Math.max(kh28NextUseById.get(id)??0,kh41SwapAt+.18);
+window.kh42FireMode=kh42Mode;
+window.kh42ShotCadence=id=>kh42Burst?.id===id&&kh42Burst.remaining>1?kh41Opts(id).burstInterval:kh41Opts(id)?.cooldown;
+window.kh42ClearTrigger=()=>{kh42Held.clear();kh42TriggerId=null;kh42Burst=null;};
+window.kh42TriggerUp=(source,pid)=>{
+ if(!kh42Held.has(source))return false;
+ if(pid!=null&&kh42Held.get(source)!=null&&pid!==kh42Held.get(source))return false;
+ kh42Held.delete(source);
+ if(!kh42Held.size)kh42TriggerId=null;
+ return true;
+};
+function kh42BurstStep(){
+ const b=kh42Burst;if(!b)return;
+ if(kh28Selected!==b.id||kh41Reloading){kh42Burst=null;return;}
+ if(life<b.nextAt||life<kh42Due(b.id))return;
+ const fired=kh28Use();
+ if(!fired||--b.remaining<=0){kh42Burst=null;return;}
+ b.nextAt=life+kh41Opts(b.id).burstInterval;
+}
+window.kh42TriggerDown=(source,pid)=>{
+ const id=kh28Selected,p=kh41Opts(id);
+ if(!p||!kh28Allowed())return false;
+ if(kh42Held.has(source))return true;
+ kh42Held.set(source,pid??null);if(kh42Held.size>1)return true;
+ kh42TriggerId=id;
+ if(kh42Mode(id)==='burst'){
+  if(!kh42Burst&&!kh41Reloading){
+   kh42Burst={id,remaining:p.burstCount,nextAt:Math.max(life,kh42Due(id))};
+   kh42BurstStep();
+  }
+ }else if(life>=kh42Due(id))kh28Use();
+ return true;
+};
+window.kh42CycleMode=()=>{
+ const id=kh28Selected,p=kh41Opts(id);if(!p||!kh28Allowed())return false;
+ const m=p.modes[(p.modes.indexOf(kh42Mode(id))+1)%p.modes.length];
+ window.kh42ClearTrigger();kh42Modes.set(id,m);
+ message(p.soundId==='katta'?'Desi Katta · Semi':kh28Gear[id].n+' · '+m[0].toUpperCase()+m.slice(1));
+ return true;
+};
+function kh42TriggerFrame(){
+ if(!kh28Allowed()||!kh41Opts(kh28Selected)||kh42TriggerId!==null&&kh42TriggerId!==kh28Selected){
+  window.kh42ClearTrigger();return;
+ }
+ if(kh42Burst){kh42BurstStep();return;}
+ if(!kh41Reloading&&kh42Held.size&&kh42TriggerId===kh28Selected&&kh42Mode(kh28Selected)==='auto'&&life>=kh42Due(kh28Selected))kh28Use();
+}
+const kh42Known=id=>kh28Bag.has(id)||kh29Found.has(id)||kh29Stash.has(id)||kh29Drops.has(id);
 try{
  const saved=JSON.parse(localStorage.getItem(kh41StoredKey)||'[]');
- if(Array.isArray(saved))for(const pair of saved)if(Array.isArray(pair)&&kh41Opts(pair[0])&&kh28Bag.has(pair[0])&&Number.isInteger(pair[1])&&pair[1]>=0)kh41Magazine.set(pair[0],pair[1]);
+ if(Array.isArray(saved))for(const pair of saved)if(Array.isArray(pair)&&kh41Opts(pair[0])&&kh42Known(pair[0])&&Number.isInteger(pair[1])&&pair[1]>=0)kh41Magazine.set(pair[0],pair[1]);
 }catch{}
-function kh41SaveMagazine(){try{localStorage.setItem(kh41StoredKey,JSON.stringify([...kh41Magazine].filter(([id])=>kh28Bag.has(id))));}catch{}}
+function kh41SaveMagazine(){try{localStorage.setItem(kh41StoredKey,JSON.stringify([...kh41Magazine].filter(([id])=>kh42Known(id))));}catch{}}
 function kh41Ammo(id){
  const p=kh41Opts(id),total=kh28Bag.get(id);
  if(!p||!Number.isFinite(total))return null;
@@ -15876,21 +16001,26 @@ function kh41Ammo(id){
 }
 window.kh41AmmoRead=kh41Ammo;
 window.kh41SlotChanged=()=>{
- kh41Reloading=null;kh41SwapAt=life;kh41LastShot=-60;
+ window.kh42ClearTrigger();kh41Reloading=null;kh41SwapAt=life;kh41LastShot=-60;
 };
-window.kh41Removed=id=>{kh41Magazine.delete(id);kh41SaveMagazine();};
+// Dropped or stored gear keeps its loaded rounds, including an empty magazine.
+window.kh41Removed=id=>{if(kh41Opts(id))kh41SaveMagazine();};
 function kh41StartReload(){
  if(!kh28Allowed()||!kh41Opts(kh28Selected))return false;
  const id=kh28Selected,a=kh41Ammo(id),p=kh41Opts(id);
  if(!a||kh41Reloading)return true;
  if(a.mag===p.magSize){message('Magazine full');return true;}
  if(a.reserve<=0){message('No reserve ammo · visit Paan Tapri');return true;}
- kh41Reloading={id,at:life,end:life+p.reload};villageSounds.menuCue('select');return true;
+ kh42Burst=null;kh41Reloading={id,at:life,end:life+p.reload};villageSounds.menuCue('select');return true;
 }
 window.kh41ReloadKey=kh41StartReload;
 window.kh41Consume=id=>{
  const a=kh41Ammo(id);if(!a||kh41Reloading||life-kh41SwapAt<.18)return false;
- if(!a.mag){if(a.reserve)message('Magazine empty · R to reload');else message('No ammo · visit Paan Tapri');kh28NextUse=life+.25;return false;}
+ if(!a.mag){
+  if(a.reserve>0)kh41StartReload();
+  else{message('No ammo · visit Paan Tapri');window.kh42ClearTrigger();kh28NextUseById.set(id,life+.25);}
+  return false;
+ }
  kh41Magazine.set(id,a.mag-1);kh41LastShot=life;kh41ShotSlot=id;kh41SaveMagazine();return true;
 };
 window.kh41ShotState=()=>{
@@ -15920,6 +16050,7 @@ window.kh28CombatFrame=(dt)=>{
    kh41SaveMagazine();kh29Save();villageSounds.menuCue('select');
   }
  }
+ kh42TriggerFrame();
  const r=kh41AmmoFrame(dt);
  if(!thirdPerson&&kh28Allowed()&&kh41Opts(kh28Selected))kh28Reticle.hidden=(window.kh37AimState?.().mix||0)>.92;
  return r;
@@ -16139,6 +16270,71 @@ window.kh28CombatFrame=(dt)=>{kh41BoxTick();return kh41PrevCombatFrame(dt);};
  window.kh41FP={draw,reset,registerAsset,state:()=>({active,slot:id,ads:aim,walking:walk,left:!!left?.visible,right:!!right?.visible,flash:!!flash?.visible})};
  equipWorld();
 })();
+// Original arcade Web Audio voices and a display-only third-person flash.
+(()=>{
+ const profiles={
+  pistol:{length:.168,click:.67,body:.37,fall:15,lows:112,highs:182,rough:.19,echo:.085,hue:0xffc880,size:.90},
+  rifle:{length:.211,click:.84,body:.30,fall:17,lows:92,highs:152,rough:.30,echo:.055,hue:0xffd080,size:1.03},
+  katta:{length:.260,click:.47,body:.55,fall:11,lows:76,highs:133,rough:.51,echo:.071,hue:0xffb668,size:.99},
+  shotgun:{length:.326,click:.43,body:.67,fall:8,lows:51,highs:107,rough:.25,echo:.13,hue:0xffb05f,size:1.27}
+ };
+ const slots={0:'pistol',1:'rifle',7:'katta',8:'shotgun'};
+ const keyFor=id=>{const s=String(id??'');return Object.hasOwn(profiles,s)?s:slots[s];};
+ const cache=new WeakMap(),voices=new Set();let shots=0,latest=null;
+ function samples(ctx,key){
+  let c=cache.get(ctx);if(!c){c=new Map();cache.set(ctx,c);}if(c.has(key))return c.get(key);
+  const p=profiles[key],sr=ctx.sampleRate,len=Math.ceil(sr*p.length),b=ctx.createBuffer(1,len,sr),data=b.getChannelData(0);
+  let seed=0x457b11+p.length*10000,low=0,mid=0,phase=0;
+  const damp1=1-Math.exp(-2*Math.PI*510/sr),damp2=1-Math.exp(-2*Math.PI*2500/sr);
+  for(let i=0;i<len;i++){
+   const t=i/sr;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=seed/2147483648-1;
+   low+=(n-low)*damp1;mid+=(n-mid)*damp2;const top=n-mid,band=mid-low;
+   phase+=2*Math.PI*(p.lows+(p.highs-p.lows)*Math.exp(-t*(key==='shotgun'?25:43)))/sr;
+   const snap=p.click*(band*.63+top*.24)*Math.exp(-t*(key==='rifle'?95:69));
+   const thump=p.body*(Math.sin(phase)*.73+Math.sin(phase*1.91)*.15+low*.38)*Math.exp(-t*p.fall);
+   const rough=p.rough*(band*.7+low*.38)*Math.exp(-t*19)*(.54+.46*Math.cos(2*Math.PI*(key==='katta'?31:67)*t));
+   const past=Math.max(0,t-(key==='shotgun'?.094:.052)),echo=p.echo*(Math.sin(phase*.85)*.18+low*.65+band*.16)*Math.min(1,past*150)*Math.exp(-past*16);
+   // Two quiet, stylized action clicks on the shotgun's tail, not a recording.
+   const pump=key==='shotgun'?(band*.78+top*.17)*(.22*Math.exp(-(((t-.155)/.015)**2))+.18*Math.exp(-(((t-.225)/.010)**2))):0;
+   data[i]=Math.tanh((snap+thump+rough+echo+pump)*1.64)*Math.min(1,t*1650)*Math.min(1,(len-1-i)/(sr*.016));
+  }
+  c.set(key,b);return b;
+ }
+ window.kh42ShotAudio=id=>{
+  const key=keyFor(id);if(!Object.hasOwn(profiles,key??''))return false;
+  latest=key;shots++;
+  if(villageSounds.muted||villageSounds.audible===false||document.hidden)return true;
+  try{
+   const ctx=villageSounds.wake(),out=villageSounds.bus;if(!ctx||!out)return true;
+   if(voices.size>=5){const old=voices.values().next().value;voices.delete(old);try{old.os.stop();}catch{}}
+   const os=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=.40;
+   os.buffer=samples(ctx,key);os.playbackRate.value=.98+(shots%5)*.012;os.connect(g).connect(out);
+   const q={os,g};voices.add(q);os.onended=()=>{voices.delete(q);os.disconnect();g.disconnect();};os.start();
+  }catch{}
+  return true;
+ };
+ const art=new T.Group();art.name='kh42-tps-flash';kh28Held.add(art);art.visible=false;
+ const coreMat=new T.MeshBasicMaterial({color:0xffffda,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
+ const petalMat=new T.MeshBasicMaterial({color:0xffb271,transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
+ const diamond=new T.IcosahedronGeometry(1,0),core=new T.Mesh(diamond,coreMat);core.scale.set(.043,.041,.081);core.position.z=.052;art.add(core);
+ for(let i=0;i<5;i++){const p=new T.Mesh(diamond,petalMat),a=i*2.399963;p.position.set(.010*Math.cos(a),.010*Math.sin(a),.059+(i%2)*.015);p.scale.set(.024,.052,.094);p.rotation.set(.53*Math.sin(a),.51*Math.cos(a),a);art.add(p);}
+ const light=new T.PointLight(0xffc887,0,3.2,2);light.position.z=.08;light.castShadow=false;art.add(light);
+ let fireId=null,at=-99,serial=0,painted=false,active=false;
+ window.kh42ShotVisual=id=>{
+  if(!Object.hasOwn(profiles,keyFor(id)??'')||!thirdPerson)return false;
+  fireId=id;at=life;painted=false;serial++;return true;
+ };
+ window.kh42ShotFrame=()=>{
+  const age=life-at,p=profiles[keyFor(fireId)],valid=!!p&&thirdPerson&&kh28Allowed()&&kh28Held.visible&&kh28Selected===fireId&&!window.kh30PhotoActive?.()&&!window.kh29LoadoutOpen?.();
+  if(!valid||painted&&age>.064||age>.15){active=art.visible=false;light.intensity=0;if(!valid)painted=true;return false;}
+  const tip=kh28Shapes[fireId]?.userData?.kh37Tip;if(!tip){active=art.visible=false;light.intensity=0;return false;}
+  active=art.visible=painted=true;const a=Math.max(.145,1-age/.073);
+  art.position.set(tip[0],tip[1],tip[2]+.01);art.rotation.z=serial*2.399963;art.scale.setScalar(p.size*(.86+.32*a));
+  coreMat.opacity=.95*a;petalMat.opacity=.77*a;petalMat.color.setHex(p.hue);light.color.setHex(p.hue);light.intensity=2.6*a*p.size;
+  return true;
+ };
+ window.kh42ShotFXState=()=>({audio:latest,shots,voices:voices.size,tpsFlash:active,slot:fireId});
+})();
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
 const kh21Aerial=target();
@@ -16214,6 +16410,7 @@ if(inside){window.kh28CombatFrame?.(0);window.kh27VehicleSoundTick?.();v12MusicT
 $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)kh25Optional(fn,()=>fn(dt));v7Traffic(dt);v8FallTick(dt);v8Yield(dt);window.kh27ResolveVehicleContact?.();let oldX=x,oldZ=z;(window.kh30Walk||walk)(dt);v8Impact(oldX,oldZ,dt);v7Park();updateTrafficDrivers(dt);v9Tick(dt);v18CattleSafety();v18CartTick(dt);v10Tick(dt,oldX,oldZ);v11HorseTick(dt);v11Environment(dt,oldX,oldZ);v13Update(dt);v12MusicTick(dt);try{playerCamera(dt);const roll=window.kh41BoxTilt?.()||0;if(roll&&!thirdPerson){camera.rotateZ(roll);camera.updateMatrixWorld(true);}contacts19()}catch(e){if(!window.khCameraError)console.error("Camera fallback",e);window.khCameraError=String(e);avatar.r.visible=thirdPerson&&!flight;headBone.scale.copy(headScale);if(mounted)mounted.model.visible=true;if(thirdPerson&&!flight)vehicleCamera(ridgeHeight(x,z),4.8,2.65);}window.kh30ApplyCamera?.(dt);v18Inspect();v12PlayerProps(avatar,dt);if(frames%5===0)radarDraw();if(!mounted)rideStart=life;document.getElementById('tips').style.opacity=mounted&&life-rideStart>4?'0':'';pumpTick();visitTick(dt);if(controlled)$('ring').hidden=true;crowdTick(dt);updateFullNPCs(dt);v8FallVisual(dt);kh25Optional('player loadout',()=>window.kh28CombatFrame?.(dt));v8GrassRefresh();if(!mapOpen&&frames%3===0)dirty=true
  const kh41FPOn=!thirdPerson&&kh28Allowed()&&!v18PhotoOn&&!window.kh29LoadoutOpen?.()&&!document.body.classList.contains('clean');
  if(kh41FPOn&&window.kh41FP){avatar.r.visible=false;kh28Held.visible=false;kh29BareHand.visible=false;}
+ kh25Optional("TPS muzzle flash",()=>window.kh42ShotFrame?.());
 
  if(!mode&&frames>12){
  slow=dt>.041?slow+1:Math.max(0,slow-1);fast=dt<.018?fast+1:0

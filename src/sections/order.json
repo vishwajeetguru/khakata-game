@@ -42,5 +42,6 @@
   "src/sections/13ab-combat-loadout.js",
   "src/sections/13zzz-boxing.js",
   "src/sections/13aa-fp-viewmodel.js",
+  "src/sections/13ac-shot-presentation.js",
   "src/sections/14-main-loop.js"
 ]

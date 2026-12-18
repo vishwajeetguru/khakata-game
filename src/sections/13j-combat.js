@@ -11,8 +11,9 @@ const kh28Gear=[
  {n:'Shotgun',c:0xd6ab78,r:20,d:62,t:.64,a:15,m:65}
 ];
 const kh28Bag=new Map(),kh28Caches=[],kh28Down=new Map(),kh28Health=new WeakMap(),kh28Effects=[];
-let kh28Selected=null,kh28AimLock=false,kh28AimPointer=null,kh28NextUse=0,kh28Near=null,kh28Init=false,kh28HudState='';
-const kh28MID=new T.Vector2(),kh28AimRay=new T.Raycaster();
+let kh28Selected=null,kh28AimLock=false,kh28AimPointer=null,kh28Near=null,kh28Init=false,kh28HudState='';
+const kh28NextUseById=new Map(),kh28MID=new T.Vector2(),kh28AimRay=new T.Raycaster();
+const kh42SpreadRay=new T.Ray(),kh42AxisX=new T.Vector3(),kh42AxisY=new T.Vector3();
 const kh28CacheGeo=new T.BoxGeometry(.31,.21,.29),kh28EffectGeo=new T.SphereGeometry(1,8,6);
 const kh28CacheMaterial=new T.MeshStandardMaterial({color:0x655137,roughness:.88});
 const kh28Style=document.createElement('style');kh28Style.textContent=`
@@ -91,13 +92,18 @@ function kh28Damage(q,damage,pt){
  kh28Down.set(q.p,{...q,at:life,pos:p.clone(),heading:q.root.rotation.y});
 }
 function kh28Use(){
- if(!kh28Allowed()||kh28Selected===null||!kh28ActiveAim()&&!window.kh41CombatConfig?.(kh28Selected)||life<kh28NextUse||!kh28Bag.has(kh28Selected))return false;
- const id=kh28Selected,w=kh28Gear[id],a=kh28Bag.get(id);if(window.kh41CombatConfig?.(id)&&!window.kh41Consume?.(id))return false;if(a<=0){message(w.n+' is empty · choose another item');kh28NextUse=life+.45;return false;}
- if(Number.isFinite(a))kh28Bag.set(id,a-1);kh28NextUse=life+w.t;kh28Tone(id===7?0:id===8?1:id);window.kh31UsePulse?.(id);
+ const id=kh28Selected,gun=window.kh41CombatConfig?.(id);
+ if(!kh28Allowed()||id===null||!kh28ActiveAim()&&!gun||life<(kh28NextUseById.get(id)??0)||!kh28Bag.has(id))return false;
+ const w=kh28Gear[id],a=kh28Bag.get(id);
+ if(gun&&!window.kh41Consume?.(id))return false;
+ if(a<=0){message(w.n+' is empty · choose another item');kh28NextUseById.set(id,life+.45);return false;}
+ if(Number.isFinite(a))kh28Bag.set(id,a-1);
+ kh28NextUseById.set(id,life+(gun?(window.kh42ShotCadence?.(id)??gun.cooldown):w.t));
+ if(!gun||!window.kh42ShotAudio?.(gun.soundId))kh28Tone(id===7?0:id===8?1:id);
+ window.kh31UsePulse?.(id);if(gun)window.kh42ShotVisual?.(id);
  camera.updateMatrixWorld();kh28AimRay.setFromCamera(kh28MID,camera);const ray=kh28AimRay.ray;
  const start=new T.Vector3(x,groundFor(x,z)+1.25,z);
  const targetPoint=q=>new T.Vector3(q.root.position.x,Math.max(groundFor(q.root.position.x,q.root.position.z),q.root.position.y)+q.h,q.root.position.z);
- const canReach=p=>Math.hypot(p.x-x,p.z-z)<=w.r;
  const all=kh28Targets().map(q=>({q,p:targetPoint(q)}));
  if(w.b){
   const flat=Math.hypot(ray.direction.x,ray.direction.z)||1;
@@ -107,8 +113,23 @@ function kh28Use(){
   end.set(lx,groundFor(lx,lz)+.4,lz);kh28Puff(end,w.c,w.b,id===4?2.7:id===5?.52:1.5,id===4?.55:.72);
   if(w.d)for(const {q,p} of all)if(Math.hypot(p.x-end.x,p.z-end.z)<w.b&&!q.kh38Seat&&kh28Cover(end,p))kh28Damage(q,w.d,p);
  }else{
-  const hit=window.kh31ReticleTarget?.(ray,start,all,w);
-  if(hit)kh28Damage(hit.q,w.d,hit.p);
+  const hits=new Map(),pellets=gun?.pellets??1,spread=gun?.spread??0;
+  if(spread){
+   kh42AxisX.set(1,0,0).applyQuaternion(camera.quaternion);
+   kh42AxisY.set(0,1,0).applyQuaternion(camera.quaternion);
+  }
+  // Aggregate virtual hits before dispatch, so a volley cannot replay a seated NPC transition.
+  for(let i=0;i<pellets;i++){
+   let shot=ray;
+   if(spread){
+    const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
+    kh42SpreadRay.copy(ray);kh42SpreadRay.direction.addScaledVector(kh42AxisX,Math.cos(a)*r).addScaledVector(kh42AxisY,Math.sin(a)*r).normalize();
+    shot=kh42SpreadRay;
+   }
+   const hit=window.kh31ReticleTarget?.(shot,start,all,w);
+   if(hit){const old=hits.get(hit.q.p);if(old)old.damage+=gun?.damage??w.d;else hits.set(hit.q.p,{...hit,damage:gun?.damage??w.d});}
+  }
+  if(hits.size){for(const hit of hits.values())kh28Damage(hit.q,hit.damage,hit.p);}
   else{const fx=start.clone().addScaledVector(ray.direction,id<2?1.1:.75);kh28Puff(fx,w.c,id<2?.14:.23,.18,.5);}
  }
  return true;
@@ -153,27 +174,70 @@ window.kh28CombatTouch=action=>{
  if(action==='fire')return kh28Use();return false;
 };
 canvas.addEventListener('contextmenu',e=>{if(kh28Allowed())e.preventDefault();});
+let kh42MousePointer=null,kh42MouseFire=null,kh42KeyFire=false;
+const kh42FireCode=code=>code==='Digit9'||code==='Numpad9';
+const kh42GunInput=()=>kh28Allowed()&&!!window.kh41CombatConfig?.(kh28Selected);
+window.kh42InputCancel=()=>{kh42MouseFire=null;kh42KeyFire=false;window.kh42ClearTrigger?.();};
+function kh42AimMouse(id){kh28AimPointer=id??kh42MousePointer??-1;}
+function kh42DownMouse(e){
+ e.preventDefault();e.stopImmediatePropagation();
+ if(kh42MouseFire!==null)return;
+ kh42MouseFire=e.pointerId??kh42MousePointer??-1;
+ window.kh42TriggerDown?.('mouse',kh42MouseFire);
+}
 canvas.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'||!kh28Allowed())return;
- if(e.button===0||e.button===2)window.kh41CaptureLook?.(e);
+ if(e.button===0||e.button===2){kh42MousePointer=e.pointerId;window.kh41CaptureLook?.(e);}
  if(window.kh41BoxPointer?.(e))return;
- if(e.button===2){kh28AimPointer=e.pointerId;}
- else if(e.button===0&&(kh28ActiveAim()||window.kh41CombatConfig?.(kh28Selected))){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
+ if(e.button===2){kh42AimMouse(e.pointerId);return;}
+ if(e.button!==0)return;
+ if(kh42GunInput()){kh42DownMouse(e);return;}
+ if(kh28ActiveAim()){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
 },true);
-// A physical mouse chord emits mousedown for the second button, not pointerdown.
+// The second physical mouse button only emits mousedown. Handle either chord order.
 canvas.addEventListener('mousedown',e=>{
+ if(!kh28Allowed())return;
  if((e.button===2||e.button===0&&(e.buttons&2))&&window.kh41BoxPointer?.(e))return;
- if(e.button!==0||!(e.buttons&2)||!kh28Allowed()||!kh28ActiveAim())return;
- e.preventDefault();e.stopImmediatePropagation();kh28Use();
+ if(e.button===2&&kh42GunInput()){
+  kh42AimMouse();if(document.pointerLockElement!==canvas&&!pointer)pointer=[e.clientX,e.clientY];return;
+ }
+ if(e.button!==0)return;
+ if(kh42GunInput()){kh42DownMouse(e);return;}
+ if((e.buttons&2)&&kh28ActiveAim()){e.preventDefault();e.stopImmediatePropagation();kh28Use();}
 },true);
-window.addEventListener('mouseup',e=>{if(e.button===2)kh28AimPointer=null;},true);
-for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,e=>{if(e.pointerId===kh28AimPointer&&(type!=='pointerup'||e.button===2))kh28AimPointer=null;},true);
-window.addEventListener('blur',()=>{kh28AimLock=false;kh28AimPointer=null;});
+function kh42MouseUp(e){
+ if(e.pointerType==='touch')return;
+ if((e.button===0||e.buttons===0)&&kh42MouseFire!==null){const id=kh42MouseFire;kh42MouseFire=null;window.kh42TriggerUp?.('mouse',id);}
+ if(e.button===2||e.buttons===0){kh28AimPointer=null;if(document.pointerLockElement!==canvas)pointer=null;}
+ if(e.buttons===0)kh42MousePointer=null;
+}
+window.addEventListener('mouseup',kh42MouseUp,true);
+window.addEventListener('pointerup',kh42MouseUp,true);
+for(const name of ['pointercancel','lostpointercapture'])window.addEventListener(name,e=>{
+ if(e.pointerType==='touch')return;
+ const fire=kh42MouseFire!==null&&(kh42MouseFire===e.pointerId||kh42MouseFire===-1&&e.target===canvas);
+ const aim=kh28AimPointer!==null&&(kh28AimPointer===e.pointerId||kh28AimPointer===-1&&e.target===canvas);
+ if(!fire&&!aim)return;kh42MousePointer=null;kh28AimPointer=null;window.kh42InputCancel();
+},true);
+function kh42SuspendInput(){kh28AimLock=false;kh28AimPointer=null;kh42MousePointer=null;window.kh42InputCancel();}
+window.addEventListener('blur',kh42SuspendInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)kh42SuspendInput();});
+let kh42OwnedLock=document.pointerLockElement===canvas;
+document.addEventListener('pointerlockchange',()=>{const has=document.pointerLockElement===canvas;if(kh42OwnedLock&&!has)kh42SuspendInput();kh42OwnedLock=has;});
 window.addEventListener('keydown',e=>{
- if(e.repeat||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+ if(kh42GunInput()&&(kh42FireCode(e.code)||e.code==='KeyB')){
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.repeat)return;
+  if(e.code==='KeyB'){window.kh42CycleMode?.();return;}
+  if(!kh42KeyFire){kh42KeyFire=true;window.kh42TriggerDown?.('key');}
+  return;
+ }
+ if(e.repeat)return;
  const action={KeyX:'loot',Digit7:'next',Digit8:'aim',Digit9:'fire'}[e.code];if(!action||!kh28Allowed())return;
  if(window.kh28CombatTouch(action)||action==='fire'){e.preventDefault();e.stopImmediatePropagation();}
 },true);
+window.addEventListener('keyup',e=>{if(kh42FireCode(e.code)&&kh42KeyFire){kh42KeyFire=false;window.kh42TriggerUp?.('key');}},true);
 
 // Stylized held-item silhouettes use the game rig, never external weapon assets.
 const kh28Held=new T.Group(),kh28CamRight=new T.Vector3(),kh28CamUp=new T.Vector3(),kh28CamForward=new T.Vector3(),kh28Hand=avatar.nodes.find(n=>n.name==='RightHand');

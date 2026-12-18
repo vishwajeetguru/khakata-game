@@ -151,7 +151,12 @@ function kh29ClosestDrop(){if(!kh29HasBag||!kh28Allowed())return null;let d=2.05
 function kh29PickSlot(id){if(!kh29Slots.includes(id)){const n=kh29Slots.indexOf(null);if(n>=0)kh29Slots[n]=id;}}
 function kh29Select(id){
  if(id!==null&&!kh28Bag.has(id))return false;
- if(kh28Selected!==id){window.kh41BoxReset?.();kh28Selected=id;window.kh41SlotChanged?.(id);kh28AimLock=false;kh28AimPointer=null;villageSounds.menuCue('select');kh29Save();}return true;
+ if(kh28Selected!==id){
+  const carryAim=!!(window.kh41CombatConfig?.(kh28Selected)&&window.kh41CombatConfig?.(id));
+  window.kh42InputCancel?.();window.kh41BoxReset?.();kh28Selected=id;window.kh41SlotChanged?.(id);
+  if(!carryAim){kh28AimLock=false;kh28AimPointer=null;}
+  villageSounds.menuCue('select');kh29Save();
+ }return true;
 }
 function kh29ArmCycle(dir=1){const l=[null,...kh29Slots.filter(n=>kh28Bag.has(n)),...[...kh28Bag.keys()].filter(n=>!kh29Slots.includes(n))];if(l.length<2)return false;const i=Math.max(0,l.indexOf(kh28Selected));return kh29Select(l[(i+dir+l.length)%l.length]);}
 function kh29DropModel(id){const o=kh29Drops.get(id);if(!o||kh29DropModels.has(id))return;
@@ -206,7 +211,7 @@ kh29Sheet.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===k
 function kh29ModalAllowed(mode){return mode==='bag'&&inside?!!window.ready&&!window.freeze&&!settings.open&&!mapOpen&&!v18PhotoOn&&!v12Mode:kh29BaseAllowed();}
 function kh29Open(mode){
  if(!kh29HasBag||!kh29ModalAllowed(mode))return false;if(kh29Overlay){kh29Close();return true;}
- kh29FocusBack=document.activeElement;kh29Overlay=mode;if(mode==='bag')kh35Reset();kh28AimLock=false;kh28AimPointer=null;keys={};kh29Sheet.hidden=false;kh29RenderPanel();kh29Card.querySelector('button')?.focus({preventScroll:true});villageSounds.menuCue('select');villageSounds.pause(true);return true;
+ kh29FocusBack=document.activeElement;kh29Overlay=mode;if(mode==='bag')kh35Reset();window.kh42InputCancel?.();kh28AimLock=false;kh28AimPointer=null;keys={};kh29Sheet.hidden=false;kh29RenderPanel();kh29Card.querySelector('button')?.focus({preventScroll:true});villageSounds.menuCue('select');villageSounds.pause(true);return true;
 }
 function kh29Close(){
  if(!kh29Overlay)return;kh29Overlay='';kh29Sheet.hidden=true;keys={};if(!settings.open&&!mapOpen)villageSounds.pause(false);
