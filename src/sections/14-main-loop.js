@@ -22,7 +22,7 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)f
  if(fast>200&&scale<1){scale=Math.min(1,scale+.07);fast=0;resize()}
  }
  exposure.value+=(goal-exposure.value)*(1-Math.exp(-dt*1.45));time.value=life;atmosphere.t.value=life
- if(atmosphere.rainRoad.value&&!flight&&(dirty||!mirrorPose.equals(camera.matrixWorld))){
+ if(!kh23Safe&&atmosphere.rainRoad.value&&!flight&&(dirty||!mirrorPose.equals(camera.matrixWorld))){
  dirty=false;mirrorPose.copy(camera.matrixWorld)
  reverse.projectionMatrix.copy(camera.projectionMatrix);reverse.projectionMatrixInverse.copy(camera.projectionMatrixInverse)
  reverse.matrixWorld.multiplyMatrices(flip,camera.matrixWorld).multiply(horizontal).decompose(reverse.position,reverse.quaternion,reverse.scale)
@@ -30,7 +30,7 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)f
  renderer.setRenderTarget(reflection);renderer.render(street,reverse)
  wet.forEach(a=>a.visible=true);atmosphere.mirror.value=reflection.texture
  }
- if(mounted&&life-rearTime>.15){
+ if(mounted&&(!kh23Safe||!thirdPerson)&&life-rearTime>(kh23Safe?.38:.15)){
  rearTime=life;rearCam.position.copy(camera.position);rearCam.rotation.set(-.04,yaw+PI,0,'YXZ')
  renderer.setRenderTarget(rearRT);renderer.render(street,rearCam)}
  let nearPlane=flight?Math.max(.5,camera.position.y*.025):.045;if(camera.near!==nearPlane){camera.near=nearPlane;camera.updateProjectionMatrix();}post.uniforms.nearPlane.value=nearPlane;
@@ -52,8 +52,11 @@ radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;
 draw(performance.now());
 window.v20FirstFrameMs=Math.round(performance.now());
+if(gl.isContextLost())throw Error('Graphics connection lost during startup. Close other tabs and retry.');
 v11Loading(100,'Ready to play','Welcome to Khakata.');
-await new Promise(r=>setTimeout(r,180));$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
+await new Promise(r=>setTimeout(r,180));
+if(gl.isContextLost())throw Error('Graphics connection lost during startup. Close other tabs and retry.');
+$('loader').remove();window.ready=true;window.freeze=requestedFreeze;
 if(!requestedFreeze){
  requestAnimationFrame(draw);
  // Run the original lighting calculation after the player can move.

@@ -1,4 +1,4 @@
-# Khakata GTA • V22 Vidarbha Atlas
+# Khakata GTA • V23 Road Safety
 
 [Play Khakata](https://vishwajeetguru.github.io/khakata-game/)
 
@@ -7,6 +7,12 @@
 - **WASD:** Move or drive. **M:** Map. **E:** Ride or exit. **Y:** Camera. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V23 update
+- The BEST bus has an oriented collider sized to its body, including at turns. Walking up to the bus still allows boarding, and stepping out checks for a clear place.
+- The map uses the existing village and city geometry with a cleaner header, no search bar or Village/City buttons, and an icon-only close action.
+- Phones start in Low Graphics automatically to reduce graphics memory. On desktop, add `?graphics=low` for the same fallback profile.
+- The browser tab and home-screen shortcut now use Khakata icons.
 
 ## V22 UI update
 - **Mobile only:** touch movement, camera and action icons; no on-screen gamepad on desktop. Phone, sound, Eagle View and Settings remain available as HUD icons.

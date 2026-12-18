@@ -100,7 +100,7 @@ function safeNear(u,v,r=1){for(let d=0;d<22;d+=1.5)for(let i=0;i<16;i++){let a=i
 function driveLife(f,mode,model,solids=[],height=2,max=7,passenger=false){
  if(controlled||mounted)return;let vel=0,initial=[f.u,f.v,f.heading,f.i,f.wait];f.manual=!passenger;
  pilot({name:mode,vehicle:{f,model,height,passenger},help:passenger?'Passenger • E Exit':'W/S Drive • A/D Steer • Space Brake • E Exit',update(dt){
- if(!passenger){let throttle=+!!keys.KeyW-+!!keys.KeyS;vel+=(throttle*max-vel)*Math.min(1,dt*2.4);if(keys.Space)vel*=Math.max(0,1-dt*8);f.heading+=(+!!keys.KeyD-+!!keys.KeyA)*dt*1.05*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(f.heading)*vel*dt,v=f.v+Math.cos(f.heading)*vel*dt;let saved=solids.map(b=>b[0]);solids.forEach(b=>b[0]=99999);let ok=clearAt(u,v,.65,null);solids.forEach((b,i)=>b[0]=saved[i]);if(ok){f.u=u;f.v=v}else vel=0;f.speed=Math.abs(vel)}
+ if(!passenger){let throttle=+!!keys.KeyW-+!!keys.KeyS;vel+=(throttle*max-vel)*Math.min(1,dt*2.4);if(keys.Space)vel*=Math.max(0,1-dt*8);f.heading+=(+!!keys.KeyD-+!!keys.KeyA)*dt*1.05*Math.min(1,Math.abs(vel)/.5)*Math.sign(vel||1);let u=f.u+Math.sin(f.heading)*vel*dt,v=f.v+Math.cos(f.heading)*vel*dt;let saved=solids.map(b=>b[0]);solids.forEach(b=>b[0]=99999);let ok=clearAt(u,v,.65,f);solids.forEach((b,i)=>b[0]=saved[i]);if(ok){f.u=u;f.v=v}else vel=0;f.speed=Math.abs(vel)}
  if(model){model.position.set(f.u,ridgeHeight(f.u,f.v),f.v);model.rotation.y=f.heading}
  x=f.u;z=f.v;yaw=f.heading+PI;camera.position.set(x+Math.sin(f.heading)*.9,ridgeHeight(x,z)+height,z+Math.cos(f.heading)*.9);camera.rotation.set(-.035,yaw,0,'YXZ');where(x,z,yaw)
  },exit(){f.manual=false;let a=f.heading;[x,z]=safeNear(f.u+Math.cos(a)*3.4,f.v-Math.sin(a)*3.4,.4);if(!passenger&&f.route){let best=0,d=Infinity;f.route.forEach((p,i)=>{let q=Math.hypot(p[0]-f.u,p[1]-f.v);if(q<d){d=q;best=i}});f.i=best;f.wait=0}yaw=a+PI;pitch=0}})
@@ -256,7 +256,14 @@ function walk(dt){
  let speed=f('ShiftLeft')||f('ShiftRight')?5.7:2.08,step=speed*dt/Math.max(1,Math.hypot(front,side))
  let nx=x+step*(side*Math.cos(yaw)-front*Math.sin(yaw)),nz=clamp(z-step*(front*Math.cos(yaw)+side*Math.sin(yaw)),-175,389.7)
  const free=(u,v)=>clearAt(u,v,.235,null)&&!folk.some(n=>!n.mintReplacement&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.47)&&!mintPeople.some(n=>n.route&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.53)
- let ox=x,oz=z;if(free(nx,z))x=nx;if(free(x,nz))z=nz
+ let ox=x,oz=z;const bus=villageTraffic.bus;
+ // A saved spawn or a debug teleport can start inside a stopped coach. Recover to
+ // the nearest walkable edge rather than trapping the player in the collider.
+ if(bus.penetration(x,z,.22)>0){
+  const a=bus.heading,b=bus.bounds,dx=x-bus.u,dz=z-bus.v,si=Math.sin(a),co=Math.cos(a),l=dx*co-dz*si,t=dx*si+dz*co;
+  const exits=[[b.left-.39,t],[b.right+.39,t],[l,b.back-.39],[l,b.front+.39]].sort((p,q)=>Math.hypot(p[0]-l,p[1]-t)-Math.hypot(q[0]-l,q[1]-t));
+  for(const [u,v] of exits){const X=bus.u+u*co+v*si,Z=bus.v-u*si+v*co;if(free(X,Z)){x=X;z=Z;break;}}
+ }else{if(free(nx,z))x=nx;if(free(x,nz))z=nz}
  villageSounds.step(x,z,x-ox,z-oz,speed>3);where(x,z,yaw)
  sway+=(Number(!!(front||side))-sway)*Math.min(1,dt*9)
  phase+=dt*(speed>2?8.4:5.5)*sway

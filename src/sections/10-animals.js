@@ -1,9 +1,14 @@
 const v9Assets64={"hen":window.KHAssets["animals/hen"],"labrador":window.KHAssets["animals/labrador"],"rooster":window.KHAssets["animals/rooster"],"basenji":window.KHAssets["animals/basenji"],"woman":window.KHAssets["animals/woman"],"cat":window.KHAssets["animals/cat"]}, v9Assets={};
 const v9Loader=new V9GLTFLoader();
 if(typeof MeshoptDecoder!=='undefined'&&v9Loader.setMeshoptDecoder)v9Loader.setMeshoptDecoder(MeshoptDecoder);
-await Promise.all(Object.entries(v9Assets64).map(async ([key,data])=>{
- const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));v9Assets[key]=await v9Loader.parseAsync(bytes.buffer,'');delete v9Assets64[key];
-}));
+async function kh23ParseAnimal(key){
+ const data=v9Assets64[key];delete v9Assets64[key];
+ if(kh23Safe)delete window.KHAssets['animals/'+key];
+ const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+ v9Assets[key]=await v9Loader.parseAsync(bytes.buffer,'');
+}
+if(kh23Safe){for(const key of Object.keys(v9Assets64))await kh23ParseAnimal(key);}
+else await Promise.all(Object.keys(v9Assets64).map(kh23ParseAnimal));
 function v9Clone(source){const lookup=new Map(),original=new Map(),copy=source.clone(true);function walk(a,b){lookup.set(a,b);original.set(b,a);for(let i=0;i<a.children.length;i++)walk(a.children[i],b.children[i]);}walk(source,copy);copy.traverse(o=>{if(!o.isSkinnedMesh)return;const a=original.get(o);o.skeleton=a.skeleton.clone();o.skeleton.bones=a.skeleton.bones.map(b=>lookup.get(b));o.bind(o.skeleton,a.bindMatrix);});return copy;}
 const v9ColorCache=new Map();
 function v9ColorGeometry(geo,key,style,name=''){

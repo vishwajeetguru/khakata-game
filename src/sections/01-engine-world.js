@@ -88,10 +88,25 @@ const villageSounds=(()=>{
 
 const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.045,620)
 let seed=6717;const rng=()=> (seed=seed*16807%2147483647)/2147483647
-const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false})
-const kh24HDR=!!gl?.getExtension('EXT_color_buffer_float');
-window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,profile:kh24HDR?'Auto':'Low (SDR)'};
-if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Use Chrome or Edge with hardware acceleration enabled.');}
+const kh23Phone=window.KHMobile?.isMobile?.()===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const kh23Safe=kh23Phone||new URLSearchParams(location.search).get('graphics')==='low';
+const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false,powerPreference:kh23Safe?'low-power':'default'})
+const kh24HDR=!kh23Safe&&!!gl?.getExtension('EXT_color_buffer_float');
+if(kh23Safe){
+ const load=T.TextureLoader.prototype.load;
+ T.TextureLoader.prototype.load=function(url,loaded,progress,error){
+  return load.call(this,url,texture=>{
+   const image=texture.image,w=image?.width||0,h=image?.height||0,largest=Math.max(w,h);
+   if(largest>1024){
+    const scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.round(w*1024/largest));scaled.height=Math.max(1,Math.round(h*1024/largest));
+    const ctx=scaled.getContext('2d');if(ctx){ctx.drawImage(image,0,0,scaled.width,scaled.height);texture.image=scaled;texture.needsUpdate=true;}
+   }
+   loaded?.(texture);
+  },progress,error);
+ };
+}
+window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,profile:kh24HDR?'Auto':'Low (SDR)'};
+if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR · Low graphics';
 canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault();window.freeze=true;
@@ -209,9 +224,10 @@ const skyTexture=await (async()=>{
   const im=new Image();
   im.src=window.KHAssets["textures/payload-003"];
   await im.decode();
-  const c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height;
+  const c=document.createElement('canvas'),limit=kh23Safe?Math.min(1,512/Math.max(im.width,im.height)):1;
+  const w=c.width=Math.max(1,Math.round(im.width*limit)),h=c.height=Math.max(1,Math.round(im.height*limit));
   const ctx=c.getContext('2d');
-  ctx.drawImage(im,0,0);
+  ctx.drawImage(im,0,0,w,h);
   const bytes=ctx.getImageData(0,0,w,h).data;
   const hdr=new Uint16Array(bytes.length),table=new Uint16Array(256);
   for(let i=0;i<256;i++)table[i]=T.DataUtils.toHalfFloat(.028*Math.expm1(Math.log1p(23/.028)*i/255));

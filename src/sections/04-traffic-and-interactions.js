@@ -14,6 +14,7 @@ function routeFollower(data,speed,dwell,initial=0){
  f.step=(dt,paused=false,fast=false)=>{
   if(f.wait>0){f.wait=Math.max(0,f.wait-dt);f.speed=0;return}
   if(paused||(!fast&&window.v11BlockCheck?.(f))){f.speed=0;return}
+  const before=!fast&&f.preventStep?{u:f.u,v:f.v,heading:f.heading,i:f.i,laps:f.laps,visited:f.visited,wait:f.wait,stop:f.stop}:null;
   let targetHeading=bearing(f.i),diff=Math.atan2(Math.sin(targetHeading-f.heading),Math.cos(targetHeading-f.heading));
   f.heading+=Math.sign(diff)*Math.min(Math.abs(diff),dt*1.15);f.steer=T.MathUtils.clamp(diff,-.48,.48);
   let corner=Math.max(.12,1-Math.abs(diff)*.8);f.speed=Math.min(speed*corner,f.speed+dt*2.2);let left=dt*f.speed;
@@ -25,6 +26,7 @@ function routeFollower(data,speed,dwell,initial=0){
    f.u=p[0];f.v=p[1];f.i=j;left-=d;
    if(stops.has(j)){f.stop=stops.get(j);f.wait=dwell;f.visited++;f.speed=0;break}
   }
+  if(before&&f.preventStep(before)){Object.assign(f,before);f.speed=0;f.steer=0;}
  };
  return f;
 }
@@ -480,6 +482,30 @@ tick(dt=>{
  const f=routeFollower(v14BusRoute(trafficRoutes.bus),6.4,10.8);
  const footprints=Array.from({length:3},()=>[f.u,f.v,1.02,1.02]);blocks.push(...footprints);
  villageTraffic.bus=f;f.model=coach;f.solids=footprints;
+ footprints.forEach(b=>{b.kh23BusProxy=true;});
+ // Keep camera proxies, but test walking/driving against the actual oriented coach body.
+ f.bounds={left:-1.27,right:1.27,back:-4.24,front:4.24};
+ f.penetration=(u,v,r,pose=f)=>{
+  const dx=u-pose.u,dz=v-pose.v;
+  if(dx*dx+dz*dz>49||Math.abs(ridgeHeight(u,v)-ridgeHeight(pose.u,pose.v))>2.2)return 0;
+  const sin=Math.sin(pose.heading),cos=Math.cos(pose.heading),l=dx*cos-dz*sin,t=dx*sin+dz*cos,b=f.bounds;
+  const outside=Math.hypot(Math.max(b.left-l,0,l-b.right),Math.max(b.back-t,0,t-b.front));
+  if(outside>0)return Math.max(0,r-outside);
+  return r+Math.min(l-b.left,b.right-l,t-b.back,b.front-t);
+ };
+ f.blocksPoint=(u,v,r)=>f.penetration(u,v,r)>0;
+ // Test translation and rotation, including a bumper swinging sideways through a turn.
+ f.preventStep=old=>{
+  if(flight||inside||controlled?.vehicle?.f===f)return false;
+  const r=mounted?.cycle ? .45 : mounted ? .7 : controlled?.vehicle?.f?.v15Width ? controlled.vehicle.f.v15Width*.55 : controlled?.vehicle ? .85 : .34;
+  const d=Math.hypot(f.u-old.u,f.v-old.v),angular=Math.atan2(Math.sin(f.heading-old.heading),Math.cos(f.heading-old.heading));
+  if(Math.hypot(x-old.u,z-old.v)>7+d)return false;
+  const start=f.penetration(x,z,r,old);
+  if(d>3)return f.penetration(x,z,r)>0; // Discontinuous route reset is not a sweep.
+  const n=Math.max(1,Math.ceil((d+Math.abs(angular)*4.4)/.13));
+  for(let j=1;j<=n;j++){let t=j/n;if(f.penetration(x,z,r,{u:old.u+(f.u-old.u)*t,v:old.v+(f.v-old.v)*t,heading:old.heading+angular*t})>start+1e-6)return true;}
+  return false;
+ };
  let busSound=null,liveBus=null;
  function poseBus(){coach.position.set(f.u,ridgeHeight(f.u,f.v)+.015,f.v);coach.rotation.y=f.heading;
   for(let i=0;i<3;i++){let s=(i-1)*2.15;footprints[i][0]=f.u+Math.sin(f.heading)*s;footprints[i][1]=f.v+Math.cos(f.heading)*s;}

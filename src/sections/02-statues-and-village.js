@@ -1687,7 +1687,7 @@ villagePower.ends=endMarkerPositions;
 await stage('AFTER RAIN　 /　 Calculating bounce light')
 scene.updateMatrixWorld(true)
 lights.forEach(l=>l.v.applyMatrix4(l.p.matrixWorld))
-const grid=new Uint8Array(64*40*416*4),stride=2560,gi=new T.Data3DTexture(grid,64,40,416)
+const giSize=kh23Safe?[1,1,1]:[64,40,416],grid=kh23Safe?new Uint8Array([0,0,0,215]):new Uint8Array(64*40*416*4),stride=2560,gi=new T.Data3DTexture(grid,...giSize)
 gi.format=T.RGBAFormat;gi.type=T.UnsignedByteType;gi.minFilter=gi.magFilter=T.LinearFilter;gi.needsUpdate=true
 // Each cell stores albedo during voxelization. The completed volume stores
 // RGB indirect irradiance and directional sky visibility in the A channel.
@@ -1701,7 +1701,7 @@ scene.traverse(a=>{
  const key=[Math.floor((lo.x+hi.x)/84),Math.floor((lo.z+hi.z)/48),m.side,m.map?m.id:'',m.userData.type===6?'road':''].join('/')
  if(!batches.has(key))batches.set(key,[])
  batches.get(key).push(a)
- if((g===unit||g.type==='CylinderGeometry')&&hi.y>.06&&hi.y-lo.y>.07&&hi.z-lo.z<14&&(hi.x-lo.x)*(hi.z-lo.z)>.017){
+ if(!kh23Safe&&(g===unit||g.type==='CylinderGeometry')&&hi.y>.06&&hi.y-lo.y>.07&&hi.z-lo.z<14&&(hi.x-lo.x)*(hi.z-lo.z)>.017){
  let color=m.color
  for(let z=Math.max(0,Math.floor((lo.z+88)*4));z<Math.min(416,(hi.z+88)*4);z++)
  for(let y=Math.max(0,Math.floor(lo.y*4));y<Math.min(40,hi.y*4);y++)
@@ -1713,6 +1713,7 @@ const field=new Float32Array(416*8*8*16);
 let sources=new T.DataTexture(field,256,416,T.RGBAFormat,T.FloatType);sources.needsUpdate=true;
 window.kh24LightState='preview';
 function kh24StartLights(){
+ if(kh23Safe){window.kh24LightState='mobile-preview';return;}
  if(window.kh24LightState!=='preview'||typeof Worker==='undefined')return;
  window.kh24LightState='baking';
  let lightWorker;
@@ -2012,9 +2013,11 @@ let mode=hdr?1:2,scale=hdr?1:.83,slow=0,fast=0,dirty=true,mirrorPose=new T.Matri
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio))
+ if(kh23Safe)ratio=Math.min(ratio,.70,Math.sqrt(240000/(innerWidth*innerHeight)));
+ let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
+ window.kh24Graphics.renderSize=[w,h];
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
- camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);reflection.setSize(Math.max(2,Math.floor(w*.64)),Math.max(2,Math.floor(h*.64)));atmosphere.screenSize.value.set(w,h)
+ camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);reflection.setSize(kh23Safe?2:Math.max(2,Math.floor(w*.64)),kh23Safe?2:Math.max(2,Math.floor(h*.64)));atmosphere.screenSize.value.set(w,h)
 }
 window.onresize=()=>{resize();if(mapOpen)paintMap()};resize()
 function kh20Quality(selection){
@@ -2023,7 +2026,7 @@ function kh20Quality(selection){
 }
 kh20Quality(mode);$('quality').onclick=()=>{if(!hdr){message('SDR Low active · HDR not available');return;}kh20Quality((mode+1)%3);};
 // Dynamic motorcycles are separate from the village's static geometry batches.
-const rides=[],cockpit=new T.Scene(),dashCam=new T.PerspectiveCamera(60,1,.01,4),bars=group(cockpit),rearCam=new T.PerspectiveCamera(68,2,.13,115),rearRT=target(384,192)
+const rides=[],cockpit=new T.Scene(),dashCam=new T.PerspectiveCamera(60,1,.01,4),bars=group(cockpit),rearCam=new T.PerspectiveCamera(68,2,.13,115),rearRT=kh23Safe?target(192,96):target(384,192)
 function lightRig(sc){
  sc.environment=hdr?skyTexture:null
  sc.add(new T.HemisphereLight(0xffeee4,0xb5bcd4,.89))

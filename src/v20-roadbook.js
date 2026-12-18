@@ -13,14 +13,17 @@
  function shift(by){i=(i+by+tip.length)%tip.length;paintTip();}
  $('kh20NextTip')?.addEventListener('click',()=>{stop();shift(1);});
  $('kh20PrevTip')?.addEventListener('click',()=>{stop();shift(-1);});
- $('kh20Reload')?.addEventListener('click',()=>location.reload());
+ const lowRequested=new URLSearchParams(location.search).get('graphics')==='low';
+ const retryLabel=lowRequested?'Reload Khakata':'Try Low Graphics';
+ const retry=()=>{if(lowRequested){location.reload();return;}const next=new URL(location.href);next.searchParams.set('graphics','low');location.replace(next.href);};
+ $('kh20Reload')?.addEventListener('click',retry);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>shift(1),5600);
  window.kh24ShowError=message=>{
   stop();
-  const l=$('loader');if(!l){const a=document.createElement('div');a.className='kh20RuntimeError';a.setAttribute('role','alert');const s=document.createElement('span');s.textContent=message;const b=document.createElement('button');b.textContent='Reload Khakata';b.onclick=()=>location.reload();a.append(s,b);document.body.append(a);return;}
+  const l=$('loader');if(!l){if(document.querySelector('.kh20RuntimeError'))return;const a=document.createElement('div');a.className='kh20RuntimeError';a.setAttribute('role','alert');const s=document.createElement('span');s.textContent=message;const b=document.createElement('button');b.textContent=retryLabel;b.onclick=retry;a.append(s,b);document.body.append(a);return;}
   const msg=$('step'),hint=$('v11Hint');l.dataset.state='error';msg.textContent='Unable to load game: '+message;
-  hint.textContent='Reload to try again. On desktop, check that hardware acceleration is enabled.';
-  $('kh20Reload').hidden=false;
+  hint.textContent='Open in your system browser and close other heavy tabs. WebGL 2 is required.';
+  $('kh20Reload').textContent=retryLabel;$('kh20Reload').hidden=false;
  };
  const icons={
   eagle:'<path fill="currentColor" stroke="none" d="M1 5c3 2 6 3 9 5l1-3 2-1 2 2-1 1 0 1c3-2 6-3 9-5l-1 4-3 3-4 2 2 4-5-2-5 2 2-4-4-2-3-3Z"/>',
@@ -46,7 +49,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V22 / VIDARBHA ATLAS');
+  const stamp=el('div','kh20MenuStamp','V23 / ROAD SAFETY');
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));
   const map=el('button','kh21Map','Map');map.type='button';map.addEventListener('click',()=>$('v7Map').click());
   hero.append(mast,h,sub,resume,map,nav,hours,stamp);

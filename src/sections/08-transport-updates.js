@@ -70,6 +70,15 @@ busLife.model.clear();busLife.model.scale.setScalar(1);const v7Bus=v14BusModel(b
 banner(busLife.model,'BEST  •  खाकटा',0,2.31,3.99,1.33,.25,'#272827','#ffcf57');
 for(let q of [-1,1]){let s=group(busLife.model,q*1.15,.97,-.35);s.rotation.y=q*PI/2;banner(s,'BEST  •  खाकटा',0,0,0,2.65,.24,'#a22526','#fff1ce')}
 busLife.solids.forEach(b=>{b[2]=1.25;b[3]=1.25});
+{
+ // Mesh dimensions before world transforms. Exclude the separate door, decals and shadow.
+ const model=busLife.model.userData.v14Bus?.near||v7Bus.root||v7Bus.g,bounds=new T.Box3();
+ model?.traverse(m=>{if(!m.isMesh||!m.geometry||m.parent===v7Bus.door)return;m.geometry.computeBoundingBox();m.updateMatrix();bounds.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix));});
+ if(!bounds.isEmpty()){
+  const {min,max}=bounds;
+  if(max.z-min.z>5&&max.z-min.z<12&&max.x-min.x>1.3&&max.x-min.x<4.5)busLife.bounds={left:min.x,right:max.x,back:min.z,front:max.z};
+ }
+}
 const v7Seats=[[.62,1.24,3.34],[.62,1.20,.95],[-.64,1.20,-.65],[.62,1.20,-1.80],[-.65,1.20,-2.70],[.62,1.20,-.50]];
 function v7Sit(rig,model,seat,dt){rig.r.position.copy(model.position);rig.r.rotation.y=model.rotation.y;setAvatarAction(rig,'Sit idle (chair)',dt);rig.r.updateMatrixWorld(true);let hip=rig.nodes.find(n=>n.name==='Hips').getWorldPosition(new T.Vector3());rig.r.position.add(model.localToWorld(new T.Vector3(...seat)).sub(hip))}
 const busPeople=Array.from({length:5},(_,i)=>{let rig=makeAvatar(street,true);styleVillager(rig,i+2);rig.r.scale.multiplyScalar(.90);return {rig,seat:v7Seats[i+1],state:'seat'}});
