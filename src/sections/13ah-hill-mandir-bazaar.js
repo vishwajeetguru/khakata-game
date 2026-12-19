@@ -21,7 +21,7 @@
   const [u,w]=service(s);
   action(u,w,1.35,()=>states.built?s.name+' · घ्या':null,()=>{
    orders[s.id]=(orders[s.id]||0)+1;message(s.order+' मिळाले · '+orders[s.id]);
-   tone(s.id==='pani'?655:545,.13,.035);
+   if(!window.kh59Voice?.('hill-'+s.id,...s.at,9,6))tone(s.id==='pani'?655:545,.13,.035);
   });
  }
  function flowerStock(cart,colors){

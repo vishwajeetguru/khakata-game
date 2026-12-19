@@ -112,7 +112,7 @@ function kh56RigEagle(T,scene){
   requestModel();const b=sculpt(),heading=target();
   if(summoned){
    b.root.position.copy(at).add(offset.set(Math.cos(heading)*3,2,-3*Math.sin(heading)));
-   begin('approach');message('Eagle called');
+   begin('approach');window.kh59EagleResponse?.(b.root.position);message('Eagle called');
   }else{
    if(state!=='approach')b.root.position.copy(at);begin('depart');message('Eagle dismissed');
   }

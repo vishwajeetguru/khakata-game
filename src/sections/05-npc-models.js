@@ -303,7 +303,7 @@ block(snackX,snackZ,1.50,2.28);
 const snackSeller=mintAt('realistic-young-indian-man','नाश्तेवाले भाऊ','गरम भजी, वडापाव, भेळ मिळेल.',1.72,PI/2,[[snackX+1.43,snackZ-.28],[snackX+1.29,snackZ+.25],[snackX,snackZ-1.7],[snackX-.99,snackZ-.65]]);
 villageTraffic.stall={location:[snackX,snackZ],vendor:snackSeller.root.position.toArray()};
 let sxView=snackX+3.1,szView=snackZ+2.3;iconTypes.push('shop');destination('नाश्ता · Outside gate',sxView,szView,Math.atan2(3.1,2.3),-.05);point(snackX,snackZ,'नाश्ता · Outside gate');
-action(snackX,snackZ,2.7,'गरम भजी · स्नॅक्स',()=>message('नाश्तेवाले भाऊ • गरम वडापाव तयार आहे!'));
+action(snackX,snackZ,2.7,'गरम भजी · स्नॅक्स',()=>{message('नाश्तेवाले भाऊ • चहा घ्या, गरम चहा!');window.kh59Voice?.('st-tea',snackX,snackZ,11,12);});
 // Moving four-wheel wooden vegetable handcart.
 const vf=routeFollower(trafficRoutes.vendor,1.36,3.2);
 villageTraffic.vendor=vf;
@@ -353,13 +353,13 @@ function vendorCall(dt){
  if(!audible){stopVendorVoice();return}
  if(!recordedVoice&&voiceStatus!=='decode-error'){
   if(!voiceDecode){let ctx=villageSounds.wake();if(ctx&&ctx.state==='running'){
-   const data=Uint8Array.from(atob(embeddedVendorAudio),c=>c.charCodeAt(0)).buffer;
-   voiceDecode=ctx.decodeAudioData(data).then(b=>{if(!recordedVoice){recordedVoice=b;voiceStatus='embedded';nextCall=0;}if(audioDistance()<15)vendorCall(0)}).catch(e=>{voiceStatus='decode-error';voiceDecode=null});
+   const job=embeddedVendorAudio?Promise.resolve().then(()=>ctx.decodeAudioData(Uint8Array.from(atob(embeddedVendorAudio),c=>c.charCodeAt(0)).buffer)):window.kh59DecodeVoice?.('produce',ctx);
+   voiceDecode=Promise.resolve(job).then(b=>{if(!recordedVoice&&b){recordedVoice=b;voiceStatus='bundled';nextCall=0;}else if(!b&&!recordedVoice)voiceStatus='decode-error';}).catch(()=>{voiceStatus='decode-error';voiceDecode=null});
   }}
   return;
  }
  if(voiceGain&&activeVoice){voiceGain.gain.setTargetAtTime(.84*Math.max(0,1-d/16),voiceGain.context.currentTime,.12)}
- if(life<nextCall||activeVoice||utterance||window.v11VoiceBusy?.())return;
+ if(life<nextCall||activeVoice||utterance||window.kh59VoiceBusy?.()||window.v11VoiceBusy?.())return;
  nextCall=life+9;callCount++;if(window.v11VendorAlt?.(callCount))return;
  if(recordedVoice){
   const ctx=villageSounds.wake();if(!ctx||ctx.state!=='running')return;

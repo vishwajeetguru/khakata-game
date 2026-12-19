@@ -336,13 +336,13 @@ let speechBuffer,speaker,meterNode,spoken=0,loadingSpeech
 const samples=new Uint8Array(512)
 function prepareGreeting(){
  let c=villageSounds.wake()
- if(!c||loadingSpeech||!window.KHAssets["embedded-media/payload-006"])return
- loadingSpeech=c.decodeAudioData(Uint8Array.from(atob(window.KHAssets["embedded-media/payload-006"]),i=>i.charCodeAt(0)).buffer).then(buffer=>speechBuffer=buffer).catch(()=>{loadingSpeech=null})
+ if(!c||speechBuffer||loadingSpeech||!window.kh59DecodeVoice)return
+ loadingSpeech=window.kh59DecodeVoice("home",c).then(buffer=>{speechBuffer=buffer;}).finally(()=>{loadingSpeech=null;})
 }
 async function speakWelcome(){
  if(speaker)return
  prepareGreeting();await loadingSpeech
- if(!speechBuffer||speaker||!atHouse()||visit<5.7||visit>15)return
+ if(!speechBuffer||speaker||!villageSounds.audible||villageSounds.muted||!atHouse()||visit<5.7||visit>15)return
  let c=villageSounds.wake(),node=c.createBufferSource(),level=c.createGain()
  meterNode=c.createAnalyser();meterNode.fftSize=512;node.buffer=speechBuffer;level.gain.value=1.32
  node.connect(meterNode).connect(level).connect(villageSounds.bus)
@@ -380,7 +380,7 @@ function atHouse(){return !controlled&&!mounted&&!mapOpen&&Math.abs(x-HX)<7&&z>H
 function ringHere(){return atHouse()&&Math.hypot(x-HX-2.32,z-HZ)<3.4}
 function bellPress(){
  if(!atHouse())return
- if(visit>=0){if(visit>5.8&&visit<15&&atHouse()){speakWelcome();message('निवासी  •  आ गए आप? चाय बनाऊँ?');tipUntil=performance.now()+3500};return}
+ if(visit>=0){if(visit>5.8&&visit<15&&atHouse()){speakWelcome();message('निवासी  •  आ रही हूँ, एक मिनट रुकिए।');tipUntil=performance.now()+3500};return}
  if(!ringHere()||z<HZ+2.65||x<HX+.6){x=HX+1.97;z=HZ+4.26;yaw=.32;pitch=-.085;keys={};dirty=true}
  ring()}
 $('ring').onclick=bellPress
@@ -408,7 +408,7 @@ function visitTick(dt){
  for(let l of p.limbs){l.leg.rotation.x=l.s*step*.29;l.knee.rotation.x=Math.max(0,-l.s*Math.cos(39*f))*.32
  l.arm.rotation.x=-l.s*step*.21;l.arm.rotation.z=l.s*.12;l.elbow.rotation.x=-.21
  if(l.s===-1&&t>5.8&&t<10){let w=ease((t-5.8)*2)*ease((10-t)*2);l.elbow.rotation.x-=1.47*w;l.arm.rotation.x=-.72*w;l.arm.rotation.z-=w*(.45+.21*Math.sin(6*t))}}
- if(t>=6&&t-dt<6&&atHouse()){speakWelcome();message('निवासी  •  आ गए आप? चाय बनाऊँ?');tipUntil=performance.now()+4200}
+ if(t>=6&&t-dt<6&&atHouse()){speakWelcome();message('निवासी  •  आ रही हूँ, एक मिनट रुकिए।');tipUntil=performance.now()+4200}
 }
 const hours=['सुबह','दोपहर','शाम','रात']
 let hour=0

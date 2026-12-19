@@ -118,7 +118,7 @@ window.kh27VehicleKey=code=>{
  return false;
 };
 let kh27Engine=null;
-const kh27EngineTones={auto:[48,'triangle',2.05,460],bus:[32,'sawtooth',1.53,230],truck:[34,'sawtooth',1.48,270],tractor:[29,'square',1.93,205],car:[56,'triangle',2.1,580]};
+const kh27EngineTones={auto:[48,'triangle',2.05,460],bus:[32,'sawtooth',1.53,230],truck:[34,'sawtooth',1.48,270],tractor:[29,'square',1.93,205],taxi:[50,'triangle',1.82,420],car:[56,'triangle',2.1,580]};
 function kh27VehicleSound(){
  const v=controlled?.vehicle,f=v?.f,b=f&&kh27Bodies.get(f),kind=f===busLife?'bus':b?.kind;
  const profile=f&&kind!=='auto'&&v?.model?.userData?.vehicleAsset!=='auto-rickshaw'?(kh27EngineTones[kind]||kh27EngineTones.car):null,active=profile&&villageSounds.audible&&!inside&&!flight&&!mapOpen&&!settings.open;

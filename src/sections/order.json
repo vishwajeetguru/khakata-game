@@ -47,5 +47,9 @@
   "src/sections/13af-test-codes.js",
   "src/sections/13ag-eagle-companion.js",
   "src/sections/13ah-hill-mandir-bazaar.js",
+  "src/sections/13ai-world-voices.js",
+  "src/sections/13aj-environment-foley.js",
+  "src/sections/13bc-vehicle-cues.js",
+  "src/sections/13ah-v59-local-foley.js",
   "src/sections/14-main-loop.js"
 ]

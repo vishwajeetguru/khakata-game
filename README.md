@@ -1,12 +1,18 @@
-# Khakata GTA • V58 Hill Mandir Bazaar
+# Khakata GTA • V59 World Audio
 
-[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V58 playtest](V58-PLAYTEST.md) · [V57 playtest](V57-PLAYTEST.md) · [V56 playtest](V56-PLAYTEST.md) · [V55 playtest](V55-PLAYTEST.md) · [V54 playtest](V54-PLAYTEST.md) · [V53 mobile notes](V53-PLAYTEST.md)
+[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V59 playtest](V59-PLAYTEST.md) · [V58 playtest](V58-PLAYTEST.md) · [V57 playtest](V57-PLAYTEST.md) · [V56 playtest](V56-PLAYTEST.md) · [V55 playtest](V55-PLAYTEST.md) · [V54 playtest](V54-PLAYTEST.md) · [V53 mobile notes](V53-PLAYTEST.md)
 
 **V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, private recordings and the jukebox music, as in the previous public editions.
 
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V59 update
+
+- Local Hindi and Marathi lines for Akola and village conversations, Home, the tea and produce vendors, and all five Hill Mandir stalls.
+- Distinct vehicle horns, bicycle and school bells, door knock, animal and weather cues, radio tuning, backpack pickup, and optional schoolyard cricket.
+- New voice files load only when used. No new startup audio downloads. Public audio provenance is in [V59 audio credits](assets/audio/v59/CREDITS.md).
 
 ## V58 update
 

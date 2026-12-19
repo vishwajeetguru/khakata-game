@@ -192,7 +192,7 @@ destination('Gram Bank',.45,-24,-1.57,.09)
  let start=-80,busy=0,burning=-80,current
  function recite(n){
  const audio=villageSounds.wake()
- if(!audio||audio.currentTime<busy)return
+ if(!audio||audio.currentTime<busy||typeof verses[n]!=='string')return
  busy=audio.currentTime+1
  audio.decodeAudioData(Uint8Array.from(atob(verses[n]),ch=>ch.charCodeAt(0)).buffer).then(buffer=>{
  let a=audio.createBufferSource(),g=audio.createGain(),d=audio.createDelay(),echo=audio.createGain()
@@ -270,7 +270,7 @@ destination('Gram Bank',.45,-24,-1.57,.09)
  cyl(head,0x292123,0,.105,-.02,.08,.115,.077,14)
  const pedal=box(stitch,0x41281d,0,.237,3.68,.651,.05,.40),needle=box(stitch,0xd9d8d0,-.33,1.14,3.7,.017,.168,.017)
  let mill=-10,tail=-10,pump=-10,letter=false,next=0
- action(-76,42,3.55,'School bell',()=>{message('शाळेची घंटा • अंदर कक्षा देखिए');for(let j=0;j<4;j++){tone(1050,1,.11,'sine',j*.33);tone(1626,.66,.041,'sine',j*.33)}})
+ action(-76,42,3.55,'School bell',()=>{message('शाळेची घंटा • अंदर कक्षा देखिए');kh59SceneFoley(13)})
  serve(0,-2,4.45,4.35,'Post a letter',()=>{message(letter?'आपकी चिट्ठी डाक पेटी में है।':'चिट्ठी भेज दी • खाकटा डाकघर');letter=true;tone(388,.14);tone(616,.14,.06,'sine',.14)})
  serve(1,0,4,4.25,'Ayurvedic garden',()=>{message('औषधी वनस्पती • तुलसी, पुदीना, नीम और गिलोय');tone(523,.31)})
  serve(2,0,4,4.25,'Inflate tyre',()=>{pump=life;message('टायर की हवा भर रहे हैं…');for(let i=0;i<7;i++)tone(820,.18,.027,'sawtooth',i*.36)})
@@ -836,7 +836,7 @@ v9Pack=pack;v9Call=call;return pack
  // Original melody on a brass-reed lead with drone, bass and wooden percussion.
  const station=[0,4,7,9,7,4,2,-1, 0,2,4,7,4,2,0,-1, 7,9,12,14,12,9,7,4, 2,4,7,2,0,-1,0,-1]
  let radioOn=true,noteIndex=0,next=0,windGain,filter
- action(-3.84,2.46,2.88,()=>radioOn?'Radio · Switch off':'Radio · Switch on',()=>{radioOn=!radioOn;message(radioOn?'खाकटा रेडियो • गाँव की धुन':'Radio off');next=life})
+ action(-3.84,2.46,2.88,()=>radioOn?'Radio · Switch off':'Radio · Switch on',()=>{radioOn=!radioOn;message(radioOn?'खाकटा रेडियो • गाँव की धुन':'Radio off');if(radioOn)kh59SceneFoley(21);next=life+(radioOn?.34:0)})
  tick(dt=>{
  if(!villageSounds.bus)return
  const c=villageSounds.wake()

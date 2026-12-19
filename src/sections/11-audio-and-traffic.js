@@ -5,6 +5,8 @@ function v10Decode(kind){
  if(v10AudioBuffers[kind])return Promise.resolve(v10AudioBuffers[kind]);
  if(v10AudioJobs[kind])return v10AudioJobs[kind];
  const ctx=villageSounds.wake();if(!ctx)return Promise.resolve(null);
+ if(kind==='tea'&&window.kh59DecodeVoice)return window.kh59DecodeVoice('tea',ctx);
+ if(typeof v10AudioData[kind]!=='string')return Promise.resolve(null);
  const bytes=Uint8Array.from(atob(v10AudioData[kind]),c=>c.charCodeAt(0)).buffer;
  return v10AudioJobs[kind]=ctx.decodeAudioData(bytes).then(buf=>{v10AudioBuffers[kind]=buf;return buf;}).catch(e=>{console.warn('V10 audio decode',kind,e);delete v10AudioJobs[kind];return null;});
 }
@@ -14,7 +16,7 @@ function v10TeaAllowed(){return !flight&&!inside&&!mapOpen&&!settings.open&&!tea
 function v10StopTea(){if(v10TeaSource){const old=v10TeaSource;v10TeaSource=null;try{old.stop()}catch{}}}
 function v10StopAudio(){v10StopTea();if(v10ImpactSource){const old=v10ImpactSource;v10ImpactSource=null;try{old.stop()}catch{}}}
 async function v10PlayTea(force=false){
- if(v10TeaSource||v10TeaPending||!v10TeaAllowed()||(!force&&life<v10TeaNext))return false;
+ if(window.kh59VoiceBusy?.()||v10TeaSource||v10TeaPending||!v10TeaAllowed()||(!force&&life<v10TeaNext))return false;
  v10TeaPending=true;const buffer=await v10Decode('tea');v10TeaPending=false;if(!buffer||!v10TeaAllowed()||v10TeaSource)return false;
  const ctx=villageSounds.wake(),src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner(),p=teaSeller.root.position;
  src.buffer=buffer;g.gain.value=.93*T.MathUtils.clamp(1-v10TeaDist()/15,.0,1);pan.pan.value=v10AudioPan(p.x,p.z);
@@ -115,7 +117,7 @@ function v11ClearVoice(){v11VoiceSerial++;v11Pending=false;if(v11VoiceSource){tr
 function v11Stop(){v11ClearVoice();for(const s of v11HornNodes){try{s.stop()}catch{}}v11HornNodes.clear();}
 function v11Record(key,px,pz){v11Plays[key]=(v11Plays[key]||0)+1;v11History.push({key,px,pz,t:life});if(v11History.length>50)v11History.shift();}
 async function v11Voice(key,px,pz,range=13,force=false){
- if(!v11Allowed()||!v11VoiceData[key]||Math.hypot(x-px,z-pz)>range||(!force&&(life<v11NextVoice||v11VoiceSource||v11Native||v11Pending||v10ImpactSource||v10ImpactPending||v10TeaSource||vf.audio().playing)))return false;
+ if(window.kh59VoiceBusy?.()||!v11Allowed()||!v11VoiceData[key]||Math.hypot(x-px,z-pz)>range||(!force&&(life<v11NextVoice||v11VoiceSource||v11Native||v11Pending||v10ImpactSource||v10ImpactPending||v10TeaSource||vf.audio().playing)))return false;
  if(force)v11ClearVoice();let serial=++v11VoiceSerial;v11Pending=true;let ctx=villageSounds.wake(),d=v11VoiceData[key];let distance=Math.hypot(x-px,z-pz),volume=.85*Math.max(.15,1-distance/range);
  // Prefer device-provided Hindi speech, without cloning the voices of known performers. Fallback recordings are embedded.
  let nativeVoice=key!=='bhajan'&&typeof speechSynthesis!=='undefined'&&speechSynthesis.getVoices().find(a=>/^hi([-_]|$)/i.test(a.lang)&&a.localService);

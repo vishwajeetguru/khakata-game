@@ -171,7 +171,7 @@ v9Guard.root.position.set(v9GuardHome[0],ridgeHeight(...v9GuardHome)+.69,v9Guard
 oldHomeDog=v9Pack.find(a=>a.name==='Dog'&&Math.abs(a.h-HX)<10);if(oldHomeDog){oldHomeDog.v9Managed=true;oldHomeDog.parts.length=0;oldHomeDog.root.position.copy(v9Guard.root.position);oldHomeDog.targetAction.label=()=> 'Pet • Home dog';}
 }
 if(!kh47Mobile){kh47PrepareLabrador();kh47StartGuard();}
-function v9GuardBark(){v9GuardSource.alarm=life-2;v9Call(v9GuardSource,.8).catch(()=>{});v11DogReaction(v9Guard.root.position.x,v9Guard.root.position.z);}
+function v9GuardBark(){v9GuardSource.alarm=life-2;if(window.kh59EnvironmentCue)window.kh59EnvironmentCue(15,v9Guard.root.position);else v9Call(v9GuardSource,.8).catch(()=>{});v11DogReaction(v9Guard.root.position.x,v9Guard.root.position.z);}
 function v9GuardMove(goal,dt,speed){let p=v9Guard.root.position,dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);if(d<.065){p.x=goal[0];p.z=goal[1];p.y=ridgeHeight(p.x,p.z)+.025+.68*(1-T.MathUtils.clamp((p.z-HZ)/1.29,0,1));return true;}let step=Math.min(d,dt*speed);p.x+=dx/d*step;p.z+=dz/d*step;p.y=ridgeHeight(p.x,p.z)+.025+.68*(1-T.MathUtils.clamp((p.z-HZ)/1.29,0,1));let a=Math.atan2(dx,dz);v9Guard.root.rotation.y+=Math.atan2(Math.sin(a-v9Guard.root.rotation.y),Math.cos(a-v9Guard.root.rotation.y))*Math.min(1,dt*7);return d<.075;}
 function v9GuardTick(dt,force=false){
  if(!v9Guard)return;
@@ -202,7 +202,7 @@ function v9AnimalTick(dt){
  if(n.old){n.old.root.position.copy(p);n.old.root.rotation.y=a.root.rotation.y;}
  if(a.root.visible)v9Animate(a,state,dt);else a.state=state;
  if(n.key==='basenji'&&dist<4&&life-n.source.alarm>38&&villageSounds.bus){v9Call(n.source,.32).catch(()=>{});v11DogReaction(p.x,p.z);}
- if(n.key==='rooster'&&hour===0&&dist<18&&life-v9CrowStart>65&&villageSounds.bus){v9Call(n.source,.55).catch(()=>{});v9CrowStart=life;}
+ if(n.key==='rooster'&&n.region==='Animal yard'&&hour===0&&dist<18&&life-v9CrowStart>55&&villageSounds.bus){if(window.kh59EnvironmentCue){if(window.kh59EnvironmentCue(16,p))v9CrowStart=life;}else{v9Call(n.source,.55).catch(()=>{});v9CrowStart=life;}}
  }
  v9GuardTick(dt);
 }

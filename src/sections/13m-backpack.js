@@ -187,7 +187,7 @@ kh28SeedCaches=function(){kh29BaseSeed();if(!kh28Init||kh29Ready)return;kh29Read
 kh28Cycle=()=>kh29ArmCycle(1);
 kh28Collect=function(){
  if(!kh28Allowed())return false;
- if(kh29SchoolNear()){kh29HasBag=true;kh29SchoolRoot.visible=false;kh29Save();message('Backpack found · I to open');villageSounds.menuCue('select');return true;}
+ if(kh29SchoolNear()){kh29HasBag=true;kh29SchoolRoot.visible=false;kh29Save();message('Backpack found · I to open');kh59SceneFoley(23);return true;}
  const drop=kh29ClosestDrop(),cache=kh28Find();if(!cache&&!drop)return false;
  if(!kh29HasBag){message('Find the backpack inside Seth Bansidhar Vidyalaya first');return true;}
  if(drop){kh29RemoveDrop(drop.id);kh29Take(drop.id,drop.n);message(kh28Gear[drop.id].n+' picked up');return true;}

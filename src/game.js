@@ -3282,13 +3282,13 @@ let speechBuffer,speaker,meterNode,spoken=0,loadingSpeech
 const samples=new Uint8Array(512)
 function prepareGreeting(){
  let c=villageSounds.wake()
- if(!c||loadingSpeech||!window.KHAssets["embedded-media/payload-006"])return
- loadingSpeech=c.decodeAudioData(Uint8Array.from(atob(window.KHAssets["embedded-media/payload-006"]),i=>i.charCodeAt(0)).buffer).then(buffer=>speechBuffer=buffer).catch(()=>{loadingSpeech=null})
+ if(!c||speechBuffer||loadingSpeech||!window.kh59DecodeVoice)return
+ loadingSpeech=window.kh59DecodeVoice("home",c).then(buffer=>{speechBuffer=buffer;}).finally(()=>{loadingSpeech=null;})
 }
 async function speakWelcome(){
  if(speaker)return
  prepareGreeting();await loadingSpeech
- if(!speechBuffer||speaker||!atHouse()||visit<5.7||visit>15)return
+ if(!speechBuffer||speaker||!villageSounds.audible||villageSounds.muted||!atHouse()||visit<5.7||visit>15)return
  let c=villageSounds.wake(),node=c.createBufferSource(),level=c.createGain()
  meterNode=c.createAnalyser();meterNode.fftSize=512;node.buffer=speechBuffer;level.gain.value=1.32
  node.connect(meterNode).connect(level).connect(villageSounds.bus)
@@ -3326,7 +3326,7 @@ function atHouse(){return !controlled&&!mounted&&!mapOpen&&Math.abs(x-HX)<7&&z>H
 function ringHere(){return atHouse()&&Math.hypot(x-HX-2.32,z-HZ)<3.4}
 function bellPress(){
  if(!atHouse())return
- if(visit>=0){if(visit>5.8&&visit<15&&atHouse()){speakWelcome();message('निवासी  •  आ गए आप? चाय बनाऊँ?');tipUntil=performance.now()+3500};return}
+ if(visit>=0){if(visit>5.8&&visit<15&&atHouse()){speakWelcome();message('निवासी  •  आ रही हूँ, एक मिनट रुकिए।');tipUntil=performance.now()+3500};return}
  if(!ringHere()||z<HZ+2.65||x<HX+.6){x=HX+1.97;z=HZ+4.26;yaw=.32;pitch=-.085;keys={};dirty=true}
  ring()}
 $('ring').onclick=bellPress
@@ -3354,7 +3354,7 @@ function visitTick(dt){
  for(let l of p.limbs){l.leg.rotation.x=l.s*step*.29;l.knee.rotation.x=Math.max(0,-l.s*Math.cos(39*f))*.32
  l.arm.rotation.x=-l.s*step*.21;l.arm.rotation.z=l.s*.12;l.elbow.rotation.x=-.21
  if(l.s===-1&&t>5.8&&t<10){let w=ease((t-5.8)*2)*ease((10-t)*2);l.elbow.rotation.x-=1.47*w;l.arm.rotation.x=-.72*w;l.arm.rotation.z-=w*(.45+.21*Math.sin(6*t))}}
- if(t>=6&&t-dt<6&&atHouse()){speakWelcome();message('निवासी  •  आ गए आप? चाय बनाऊँ?');tipUntil=performance.now()+4200}
+ if(t>=6&&t-dt<6&&atHouse()){speakWelcome();message('निवासी  •  आ रही हूँ, एक मिनट रुकिए।');tipUntil=performance.now()+4200}
 }
 const hours=['सुबह','दोपहर','शाम','रात']
 let hour=0
@@ -3813,7 +3813,7 @@ destination('Gram Bank',.45,-24,-1.57,.09)
  let start=-80,busy=0,burning=-80,current
  function recite(n){
  const audio=villageSounds.wake()
- if(!audio||audio.currentTime<busy)return
+ if(!audio||audio.currentTime<busy||typeof verses[n]!=='string')return
  busy=audio.currentTime+1
  audio.decodeAudioData(Uint8Array.from(atob(verses[n]),ch=>ch.charCodeAt(0)).buffer).then(buffer=>{
  let a=audio.createBufferSource(),g=audio.createGain(),d=audio.createDelay(),echo=audio.createGain()
@@ -3891,7 +3891,7 @@ destination('Gram Bank',.45,-24,-1.57,.09)
  cyl(head,0x292123,0,.105,-.02,.08,.115,.077,14)
  const pedal=box(stitch,0x41281d,0,.237,3.68,.651,.05,.40),needle=box(stitch,0xd9d8d0,-.33,1.14,3.7,.017,.168,.017)
  let mill=-10,tail=-10,pump=-10,letter=false,next=0
- action(-76,42,3.55,'School bell',()=>{message('शाळेची घंटा • अंदर कक्षा देखिए');for(let j=0;j<4;j++){tone(1050,1,.11,'sine',j*.33);tone(1626,.66,.041,'sine',j*.33)}})
+ action(-76,42,3.55,'School bell',()=>{message('शाळेची घंटा • अंदर कक्षा देखिए');kh59SceneFoley(13)})
  serve(0,-2,4.45,4.35,'Post a letter',()=>{message(letter?'आपकी चिट्ठी डाक पेटी में है।':'चिट्ठी भेज दी • खाकटा डाकघर');letter=true;tone(388,.14);tone(616,.14,.06,'sine',.14)})
  serve(1,0,4,4.25,'Ayurvedic garden',()=>{message('औषधी वनस्पती • तुलसी, पुदीना, नीम और गिलोय');tone(523,.31)})
  serve(2,0,4,4.25,'Inflate tyre',()=>{pump=life;message('टायर की हवा भर रहे हैं…');for(let i=0;i<7;i++)tone(820,.18,.027,'sawtooth',i*.36)})
@@ -4457,7 +4457,7 @@ v9Pack=pack;v9Call=call;return pack
  // Original melody on a brass-reed lead with drone, bass and wooden percussion.
  const station=[0,4,7,9,7,4,2,-1, 0,2,4,7,4,2,0,-1, 7,9,12,14,12,9,7,4, 2,4,7,2,0,-1,0,-1]
  let radioOn=true,noteIndex=0,next=0,windGain,filter
- action(-3.84,2.46,2.88,()=>radioOn?'Radio · Switch off':'Radio · Switch on',()=>{radioOn=!radioOn;message(radioOn?'खाकटा रेडियो • गाँव की धुन':'Radio off');next=life})
+ action(-3.84,2.46,2.88,()=>radioOn?'Radio · Switch off':'Radio · Switch on',()=>{radioOn=!radioOn;message(radioOn?'खाकटा रेडियो • गाँव की धुन':'Radio off');if(radioOn)kh59SceneFoley(21);next=life+(radioOn?.34:0)})
  tick(dt=>{
  if(!villageSounds.bus)return
  const c=villageSounds.wake()
@@ -4905,7 +4905,7 @@ block(snackX,snackZ,1.50,2.28);
 const snackSeller=mintAt('realistic-young-indian-man','नाश्तेवाले भाऊ','गरम भजी, वडापाव, भेळ मिळेल.',1.72,PI/2,[[snackX+1.43,snackZ-.28],[snackX+1.29,snackZ+.25],[snackX,snackZ-1.7],[snackX-.99,snackZ-.65]]);
 villageTraffic.stall={location:[snackX,snackZ],vendor:snackSeller.root.position.toArray()};
 let sxView=snackX+3.1,szView=snackZ+2.3;iconTypes.push('shop');destination('नाश्ता · Outside gate',sxView,szView,Math.atan2(3.1,2.3),-.05);point(snackX,snackZ,'नाश्ता · Outside gate');
-action(snackX,snackZ,2.7,'गरम भजी · स्नॅक्स',()=>message('नाश्तेवाले भाऊ • गरम वडापाव तयार आहे!'));
+action(snackX,snackZ,2.7,'गरम भजी · स्नॅक्स',()=>{message('नाश्तेवाले भाऊ • चहा घ्या, गरम चहा!');window.kh59Voice?.('st-tea',snackX,snackZ,11,12);});
 // Moving four-wheel wooden vegetable handcart.
 const vf=routeFollower(trafficRoutes.vendor,1.36,3.2);
 villageTraffic.vendor=vf;
@@ -4955,13 +4955,13 @@ function vendorCall(dt){
  if(!audible){stopVendorVoice();return}
  if(!recordedVoice&&voiceStatus!=='decode-error'){
   if(!voiceDecode){let ctx=villageSounds.wake();if(ctx&&ctx.state==='running'){
-   const data=Uint8Array.from(atob(embeddedVendorAudio),c=>c.charCodeAt(0)).buffer;
-   voiceDecode=ctx.decodeAudioData(data).then(b=>{if(!recordedVoice){recordedVoice=b;voiceStatus='embedded';nextCall=0;}if(audioDistance()<15)vendorCall(0)}).catch(e=>{voiceStatus='decode-error';voiceDecode=null});
+   const job=embeddedVendorAudio?Promise.resolve().then(()=>ctx.decodeAudioData(Uint8Array.from(atob(embeddedVendorAudio),c=>c.charCodeAt(0)).buffer)):window.kh59DecodeVoice?.('produce',ctx);
+   voiceDecode=Promise.resolve(job).then(b=>{if(!recordedVoice&&b){recordedVoice=b;voiceStatus='bundled';nextCall=0;}else if(!b&&!recordedVoice)voiceStatus='decode-error';}).catch(()=>{voiceStatus='decode-error';voiceDecode=null});
   }}
   return;
  }
  if(voiceGain&&activeVoice){voiceGain.gain.setTargetAtTime(.84*Math.max(0,1-d/16),voiceGain.context.currentTime,.12)}
- if(life<nextCall||activeVoice||utterance||window.v11VoiceBusy?.())return;
+ if(life<nextCall||activeVoice||utterance||window.kh59VoiceBusy?.()||window.v11VoiceBusy?.())return;
  nextCall=life+9;callCount++;if(window.v11VendorAlt?.(callCount))return;
  if(recordedVoice){
   const ctx=villageSounds.wake();if(!ctx||ctx.state!=='running')return;
@@ -11292,7 +11292,7 @@ v9Guard.root.position.set(v9GuardHome[0],ridgeHeight(...v9GuardHome)+.69,v9Guard
 oldHomeDog=v9Pack.find(a=>a.name==='Dog'&&Math.abs(a.h-HX)<10);if(oldHomeDog){oldHomeDog.v9Managed=true;oldHomeDog.parts.length=0;oldHomeDog.root.position.copy(v9Guard.root.position);oldHomeDog.targetAction.label=()=> 'Pet • Home dog';}
 }
 if(!kh47Mobile){kh47PrepareLabrador();kh47StartGuard();}
-function v9GuardBark(){v9GuardSource.alarm=life-2;v9Call(v9GuardSource,.8).catch(()=>{});v11DogReaction(v9Guard.root.position.x,v9Guard.root.position.z);}
+function v9GuardBark(){v9GuardSource.alarm=life-2;if(window.kh59EnvironmentCue)window.kh59EnvironmentCue(15,v9Guard.root.position);else v9Call(v9GuardSource,.8).catch(()=>{});v11DogReaction(v9Guard.root.position.x,v9Guard.root.position.z);}
 function v9GuardMove(goal,dt,speed){let p=v9Guard.root.position,dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);if(d<.065){p.x=goal[0];p.z=goal[1];p.y=ridgeHeight(p.x,p.z)+.025+.68*(1-T.MathUtils.clamp((p.z-HZ)/1.29,0,1));return true;}let step=Math.min(d,dt*speed);p.x+=dx/d*step;p.z+=dz/d*step;p.y=ridgeHeight(p.x,p.z)+.025+.68*(1-T.MathUtils.clamp((p.z-HZ)/1.29,0,1));let a=Math.atan2(dx,dz);v9Guard.root.rotation.y+=Math.atan2(Math.sin(a-v9Guard.root.rotation.y),Math.cos(a-v9Guard.root.rotation.y))*Math.min(1,dt*7);return d<.075;}
 function v9GuardTick(dt,force=false){
  if(!v9Guard)return;
@@ -11323,7 +11323,7 @@ function v9AnimalTick(dt){
  if(n.old){n.old.root.position.copy(p);n.old.root.rotation.y=a.root.rotation.y;}
  if(a.root.visible)v9Animate(a,state,dt);else a.state=state;
  if(n.key==='basenji'&&dist<4&&life-n.source.alarm>38&&villageSounds.bus){v9Call(n.source,.32).catch(()=>{});v11DogReaction(p.x,p.z);}
- if(n.key==='rooster'&&hour===0&&dist<18&&life-v9CrowStart>65&&villageSounds.bus){v9Call(n.source,.55).catch(()=>{});v9CrowStart=life;}
+ if(n.key==='rooster'&&n.region==='Animal yard'&&hour===0&&dist<18&&life-v9CrowStart>55&&villageSounds.bus){if(window.kh59EnvironmentCue){if(window.kh59EnvironmentCue(16,p))v9CrowStart=life;}else{v9Call(n.source,.55).catch(()=>{});v9CrowStart=life;}}
  }
  v9GuardTick(dt);
 }
@@ -11372,6 +11372,8 @@ function v10Decode(kind){
  if(v10AudioBuffers[kind])return Promise.resolve(v10AudioBuffers[kind]);
  if(v10AudioJobs[kind])return v10AudioJobs[kind];
  const ctx=villageSounds.wake();if(!ctx)return Promise.resolve(null);
+ if(kind==='tea'&&window.kh59DecodeVoice)return window.kh59DecodeVoice('tea',ctx);
+ if(typeof v10AudioData[kind]!=='string')return Promise.resolve(null);
  const bytes=Uint8Array.from(atob(v10AudioData[kind]),c=>c.charCodeAt(0)).buffer;
  return v10AudioJobs[kind]=ctx.decodeAudioData(bytes).then(buf=>{v10AudioBuffers[kind]=buf;return buf;}).catch(e=>{console.warn('V10 audio decode',kind,e);delete v10AudioJobs[kind];return null;});
 }
@@ -11381,7 +11383,7 @@ function v10TeaAllowed(){return !flight&&!inside&&!mapOpen&&!settings.open&&!tea
 function v10StopTea(){if(v10TeaSource){const old=v10TeaSource;v10TeaSource=null;try{old.stop()}catch{}}}
 function v10StopAudio(){v10StopTea();if(v10ImpactSource){const old=v10ImpactSource;v10ImpactSource=null;try{old.stop()}catch{}}}
 async function v10PlayTea(force=false){
- if(v10TeaSource||v10TeaPending||!v10TeaAllowed()||(!force&&life<v10TeaNext))return false;
+ if(window.kh59VoiceBusy?.()||v10TeaSource||v10TeaPending||!v10TeaAllowed()||(!force&&life<v10TeaNext))return false;
  v10TeaPending=true;const buffer=await v10Decode('tea');v10TeaPending=false;if(!buffer||!v10TeaAllowed()||v10TeaSource)return false;
  const ctx=villageSounds.wake(),src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner(),p=teaSeller.root.position;
  src.buffer=buffer;g.gain.value=.93*T.MathUtils.clamp(1-v10TeaDist()/15,.0,1);pan.pan.value=v10AudioPan(p.x,p.z);
@@ -11482,7 +11484,7 @@ function v11ClearVoice(){v11VoiceSerial++;v11Pending=false;if(v11VoiceSource){tr
 function v11Stop(){v11ClearVoice();for(const s of v11HornNodes){try{s.stop()}catch{}}v11HornNodes.clear();}
 function v11Record(key,px,pz){v11Plays[key]=(v11Plays[key]||0)+1;v11History.push({key,px,pz,t:life});if(v11History.length>50)v11History.shift();}
 async function v11Voice(key,px,pz,range=13,force=false){
- if(!v11Allowed()||!v11VoiceData[key]||Math.hypot(x-px,z-pz)>range||(!force&&(life<v11NextVoice||v11VoiceSource||v11Native||v11Pending||v10ImpactSource||v10ImpactPending||v10TeaSource||vf.audio().playing)))return false;
+ if(window.kh59VoiceBusy?.()||!v11Allowed()||!v11VoiceData[key]||Math.hypot(x-px,z-pz)>range||(!force&&(life<v11NextVoice||v11VoiceSource||v11Native||v11Pending||v10ImpactSource||v10ImpactPending||v10TeaSource||vf.audio().playing)))return false;
  if(force)v11ClearVoice();let serial=++v11VoiceSerial;v11Pending=true;let ctx=villageSounds.wake(),d=v11VoiceData[key];let distance=Math.hypot(x-px,z-pz),volume=.85*Math.max(.15,1-distance/range);
  // Prefer device-provided Hindi speech, without cloning the voices of known performers. Fallback recordings are embedded.
  let nativeVoice=key!=='bhajan'&&typeof speechSynthesis!=='undefined'&&speechSynthesis.getVoices().find(a=>/^hi([-_]|$)/i.test(a.lang)&&a.localService);
@@ -13608,7 +13610,7 @@ window.kh27VehicleKey=code=>{
  return false;
 };
 let kh27Engine=null;
-const kh27EngineTones={auto:[48,'triangle',2.05,460],bus:[32,'sawtooth',1.53,230],truck:[34,'sawtooth',1.48,270],tractor:[29,'square',1.93,205],car:[56,'triangle',2.1,580]};
+const kh27EngineTones={auto:[48,'triangle',2.05,460],bus:[32,'sawtooth',1.53,230],truck:[34,'sawtooth',1.48,270],tractor:[29,'square',1.93,205],taxi:[50,'triangle',1.82,420],car:[56,'triangle',2.1,580]};
 function kh27VehicleSound(){
  const v=controlled?.vehicle,f=v?.f,b=f&&kh27Bodies.get(f),kind=f===busLife?'bus':b?.kind;
  const profile=f&&kind!=='auto'&&v?.model?.userData?.vehicleAsset!=='auto-rickshaw'?(kh27EngineTones[kind]||kh27EngineTones.car):null,active=profile&&villageSounds.audible&&!inside&&!flight&&!mapOpen&&!settings.open;
@@ -14372,7 +14374,7 @@ kh28SeedCaches=function(){kh29BaseSeed();if(!kh28Init||kh29Ready)return;kh29Read
 kh28Cycle=()=>kh29ArmCycle(1);
 kh28Collect=function(){
  if(!kh28Allowed())return false;
- if(kh29SchoolNear()){kh29HasBag=true;kh29SchoolRoot.visible=false;kh29Save();message('Backpack found · I to open');villageSounds.menuCue('select');return true;}
+ if(kh29SchoolNear()){kh29HasBag=true;kh29SchoolRoot.visible=false;kh29Save();message('Backpack found · I to open');kh59SceneFoley(23);return true;}
  const drop=kh29ClosestDrop(),cache=kh28Find();if(!cache&&!drop)return false;
  if(!kh29HasBag){message('Find the backpack inside Seth Bansidhar Vidyalaya first');return true;}
  if(drop){kh29RemoveDrop(drop.id);kh29Take(drop.id,drop.n);message(kh28Gear[drop.id].n+' picked up');return true;}
@@ -17074,7 +17076,7 @@ function kh56RigEagle(T,scene){
   requestModel();const b=sculpt(),heading=target();
   if(summoned){
    b.root.position.copy(at).add(offset.set(Math.cos(heading)*3,2,-3*Math.sin(heading)));
-   begin('approach');message('Eagle called');
+   begin('approach');window.kh59EagleResponse?.(b.root.position);message('Eagle called');
   }else{
    if(state!=='approach')b.root.position.copy(at);begin('depart');message('Eagle dismissed');
   }
@@ -17181,7 +17183,7 @@ function kh56RigEagle(T,scene){
   const [u,w]=service(s);
   action(u,w,1.35,()=>states.built?s.name+' · घ्या':null,()=>{
    orders[s.id]=(orders[s.id]||0)+1;message(s.order+' मिळाले · '+orders[s.id]);
-   tone(s.id==='pani'?655:545,.13,.035);
+   if(!window.kh59Voice?.('hill-'+s.id,...s.at,9,6))tone(s.id==='pani'?655:545,.13,.035);
   });
  }
  function flowerStock(cart,colors){
@@ -17535,6 +17537,335 @@ function kh56RigEagle(T,scene){
  window.kh58HillState=()=>({...states,arrivals:{...states.arrivals},shops:{...states.shops},orders:{...orders},carts:stalls.map(s=>({id:s.id,at:s.at,atService:service(s)})),people:walkers.map(p=>({id:p.id,mode:p.mode,stage:p.stage,pos:p.pos})),
    trips:vehicles.map(o=>({id:o.bay.id,stage:o.stage,visible:o.model.visible,distance:o.distance,pos:o.model.position.toArray()}))});
 })();
+// V59 original dialogue: one nearby speaker at a time, lazy assets, no external calls.
+(()=>{
+ const ids=new Set(['remember','tapri-agree','tapri-curious','surprise','boast','school-good','excuse','home','tea','produce','st-tea','hill-marigold','hill-rose','hill-puja','hill-snack','hill-pani']);
+ const cache=new Map(),downs=new Map(),plays={};let active=null,pending=null,lastSpot=null;
+ const valid=()=>v11Allowed()&&!villageSounds.muted&&!document.hidden&&!window.kh29LoadoutOpen?.()&&!window.kh30PhotoActive?.();
+ function decode(id,ctx){
+  if(!ids.has(id)||!ctx)return Promise.resolve(null);
+  if(cache.has(id))return cache.get(id);
+  const job=fetch(new URL('assets/audio/v59/'+id+'.mp3',document.baseURI)).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();})
+    .then(b=>{if(b.byteLength<200||b.byteLength>160000)throw Error('invalid cue size');return ctx.decodeAudioData(b);})
+    .catch(()=>{cache.delete(id);return null;});
+  cache.set(id,job);return job;
+ }
+ window.kh59DecodeVoice=decode;
+ function hush(){
+  pending=null;
+  if(!active)return;
+  const {src}=active;active=null;try{src.stop();}catch{}
+ }
+ function available(u,v,range){return valid()&&Math.hypot(u-x,v-z)<range&&Math.abs(groundFor(u,v)-groundFor(x,z))<3;}
+ function cue(id,u,v,range=9,gap=10,after=null){
+  if(!ids.has(id)||active||pending||v11VoiceSource||v11Pending||v11Native||vf.audio().playing||v10TeaSource||speaker||
+     !available(u,v,range)||life<(downs.get(id)??-1))return false;
+  const c=villageSounds.wake(),bus=villageSounds.bus;if(!c||!bus)return false;
+  const token={u,v,range,id};pending=token;downs.set(id,life+gap);lastSpot={...token,t:life};
+  const began=performance.now();
+  decode(id,c).then(b=>{
+   if(pending!==token)return;
+   pending=null;
+   if(!b||performance.now()-began>1600||!available(u,v,range))return;
+   const src=c.createBufferSource(),amp=c.createGain(),pan=c.createStereoPanner();
+   src.buffer=b;amp.gain.value=.79*Math.max(0,1-Math.hypot(u-x,v-z)/range);pan.pan.value=v10AudioPan(u,v);
+   src.connect(amp).connect(pan).connect(bus);
+   active={...token,src,amp,pan};
+   src.onended=()=>{if(active?.src===src)active=null;src.disconnect();amp.disconnect();pan.disconnect();};
+   src.start();plays[id]=(plays[id]||0)+1;if(after)after(c,bus,u,v);
+  }).catch(()=>{if(pending===token)pending=null;});
+  return true;
+ }
+ window.kh59Voice=cue;
+ window.kh59VoiceBusy=()=>!!(active||pending);
+ window.kh59VoiceState=()=>({playing:active?.id??null, last:lastSpot, count:{...plays}, cached:[...cache.keys()]});
+ tick(()=>{
+  if(pending&&!available(pending.u,pending.v,pending.range))pending=null;
+  if(!active)return;
+  const {u,v,range,pan,amp}=active;
+  if(!available(u,v,range)){hush();return;}
+  const t=amp.context.currentTime;amp.gain.setTargetAtTime(.79*Math.max(0,1-Math.hypot(u-x,v-z)/range),t,.12);
+  pan.pan.setTargetAtTime(v10AudioPan(u,v),t,.10);
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+ // No blanket voice replacement. Only these clearly labelled, optional conversations.
+ function scratch(c,bus,u,v){
+  const n=Math.floor(c.sampleRate*.19),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);
+  let k=42169,p=0;
+  for(let i=0;i<n;i++){const t=i/n;k=(Math.imul(k,1664525)+1013904223)>>>0;
+   p+=(185+410*(1-t))/c.sampleRate*6.2831853;
+   a[i]=(.48*Math.sin(p)+.30*(k/2147483648-1))*Math.sin(Math.PI*t)**1.6*(.55+.45*Math.cos(t*62)**2);}
+  const src=c.createBufferSource(),g=c.createGain(),pan=c.createStereoPanner();
+  src.buffer=b;g.gain.value=.13;pan.pan.value=v10AudioPan(u,v);src.connect(g).connect(pan).connect(bus);
+  src.onended=()=>{src.disconnect();g.disconnect();pan.disconnect();};src.start();
+ }
+ const towerActor=()=>v14People.find(p=>p.name==='घंटाघर आगंतुक'&&!p.khRainHidden&&!p.v8Fallen&&p.root.visible&&p.root.position.distanceToSquared(new T.Vector3(-30,p.root.position.y,282))<102);
+ const resident=()=>folk.find(p=>!p.mintReplacement&&!p.v8Fallen&&!p.khRainHidden&&!p.cartVendor&&p.root.visible&&Math.hypot(p.root.position.x,p.root.position.z+14)<13);
+ const positions=()=>towerActor()?.root.position;
+ const localAction=(who,r,label,fn)=>action(()=>who()?.x??1000,()=>who()?.z??1000,r,()=>who()?label:null,()=>{const p=who();if(p)fn(p);});
+ let towerNext=0,tapriNext=new WeakMap();
+ localAction(positions,2.15,'घंटाघर · गप्पा',p=>{
+  const line=towerNext%2?'अरे! यह तो मेरी अपनी चाबी है।':'अरे बाप रे, याद आया! चाबी तो घर पर है।';
+  if(cue(towerNext%2?'surprise':'remember',p.x,p.z,8,9,towerNext%2?scratch:null)){towerNext++;message(line);}
+ });
+ const nearResident=()=>resident()?.root.position;
+ localAction(nearResident,2.05,'चौक · गप्पा',p=>{
+  if(cue('boast',p.x,p.z,8,18))message('अपना धंधा चल पड़ा तो पैसे ही पैसे होंगे!');
+ });
+ for(const {u,v,shop} of kh33PaanShops)action(u,v,1.68,'पान टपरी · गप्पा',()=>{
+  const alternate=!!tapriNext.get(shop);
+  if(cue(alternate?'tapri-curious':'tapri-agree',shop.x,shop.z,8,8)){
+   message(alternate?'अच्छा जी? ऐसा है क्या?':'हाँ, बात तो सही है।');tapriNext.set(shop,!alternate);
+  }
+ });
+ // #08 use the implied reaction only if a nearby walking villager is blocked.
+ let wayCheck=0;
+ tick(()=>{
+  if(life<wayCheck||!valid()||controlled||mounted||Math.abs(x)>21||Math.abs(z+14)>19)return;
+  wayCheck=life+.35;
+  const n=folk.find(p=>!p.v13City&&!p.v8Fallen&&!p.cartVendor&&!p.mintReplacement&&!p.khRainHidden&&p.root.visible&&Number.isFinite(p.angle)&&Math.hypot(p.root.position.x-x,p.root.position.z-z)<.97&&
+    (x-p.root.position.x)*Math.sin(p.angle)+(z-p.root.position.z)*Math.cos(p.angle)>.34);
+  if(n){const p=n.root.position;cue('excuse',p.x,p.z,7,24);}
+ });
+})();
+// Original synthesized calls. Buffers are generated only on the first eligible play.
+(()=>{
+ const clips={15:[.81,13,.36,9],16:[1.11,19,.40,55],17:[.72,24,.35,1.1],18:[1.24,14,.30,18],19:[1.96,30,.27,5.2],20:[3.1,105,.68,21]};
+ const cache=new WeakMap(),voices=new Map(),last=new Map(),count={};let eagle=null,nextCheck=0,wasStorm=false,thunderAt=0;
+ const gate=()=>villageSounds.audible&&!villageSounds.muted&&!document.hidden&&!inside&&!flight&&!mapOpen&&!settings.open&&!window.kh30PhotoActive?.()&&!window.kh29LoadoutOpen?.();
+ const storm=()=>raining&&kh24RainAge>=12&&wetLevel>=.62&&kh24RoadOverride===null;
+ const night=()=>hour===3&&!raining;
+ const calmHorse=()=>!(controlled?.vehicle?.f===hf&&Math.abs(hf.speed||0)>.9);
+ const cap=(n,a,b)=>Math.max(a,Math.min(n,b)),tau=2*Math.PI;
+ function sceneOK(id){return id===17?!!(window.kh54EagleControlState?.().enabled&&window.kh54EagleControlState?.().called):id===19?night():id===20?storm():id===18?calmHorse():true;}
+ function buffer(ctx,id){
+  let c=cache.get(ctx);if(!c){c=new Map();cache.set(ctx,c);}if(c.has(id))return c.get(id);
+  const rate=Math.min(32000,ctx.sampleRate),len=Math.ceil(rate*clips[id][0]),b=ctx.createBuffer(1,len,rate),out=b.getChannelData(0),S=Math.sin;
+  let fast=0,slow=0,p=0,seed=Math.imul(id,0x2f079aae);
+  const smooth=(x,a,b)=>{const v=cap((x-a)/(b-a),0,1);return v*v*(3-2*v);};
+  const burst=(t,start,len)=>smooth(t,start,start+.017)*(1-smooth(t,start+.033,start+len));
+  for(let i=0;i<len;i++){
+   const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=seed/2147483648-1;
+   fast+=(n-fast)*Math.min(.64,tau*1050/rate);slow+=(fast-slow)*Math.min(.16,tau*(id===20?46:190)/rate);
+   let e=0,f=100,s=0;
+   if(id===15){const k=t<.34?t:t-.37;e=burst(k,0,.27);f=177-104*cap(k/.27,0,1)+27*S(38*k);p+=tau*f/rate;s=e*(.56*S(p)+.21*S(2.3*p)+.27*fast+.34*(n-fast))*1.3;}
+   else if(id===16){const k=t<.29?t:t<.55?t-.31:t-.55;e=burst(k,0,t<.55?.22:.53);f=(t<.55?552:655)+155*S(9*k)+68*S(47*k);p+=tau*f/rate;s=e*(.70*S(p)+.31*S(2.03*p)+.16*S(3.18*p)+.09*fast);}
+   else if(id===17){const k=t<.29?t:t-.34;e=burst(k,0,t<.29?.25:.36);f=1380-620*k+146*S(24*k);p+=tau*f/rate;s=e*(.81*S(p)+.19*S(2.09*p)+.06*fast);}
+   else if(id===18){e=burst(t,.08,1.13);f=218+115*S(4.2*t)-85*t+18*S(66*t);p+=tau*f/rate;s=e*(.54*S(p)+.22*S(2.04*p)+.16*S(3.3*p)+.22*fast)*(.66+.34*S(44*t)**2);}
+   else if(id===19){const j=Math.floor(t/.24),k=t-j*.24;e=(j===3||j===4||j===7)?0:burst(k,0,.103)*(.36+.64*S(tau*45*k)**2);p+=tau*(3610+280*S(j*4.17))/rate;s=e*(.63*S(p)+.19*S(1.35*p)+.08*(n-fast));}
+   else{const roll=smooth(t,.01,.23)*Math.exp(-1.1*t),bump=burst(t,.31,.83)+.54*burst(t,.87,1.37)+.34*burst(t,1.39,1.8);p+=tau*(44-19*smooth(t,0,3))/rate;s=1.7*slow*(roll+.31*bump)+.13*S(p)*roll+.10*fast*burst(t,.12,.45);}
+   out[i]=Math.tanh(s*.8)*Math.min(1,t*1100,(len-1-i)/(rate*.02));
+  }
+  c.set(id,b);return b;
+ }
+ function off(id){const v=voices.get(id);if(!v)return;voices.delete(id);try{v.src.stop();}catch{}}
+ const inRange=(id,u,v)=>Math.hypot(x-u,z-v)<clips[id][1];
+ function play(id,u,v){
+  if(!clips[id]||!gate()||!sceneOK(id)||!Number.isFinite(u+v)||!inRange(id,u,v)||life-(last.get(id)??-1e6)<clips[id][3]||voices.size>=3)return false;
+  const c=villageSounds.wake(),out=villageSounds.bus;if(!c||!out||c.state!=='running')return false;
+  const d=Math.hypot(x-u,z-v),g=c.createGain(),src=c.createBufferSource(),pan=c.createStereoPanner();
+  g.gain.value=clips[id][2]*(1-d/clips[id][1])**(id===20?1.1:1.55);
+  src.buffer=buffer(c,id);pan.pan.value=cap(((u-x)*Math.cos(yaw)-(v-z)*Math.sin(yaw))/clips[id][1]*1.7,-.83,.83);
+  src.connect(g).connect(pan).connect(out);
+  const voice={src,u,v};voices.set(id,voice);src.onended=()=>{if(voices.get(id)===voice)voices.delete(id);src.disconnect();g.disconnect();pan.disconnect();};
+  src.start();last.set(id,life);count[id]=(count[id]||0)+1;return true;
+ }
+ window.kh59EnvironmentCue=(id,pos)=>Number.isFinite(pos?.x+pos?.z)&&play(id,pos.x,pos.z);
+ window.kh59EagleResponse=pos=>{if(pos&&sceneOK(17))eagle={u:pos.x,v:pos.z,at:life+.88};};
+ window.kh59EnvironmentState=()=>({storm:storm(),night:night(),playing:[...voices.keys()],last:Object.fromEntries(last),count:{...count}});
+ const fields=[[144,-58],[45,-20],[1,-84]];
+ tick(()=>{
+  const ok=gate();for(const [id,v] of voices)if(!ok||!sceneOK(id)||!inRange(id,v.u,v.v))off(id);
+  if(eagle&&life>=eagle.at){const e=eagle;eagle=null;play(17,e.u,e.v);}
+  if(life<nextCheck)return;nextCheck=life+.32;
+  if(!ok){wasStorm=false;return;}
+  const hp=horse?.position;if(hp&&horse.visible&&calmHorse()&&inRange(18,hp.x,hp.z))play(18,hp.x,hp.z);
+  if(night()){
+   let best=null,d=31;for(const [u,v] of fields){const dist=Math.hypot(x-u,z-v);if(dist<d){d=dist;best=[u,v];}}
+   if(best)play(19,...best);
+  }
+  const heavy=storm();if(heavy&&!wasStorm)thunderAt=life+.8;
+  if(heavy&&life>=thunderAt){if(play(20,6,-26))thunderAt=life+25;else thunderAt=life+1.4;}
+  wasStorm=heavy;
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const id of voices.keys())off(id);eagle=null;}});
+})();
+
+// Mahadev entrance has its own bell; the village Ganesh bell is unchanged.
+{
+ let lastBell=-10;
+ action(-168,-71.1,1.9,()=>!flight&&!inside?'महादेव मंदिर · घंटा वाजवा':null,()=>{
+  if(life-lastBell<3||!villageSounds.audible||villageSounds.muted)return;
+  lastBell=life;message('महादेव मंदिर · घंटा');
+  for(const [hz,vol,len] of [[403,.095,2.3],[641,.035,1.9],[1019,.040,1.65],[1483,.028,.97],[2256,.012,.56]])tone(hz,len,vol);
+ });
+}
+// Original spatial transport one-shots. Other vehicles still use their existing sounds.
+(()=>{
+ const profiles={
+  bus:[.83,23,.29,[[0,.49,171,.92],[.014,.485,228,.76],[.56,.255,171,.69],[.574,.244,228,.53]]],
+  bicycle:[.69,11,.155,[[0,.52,1650,1],[.125,.55,1650,.69]]],
+  auto:[.52,15,.215,[[0,.155,520,.95],[.224,.25,495,.96]]],
+  taxi:[.41,17,.225,[[0,.335,389,.79],[.006,.327,472,.66]]]
+ };
+ const cache=new WeakMap(),count={bus:0,bicycle:0,auto:0,taxi:0},tau=2*Math.PI;
+ function clip(c,k){
+  let bank=cache.get(c);if(!bank){bank=new Map();cache.set(c,bank);}if(bank.has(k))return bank.get(k);
+  const [len,,,notes]=profiles[k],rate=Math.min(32000,c.sampleRate),b=c.createBuffer(1,Math.ceil(rate*len),rate),out=b.getChannelData(0);
+  const bell=k==='bicycle',air=k==='bus',reed=k==='auto';
+  for(const [off,hold,hz,level] of notes){
+   const j=Math.round(off*rate),n=Math.min(out.length-j,Math.ceil(hold*rate));let phase=0;
+   for(let i=0;i<n;i++){
+    const t=i/rate,end=hold-t;
+    if(bell){
+     const e=Math.min(1,t/.0017,end/.037),w=tau*hz*t;
+     out[j+i]+=level*e*(.64*Math.sin(w)*Math.exp(-8.1*t)+.30*Math.sin(w*1.386)*Math.exp(-14.5*t)+.19*Math.sin(w*2.031)*Math.exp(-32*t)+.10*Math.sin(w*2.68)*Math.exp(-63*t));continue;
+    }
+    const a=Math.min(1,t/(air?.047:.018)),z=Math.min(1,end/(air?.082:.039)),e=a*a*(3-2*a)*z*z*(3-2*z);
+    phase+=tau*hz*(air?.978+.024*a:reed?.96+.063*a-.056*(t/hold)**2:.995-.022*t/hold)/rate;
+    out[j+i]+=e*level*(.63*Math.sin(phase)+(reed?.05:.23)*Math.sin(phase*2+.17)+(air?.20:.13)*Math.sin(phase*3+.23)+.086*Math.sin(phase*5))*(1-(reed?.19:.07)*Math.sin(tau*21*t)**2);
+   }
+  }
+  let peak=0;for(const v of out)peak=Math.max(peak,Math.abs(v));if(peak)for(let i=0;i<out.length;i++)out[i]*=.87/peak;
+  bank.set(k,b);return b;
+ }
+ function play(k,u,v){
+  if(!v11Allowed()||villageSounds.muted||document.hidden||window.kh29LoadoutOpen?.())return false;
+  const [,range,gain]=profiles[k],d=Math.hypot(x-u,z-v);
+  if(!(d<range)||Math.abs(groundFor(x,z)-groundFor(u,v))>3)return false;
+  const c=villageSounds.wake(),bus=villageSounds.bus;if(!c||!bus)return false;
+  const src=c.createBufferSource(),vol=c.createGain(),pan=c.createStereoPanner();src.buffer=clip(c,k);vol.gain.value=gain*(1-d/range)**1.35;pan.pan.value=v10AudioPan(u,v);
+  src.connect(vol).connect(pan).connect(bus);v11HornNodes.add(src);
+  src.onended=()=>{v11HornNodes.delete(src);src.disconnect();vol.disconnect();pan.disconnect();};
+  src.start();count[k]++;return true;
+ }
+ const oldHorn=v11Horn;
+ v11Horn=(f,spec)=>{
+  const k=spec.kind;if(!Object.hasOwn(profiles,k)||k==='bicycle')return oldHorn(f,spec);
+  if(!play(k,f.u,f.v))return false;
+  v11Horns++;v11HornEvents.push({kind:k,time:life,px:f.u,pz:f.v});if(v11HornEvents.length>35)v11HornEvents.shift();return true;
+ };
+ const oldToot=toot;
+ toot=()=>{
+  if(!mounted?.cycle)return oldToot();
+  if(mapOpen||life-lastHorn<.6)return;
+  lastHorn=hornTime=life;play('bicycle',x,z);
+ };
+ window.kh59VehicleCueState=()=>({...count});
+})();
+// Original synthesized, one-shot scene foley. No assets, decoding or startup work.
+function kh59SceneFoley(id){
+ const scene=kh59SceneFoley;
+ if(![13,14,21,22,23,220].includes(id)||villageSounds.muted||document.hidden)return;
+ try{
+  const ctx=villageSounds.wake(),bus=villageSounds.bus;
+  if(!ctx||!bus)return;
+  if(scene.ctx!==ctx){scene.ctx=ctx;scene.buffers=new Map();scene.next=new Map();}
+  const start=ctx.currentTime;
+  if(start<(scene.next.get(id)??-1))return;
+  let buffer=scene.buffers.get(id);
+  if(!buffer){
+   const duration=({13:1.27,14:.53,21:.40,22:.18,23:.26,220:.73})[id];
+   const rate=24000;
+   buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate);
+   const data=buffer.getChannelData(0),tau=2*Math.PI;
+   let seed=0x1029f95,low=0;
+   const strikes=[0,.38,.74], bellModes=[[522,.235,4.6],[841,.12,6.9],[1089,.126,5.8],[1603,.09,10.8],[2257,.052,17]];
+   for(let i=0;i<data.length;i++){
+    const t=i/rate;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    const hiss=noise-low;low+=.18*hiss;
+    let y=0;
+    if(id===13){
+     for(let j=0;j<3;j++){
+      const u=t-strikes[j];if(u<=0)break;
+      let tap=.115*hiss*Math.exp(-135*u);
+      for(const [hz,v,decay] of bellModes)tap+=v*Math.exp(-u*decay)*Math.sin(tau*hz*u);
+      y+=tap*Math.min(1,u/.003)*(1-.105*j);
+     }
+    }else if(id===14||id===22){
+     const hits=id===14?[0,.158,.312]:[0];
+     for(const hit of hits){
+      const u=t-hit;if(u<0)break;
+      y+=Math.min(1,u/.0018)*((.24*Math.sin(tau*193*u)+.14*Math.sin(tau*346*u))*Math.exp(-58*u)+.27*hiss*Math.exp(-(id===14?123:75)*u));
+     }
+    }else if(id===220){
+     // A short original synthetic applause texture, not a recorded crowd.
+     const pulse=.32+.55*Math.abs(Math.sin(tau*11.9*t)*Math.sin(tau*17.2*t));
+     y=(.23*hiss+.66*low)*pulse*Math.min(1,t/.08)*(1-t/duration)**1.4;
+    }else if(id===21){
+     const gate=t<.026?1:t<.086?.25:t<.15?.92:t<.213?.31:1;
+     const sweep=Math.sin(tau*(870*t-880*t*t)+.73*Math.sin(tau*24*t));
+     const staticFade=(1-t/duration)**1.9;
+     y=gate*staticFade*(.27*hiss*(.66+.32*Math.sin(tau*41*t))+.095*sweep)+.28*low*Math.exp(-200*t);
+    }else{
+     const u=t-.049;
+     y=.41*Math.sin(tau*(211*t-355*t*t))*Math.exp(-28*t)+.075*hiss*Math.exp(-96*t);
+     if(u>0)y+=Math.min(1,u/.012)*(.105*Math.sin(tau*698*u)*Math.exp(-19*u)+.14*Math.sin(tau*1047*u)*Math.exp(-22*u));
+    }
+    data[i]=y*Math.min(1,i/(rate*.002))*Math.min(1,(data.length-i-1)/(rate*.03));
+   }
+   scene.buffers.set(id,buffer);
+  }
+  const source=ctx.createBufferSource();
+  source.buffer=buffer;source.connect(bus);source.onended=()=>source.disconnect();
+  source.start(start);
+  scene.next.set(id,start+buffer.duration+.04);
+ }catch{/* Audio must never block the real world interaction. */}
+}
+
+// Actual school wing door, not the separate Home bell/doorbell.
+action(-81.65,43.05,1.35,()=>kh28Allowed()?'School side door · Knock':'',()=>{
+ if(!kh28Allowed())return;kh59SceneFoley(14);message('School side door · Knock');
+});
+
+// One-ball practice at the school apron, comfortably off the traffic lane.
+{
+ const u=-80.5,a=46.45,b=43.75;
+ let run=null,ball=null,crease=null;
+ const near=()=>kh28Allowed()&&Math.hypot(x-u,z-a)<1.25;
+ const safe=()=>[a,a-.55,a-1.1,b].every(v=>!roadNear(u,v,.15)&&clearAt(u,v,.22,null));
+ const bat=()=>{
+  if(!near())return;
+  if(run){
+   const p=life-run.at;
+   if(run.outcome||p<.53||p>1.01){
+    if(!run.outcome){run.outcome='Miss';run.finish=life+.18;}
+    return;
+   }
+   run.hitZ=ball.position.z;run.hitY=ball.position.y;run.hitAt=life;
+   run.outcome=p>=.68&&p<=.94?'Four!':'Hit';
+   run.finish=life+.52;kh59SceneFoley(22);return;
+  }
+  if(!safe()){message('Cricket lane blocked');return;}
+  if(!ball){
+   ball=mesh(street,new T.SphereGeometry(.086,8,6),mat(0xb73d32,.67),u,0,a);
+   crease=box(street,0xeadebe,u,0,a,.92,.014,.045);
+  }
+  crease.position.y=groundFor(u,a)+.025;crease.visible=true;ball.visible=true;
+  ball.position.set(u,groundFor(u,b)+.27,b);
+  run={at:life,finish:life+1.20};message('Cricket practice · Time your swing as the ball reaches the line');
+ };
+ action(u,a,1.25,()=>!kh28Allowed()?'':run?'Swing bat':'Schoolyard · Cricket practice',bat);
+ tick(()=>{
+  if(!run)return;
+  if(!near()||life>=run.finish){
+   if(near()){
+    if(run.outcome==='Four!'){kh59SceneFoley(220);window.kh59Voice?.('school-good',u,a,9,18);}
+    message('Cricket practice · '+(run.outcome||'Miss'));
+   }
+   run=null;ball.visible=crease.visible=false;return;
+  }
+  if(run.hitAt!==undefined){
+   const p=Math.min(1,(life-run.hitAt)/.52),v=run.hitZ-p*2.3;
+   ball.position.set(u,run.hitY+.86*Math.sin(Math.PI*p),v);return;
+  }
+  const p=Math.min(1,(life-run.at)/.92);
+  const v=b+(a-b)*p;
+  ball.position.set(u,groundFor(u,v)+.105+.29*Math.abs(Math.sin(Math.PI*1.52*p)),v);
+ });
+}
 // Eagle View covers much more terrain than the ground camera. Keep its render buffer
 // separate and bounded; the HUD and ground-quality setting remain full-resolution.
 const kh21Aerial=target();
