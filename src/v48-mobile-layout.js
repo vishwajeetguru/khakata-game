@@ -6,7 +6,7 @@
   move:['Move',11,79,1],look:['Look',91,82,1],run:['Run / boost',20,56,1],
   brake:['Jump / brake',73,81,1],fire:['Punch / use',91,49,1],aim:['Block / aim',81,49,1],
   interact:['Interact / vehicle seat',71,48,1],loot:['Pick up',62,48,1],reload:['Reload',81,66,1],
-  wheel:['Emotes',28,73,0],talk:['Talk',30,52,0],shoulder:['Switch shoulder',70,23,0],
+  wheel:['Emotes',28,73,0],eagleCall:['Eagle whistle',12,40,1],talk:['Talk',30,52,0],shoulder:['Switch shoulder',70,23,0],
   center:['Center camera',80,24,0],gear:['Next item',60,75,0],camera:['Camera view',63,26,0],
   passenger:['Passenger',61,39,0],drive:['Drive',71,35,0],ride:['Ride',71,35,0],
   horn:['Horn',81,51,1],boost:['Fly faster',21,57,1],up:['Fly up',91,49,1],down:['Fly down',81,49,1]
@@ -64,7 +64,7 @@
   const panel=document.querySelector('#khSettings [data-panel=controls]'),settings=$('khSettings');
   if(!panel||!settings)return;
   let draft,selected='move',mode='foot';
-  const modes={foot:['move','look','run','brake','fire','aim','interact','loot','reload','wheel','talk','shoulder','center','gear','camera','drive','ride','passenger'],ride:['move','look','run','brake','interact','horn','camera'],flight:['move','look','boost','up','down']};
+  const modes={foot:['move','look','run','brake','fire','aim','interact','loot','reload','wheel','eagleCall','talk','shoulder','center','gear','camera','drive','ride','passenger'],ride:['move','look','run','brake','interact','horn','camera'],flight:['move','look','boost','up','down']};
   function apply(){
    for(const [id,node] of Object.entries(nodes))if(node&&layout[id]){
     node.dataset.kh48Control=id;node.classList.toggle('kh48Off',!layout[id].shown);position(node,layout[id]);

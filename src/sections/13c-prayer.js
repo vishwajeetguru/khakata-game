@@ -1,11 +1,11 @@
-// V19 prayer interaction. The supplied GLB is kept external so it can be
-// replaced without rebuilding the rest of the world.
+// The player prays with the same avatar used in the rest of Khakata.
+// Keep the supplied prayer GLB for temple NPCs only.
 const prayerSites=[
  {name:'मंदिर',x:-168,z:-75},
  {name:'बुद्ध विहार',x:86,z:-24}
 ];
 const prayerRoot=group(street), prayerActors=[], prayerModelUrl='assets/Praying%20(1)-compressed.glb';
-let prayerAsset=null, prayerPlayer=null, prayerActive=false, prayerSite=null, prayerCooldown=0;
+let prayerAsset=null, prayerActive=false, prayerSite=null, prayerCooldown=0, prayerBlend=0;
 const prayerButton=document.createElement('button');
 prayerButton.textContent='🙏 प्रार्थना  ·  P';
 prayerButton.style.cssText='position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:12;display:none;border:1px solid #f5d88a;background:#18272ddd;color:#ffe9ae;border-radius:22px;padding:11px 18px;font:600 14px system-ui;cursor:pointer;box-shadow:0 4px 22px #0008;';
@@ -25,18 +25,18 @@ function prayerShowMessage(text){
  el.textContent=text;el.hidden=false;clearTimeout(el._timer);el._timer=setTimeout(()=>el.hidden=true,2600);
 }
 function prayerStart(){
- if(!prayerPlayer||!prayerSite||prayerCooldown>0)return;
- prayerActive=true;prayerPlayer.root.visible=true;avatar.r.visible=false;prayerPlayer.root.position.set(x,ridgeHeight(x,z)+.012,z);prayerPlayer.root.rotation.y=yaw+PI;prayerPlayer.mixer.stopAllAction();if(prayerPlayer.action)prayerPlayer.action.reset().play();
+ if(!prayerSite||prayerCooldown>0||inside||flight||mounted||controlled)return;
+ prayerActive=true;
  prayerShowMessage('प्रार्थना शुरू हुई · रोकने के लिए P या क्लिक करें');
 }
-function prayerStop(){if(!prayerActive)return;prayerActive=false;if(prayerPlayer){prayerPlayer.root.visible=false;prayerPlayer.mixer.stopAllAction();}prayerCooldown=.35;prayerShowMessage('प्रार्थना समाप्त');}
+function prayerStop(){if(!prayerActive)return;prayerActive=false;prayerCooldown=.35;prayerShowMessage('प्रार्थना समाप्त');}
 function prayerToggle(){if(prayerActive)prayerStop();else prayerStart();}
 function prayerTick(dt){
  prayerCooldown=Math.max(0,prayerCooldown-dt);
  let nearest=prayerSites.map((s,i)=>({s,i,d:Math.hypot(x-s.x,z-s.z)})).sort((a,b)=>a.d-b.d)[0];
  prayerSite=nearest&&nearest.d<5.2?nearest.s:null;
  prayerButton.style.display=prayerSite&&!mounted&&!inside&&!flight?'block':'none';
- if(prayerActive){if(!prayerSite||mounted||inside||flight){prayerStop();}else{prayerPlayer.root.position.set(x,ridgeHeight(x,z)+.012,z);prayerPlayer.root.rotation.y=yaw+PI;prayerPlayer.mixer.update(dt);}}
+ if(prayerActive&&(!prayerSite||mounted||controlled||inside||flight))prayerStop();
  for(const a of prayerActors){a.t+=dt;let target=prayerSites[a.site],next=prayerSites[1-a.site],phase=a.t%28;
   if(phase<7){a.root.position.lerp(new T.Vector3(target.x,ridgeHeight(target.x,target.z)+.012,target.z),Math.min(1,dt*.7));a.root.rotation.y=Math.atan2(target.x-a.root.position.x,target.z-a.root.position.z);a.active=false;}
   else if(phase<19){a.root.position.set(target.x,ridgeHeight(target.x,target.z)+.012,target.z);a.root.rotation.y=Math.PI;a.active=true;}
@@ -46,17 +46,28 @@ function prayerTick(dt){
  }
 }
 updates.push(prayerTick);
-// The camera pass runs after updates; keep the normal avatar hidden while the
-// prayer overlay is active so both meshes never render on top of each other.
-const prayerCameraBase=playerCamera;
-playerCamera=(dt)=>{prayerCameraBase(dt);if(prayerActive&&prayerPlayer){avatar.r.visible=false;prayerPlayer.root.visible=true;prayerPlayer.root.position.set(x,ridgeHeight(x,z)+.012,z);prayerPlayer.root.rotation.y=yaw+PI;}};
+// Move the player's existing arms into the same clasped pose as Namaste.
+// Blend from the live pose so starting/stopping does not pop or swap clothes.
+const prayerCameraBase=playerCamera,prayerTarget=new T.Vector3(),prayerPalm=new T.Vector3();
+playerCamera=(dt)=>{
+ prayerCameraBase(dt);
+ prayerBlend=T.MathUtils.damp(prayerBlend,+prayerActive,12,dt);
+ if(!thirdPerson||!avatar.r.visible||prayerBlend<.01||inside||flight||mounted||controlled)return;
+ for(const [side,offset] of [['Left',.036],['Right',-.038]]){
+  const chain=[bone(side+'Arm'),bone(side+'ForeArm'),bone(side+'Hand')];
+  if(!chain.every(Boolean))continue;
+  avatar.r.updateWorldMatrix(true,true);
+  chain[2].getWorldPosition(prayerPalm);
+  avatar.r.localToWorld(prayerTarget.set(offset,1.31+.008*Math.sin(life*2),.20));
+  reach(chain,prayerPalm.lerp(prayerTarget,prayerBlend),4);
+ }
+};
 prayerButton.onclick=prayerToggle;
 window.addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!settings.open&&!mapOpen){e.preventDefault();prayerToggle();}});
 try{
  const prayerLoader=new V9GLTFLoader();
  if(typeof MeshoptDecoder!=='undefined'&&prayerLoader.setMeshoptDecoder)prayerLoader.setMeshoptDecoder(MeshoptDecoder);
  await new Promise((resolve,reject)=>prayerLoader.load(prayerModelUrl,g=>{prayerAsset=g;resolve(g)},undefined,reject));
- prayerPlayer=prayerMake(group(street),1.76);prayerPlayer.root.visible=false;
  for(let i=0;i<4;i++){let a=prayerMake(group(prayerRoot),1.58+(i%2)*.08);a.site=i%2;a.t=i*6.2;a.root.visible=true;prayerActors.push(a);}
-}catch(e){console.warn('Prayer GLB unavailable',e);prayerButton.title='Prayer model unavailable';}
-window.prayerDebug=()=>({loaded:!!prayerAsset,player:!!prayerPlayer,npcs:prayerActors.length,site:prayerSite,active:prayerActive,button:prayerButton.style.display,avatarVisible:avatar.r.visible,prayerVisible:!!prayerPlayer?.root.visible});
+}catch(e){console.warn('Prayer GLB unavailable',e);}
+window.prayerDebug=()=>({loaded:!!prayerAsset,player:!!avatar,npcs:prayerActors.length,site:prayerSite,active:prayerActive,button:prayerButton.style.display,avatarVisible:avatar.r.visible,prayerVisible:prayerActive&&avatar.r.visible&&thirdPerson});

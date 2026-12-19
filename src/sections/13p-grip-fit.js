@@ -1,6 +1,6 @@
 // V31 game-only avatar posing and reticle picking. No real weapon simulation.
 (()=>{
- const legacyBones=new Map(avatar.nodes.map(n=>[n.name,n]));let bones=legacyBones;const up=new T.Vector3(0,1,0);
+ const bones=new Map(avatar.nodes.map(n=>[n.name,n]));const up=new T.Vector3(0,1,0);
  const b0=new T.Vector3(),b1=new T.Vector3(),point=new T.Vector3(),anchor=new T.Vector3(),direction=new T.Vector3(),
   right=new T.Vector3(),wish=new T.Vector3(),guide=new T.Vector3(),contact=new T.Vector3(),fit=new T.Vector3(),
   p0=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),oldHand=new T.Vector3();
@@ -58,8 +58,6 @@
  window.kh31GripState=()=>({mix,gripDist,supportDist});
  window.kh31Grip=(aim,off,dt)=>{
   const id=kh28Selected;
-  const activeBones=kh43Player.bones()||legacyBones;
-  if(activeBones!==bones){fingers('Right',false);fingers('Left',false);bones=activeBones;}
   const left=arm(bones,'Left'),rightArm=arm(bones,'Right');
   if(off||!(id===0||longSet.has(id)||window.kh41CombatConfig?.(id))){
    mix=0;oldId=-1;hands.visible=false;fingers('Right',false);fingers('Left',false);return false;
@@ -115,7 +113,7 @@
    wrist(left,leftDir,-1,.65+.19*mix);left[2].getWorldPosition(fit);supportDist=contact.distanceTo(fit);
   }else supportDist=0;
   fingers('Right',true);fingers('Left',longSet.has(id)||mix>.19);
-  avatar.r.updateWorldMatrix(true,true);kh43Player.anchor(kh28Held);return true;
+  avatar.r.updateWorldMatrix(true,true);return true;
  };
  // The UI reticle uses the same center ray as hit selection. Vertical game
  // target capsules keep hits consistent across different animated poses.

@@ -79,6 +79,8 @@
    window.addEventListener('pointerup',e=>kh42FinishTouch(e),true);
    for(const name of ['pointercancel','lostpointercapture'])window.addEventListener(name,e=>kh42FinishTouch(e,true),true);
    resets.push(()=>kh42FinishTouch(null,true));
+   const eagleCall=extra('eagleCall','Whistle','<path d="M2 7c4 1 7 3 10 5 3-2 6-4 10-5l-2 5-4 2 1 4-5-3-5 3 1-4-4-2z"/>',()=>window.kh54EagleTouch?.());
+   eagleCall.id='kh54EagleCall';
    const gear=extra('gear','Next item','<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',()=>window.kh28CombatTouch?.('next'));
    const reload=extra('reload','Reload','<path d="M19 9a7 7 0 1 0 1 6M19 5v5h-5"/>',()=>window.kh41ReloadKey?.());
    const loot=extra('loot','Pick up','<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 11h16m-8-1v4"/>',()=>window.kh28CombatTouch?.('loot'));
@@ -90,6 +92,10 @@
       const status=window.kh28CombatStatus?.()||{},onFoot=!api.vehicle?.()&&!flight,gestureOwnsUI=!!(window.kh28WheelOpen?.()||window.kh29LoadoutOpen?.());
       extras.hidden=!onFoot||gestureOwnsUI;if(extras.hidden||kh42TouchID!==null&&!window.kh41CombatConfig?.(status.itemId))kh42FinishTouch(null,true);
       wheel.hidden=false;
+      const bird=window.kh54EagleControlState?.();
+      eagleCall.hidden=!bird?.enabled||!bird.ground;
+      const birdTitle=bird?.called?'Dismiss eagle':'Call eagle';
+      if(eagleCall.getAttribute('aria-label')!==birdTitle){eagleCall.setAttribute('aria-label',birdTitle);eagleCall.title=birdTitle;eagleCall.querySelector('span').textContent=bird?.called?'Dismiss':'Whistle';}
       shoulder.hidden=!window.kh28Shoulder;center.hidden=!window.kh28CameraRecenter;
       const equipped=!!status.equipped||!!status.hands;aim.hidden=!equipped;fireButton.hidden=!equipped;gear.hidden=!(status.count>1);loot.hidden=!status.near;const lootLabel=status.pickLabel||'Pick up';if(loot.getAttribute('aria-label')!==lootLabel){loot.setAttribute('aria-label',lootLabel);loot.title=status.pickHint?lootLabel+' · '+status.pickHint:lootLabel;loot.querySelector('span').textContent=status.pickHint?.includes('School')?'Backpack at School':lootLabel;}
       const boxing=!!(status.hands&&window.kh41BoxingState?.()?.active);reload.hidden=!window.kh41CombatConfig?.(status.itemId);
