@@ -623,6 +623,7 @@ function v13MapRect(k,project,x,z,w,d,fill,stroke){let [a,b]=project(x-w/2,z-d/2
 function v13MapFeatures(k,project,scale,detail=true,isRadar=false){
  const theme=v13MapTheme,rect=(x,z,w,d,c,s)=>v13MapRect(k,project,x,z,w,d,c,s);
  k.lineJoin='round';k.lineCap='round';v13MapPath(k,boundsPath,project);k.closePath();k.fillStyle=theme.land;k.fill();k.lineWidth=1.8;k.strokeStyle='#90a67d';k.stroke();
+ v13MapPath(k,kh64Shegaon.shore,project);k.closePath();k.fill();k.stroke();
  v13MapPath(k,shore16,project);k.fillStyle=theme.city;k.fill();rect(0,169,10.8,54,'#9b9b93');
  // Actual cultivation plots, blocks and major water features.
  for(let [a,b,w,h] of ways)rect(a,b,w,h,theme.road);for(let [a,b,w,h] of fields)rect(a,b,w,h,theme.field,'#566b45');
@@ -697,7 +698,7 @@ function v22AtlasBase(){
  const noise=(x,z)=>{let a=Math.floor(x),b=Math.floor(z),t=x-a,u=z-b;t=t*t*(3-2*t);u=u*u*(3-2*u);return mix(mix(rnd(a,b),rnd(a+1,b),t),mix(rnd(a,b+1),rnd(a+1,b+1),t),u)};
  const fillPath=(path)=>{v13MapPath(k,path,pr);k.closePath()};
  function stroke(path,w,color,closed=false){v13MapPath(k,path,pr);if(closed)k.closePath();k.lineWidth=w;k.strokeStyle=color;k.stroke()}
- const mainland=v24MainlandOutline(),landLayers=[{path:mainland,city:false},{path:shore16,city:true}];
+ const mainland=v24MainlandOutline(),landLayers=[{path:mainland,city:false},{path:shore16,city:true},{path:kh64Shegaon.shore,city:false}];
  world();k.lineJoin=k.lineCap='round';
  let sea=k.createLinearGradient(-302,-222,302,576);sea.addColorStop(0,'#103344');sea.addColorStop(.31,'#1c5767');sea.addColorStop(.65,'#12506a');sea.addColorStop(1,'#0a2a41');k.fillStyle=sea;k.fillRect(X,Z,W,H);
  // Subtle tidal striation, then shallow water and sand against the true island outlines.
@@ -797,10 +798,10 @@ function v22AtlasBase(){
   if(w>=7&&!d){k.setLineDash([2.2,2.4]);stroke(p,.34,city?'#ded9c3':'#f2e6be');k.setLineDash([])}}
  stroke(hillRoad,6.8,'#544e3e');stroke(hillRoad,5.35,'#bdad8c');stroke(hillRoad,.42,'#dfcead');
  for(const p of v13City.rail){stroke(p,3.1,'#313c3b');k.setLineDash([.85,.9]);stroke(p,1.6,'#bdb6a0');k.setLineDash([])}
- for(const p of [...links16,[[0,129],[0,209]]]){stroke(p,9.1,'#384146');stroke(p,7.6,'#a9aaa0');stroke(p,.6,'#dfd3a7')}
+ for(const p of [...links16,[[0,129],[0,209]],...kh64Shegaon.roads.filter(r=>r.bridge&&r.wetStart>=0).map(r=>r.p.slice(Math.max(0,r.wetStart-1),r.wetEnd+2))]){stroke(p,9.1,'#384146');stroke(p,7.6,'#a9aaa0');stroke(p,.6,'#dfd3a7')}
  for(const r of v13MapCityRoads){if(!r.fly)continue;rect(r.x,r.z,r.w+1.2,r.d,'#494e48');rect(r.x,r.z,r.w,r.d,'#a39f93')}
  // Actual roofs, shaded facades and cast shadows. Draw in sunlight depth order.
- const roofs=[...v13VillageFootprints,...v13City.footprints].sort((a,b)=>(a.x*.46+a.z*.73)-(b.x*.46+b.z*.73));
+ const roofs=[...v13VillageFootprints,...v13City.footprints,...kh64Shegaon.homes].sort((a,b)=>(a.x*.46+a.z*.73)-(b.x*.46+b.z*.73));
  function polygon(pts,color){k.beginPath();pts.forEach(([x,z],i)=>i?k.lineTo(x,z):k.moveTo(x,z));k.closePath();k.fillStyle=color;k.fill()}
  for(const [i,o] of roofs.entries()){
   const {x,z,w,d}=o,h=o.h||2.4,city=z>180;if(!w||!d)continue;
@@ -835,7 +836,7 @@ v13PaintMap=function(){
  if(atlas.width!==Math.round(W*dpr)||atlas.height!==Math.round(H*dpr)){atlas.width=Math.round(W*dpr);atlas.height=Math.round(H*dpr)}
  atlas.style.width=W+'px';atlas.style.height=H+'px';
  const k=atlas.getContext('2d'),wide=W/H>1.10,top=Math.round(v13MapTop.getBoundingClientRect().bottom),bottom=H-Math.round(v13Legend.getBoundingClientRect().height);
- const cx=W/2,cy=(top+bottom)/2,fit=Math.max(.08,Math.min((W-40)/(wide?738:524),(bottom-top-18)/(wide?505:728)));
+ const cx=W/2,cy=(top+bottom)/2,fit=Math.max(.08,Math.min((W-40)/(wide?738:624),(bottom-top-18)/(wide?615:728)));
  const view=v25AtlasCamera(W,H,cx,cy,wide,fit,v13MapZoom,v13MapCenter),scale=view.scale;v13MapZoom=view.zoom;
  $('v13MapMinus').disabled=v13MapZoom<=view.lower+1e-6;$('v13MapPlus').disabled=v13MapZoom>=view.upper-1e-6;
  const project=(a,b)=>wide?[cx+(b-v13MapCenter.z)*scale,cy-(a-v13MapCenter.x)*scale]:[cx+(a-v13MapCenter.x)*scale,cy+(b-v13MapCenter.z)*scale];
@@ -848,7 +849,7 @@ v13PaintMap=function(){
  for(let a=-440;a<=448;a+=step){const [u,v]=project(a,0);k.beginPath();if(wide){k.moveTo(0,v);k.lineTo(W,v);if(v>top&&v<bottom)k.fillText(gridLabel(a,-440),7,v-5)}else{k.moveTo(u,top);k.lineTo(u,bottom);if(u>0&&u<W)k.fillText(gridLabel(a,-440,true),u+4,top+13)}k.stroke()}
  for(let b=-960;b<=1200;b+=step){const [u,v]=project(0,b);k.beginPath();if(wide){k.moveTo(u,top);k.lineTo(u,bottom);if(u>0&&u<W)k.fillText(gridLabel(b,-960,true),u+4,top+13)}else{k.moveTo(0,v);k.lineTo(W,v);if(v>top&&v<bottom)k.fillText(gridLabel(b,-960),6,v-5)}k.stroke()}
  if(v13MapZoom>1.55)v13MapLive(k,project,scale);
- const used=[],rank=o=>o===v13MapSelected?20:o.feature==='drain'?8:/Home|Clock Tower|Village Gate|Bridge|Mall|School|Panchayat|Mandir|Summit Lake|Farmhouse|Salon|Ghat|Akola Heights/i.test(o.name)?3:v36IsGearShop(o)?2:1;
+ const used=[],rank=o=>o===v13MapSelected?20:o.feature==='drain'?8:/Home|Clock Tower|Village Gate|Bridge|Mall|School|Panchayat|Mandir|Summit Lake|Farmhouse|Salon|Ghat|Shegaon|Akola Heights/i.test(o.name)?3:v36IsGearShop(o)?2:1;
  const items=v13MapPoi().filter(v22AtlasAccept).sort((a,b)=>rank(b)-rank(a)), clean=o=>o.feature==='drain'?o.name.replace(/^Drain · /,'Drain: '):o.name.split(' · ')[0].replace('अकोला Clock Tower','Clock Tower');
  const box=(l,t,r,b)=>{k.beginPath();k.roundRect(l,t,r-l,b-t,4)};
  for(const o of items){
@@ -878,10 +879,10 @@ v13PaintMap=function(){
  for(let i=0;i<4;i++){k.beginPath();k.moveTo(0,-17);k.lineTo(3.8,-4);k.lineTo(0,0);k.lineTo(-3.8,-4);k.closePath();k.fillStyle=i===0?'#e8e4c9':'#aecacf80';k.fill();k.rotate(PI/2)}
  k.restore();k.font='700 11px system-ui';k.textAlign='center';k.fillStyle='#f2ecd5';k.fillText('N',compassX+(wide?-30:0),compassY+(wide?4:-27));
 };
-v13MapCenter={x:-3,z:170}
+v13MapCenter={x:46,z:170}
 
 paintMap=v13PaintMap;
-function v13MapPreset(mode){v13MapMode=mode;let mobile=innerWidth<600;v13MapCenter=mode==='village'?{x:-8,z:-15}:mode==='city'?{x:0,z:337}:{x:-3,z:170};v13MapZoom=!['village','city'].includes(mode)?1:mode==='city'?(mobile?1.08:1.12):(mobile?1.15:1.17);v13MapTop.querySelectorAll('[data-map]').forEach(b=>{b.classList.toggle('active',b.dataset.map===mode);b.setAttribute('aria-pressed',String(b.dataset.map===mode))});v13PaintMap();}
+function v13MapPreset(mode){v13MapMode=mode;let mobile=innerWidth<600;v13MapCenter=mode==='village'?{x:-8,z:-15}:mode==='city'?{x:0,z:337}:{x:46,z:170};v13MapZoom=!['village','city'].includes(mode)?1:mode==='city'?(mobile?1.08:1.12):(mobile?1.15:1.17);v13MapTop.querySelectorAll('[data-map]').forEach(b=>{b.classList.toggle('active',b.dataset.map===mode);b.setAttribute('aria-pressed',String(b.dataset.map===mode))});v13PaintMap();}
 function v13MapZoomAt(d,xp=innerWidth/2,yp=innerHeight/2){if(!v13MapProject)return;let {scale,cx,cy}=v13MapProject,dx=v13MapProject.wide?cy-yp:xp-cx,dz=v13MapProject.wide?xp-cx:yp-cy,wx=v13MapCenter.x+dx/scale,wz=v13MapCenter.z+dz/scale,old=v13MapZoom;v13MapZoom=T.MathUtils.clamp(v13MapZoom*d,v13MapProject.lower||.7,v13MapProject.upper||7);let ns=scale*v13MapZoom/old;v13MapCenter.x=wx-dx/ns;v13MapCenter.z=wz-dz/ns;v13PaintMap();}
 v13MapTop.querySelectorAll('[data-map]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.map==='all'));b.onclick=()=>v13MapPreset(b.dataset.map)});$('v13MapClose').onclick=toggleMap;$('v13MapPlus').onclick=()=>v13MapZoomAt(1.3);$('v13MapMinus').onclick=()=>v13MapZoomAt(1/1.3);$('v13MapFit').onclick=()=>v13MapPreset('all');$('v13MapHere').onclick=()=>{v13MapCenter={x,z};v13MapZoom=2.5;v13PaintMap()};
 $('v13MapDismiss').onclick=()=>{v13MapSelected=null;v13MapCard.hidden=true;v13PaintMap()};$('v13SetPoint').onclick=()=>{if(!v13MapSelected)return;v13Waypoint={x:v13MapSelected.a,z:v13MapSelected.b,name:v13MapSelected.name};v13PaintMap();v13MapCard.hidden=true;message('Waypoint · '+v13Waypoint.name)};$('v13FastTravel').onclick=()=>{if(!v13MapSelected)return;const o=v13MapSelected;if(travel(o)){v13MapCard.hidden=true;}else{$('v13MapPlace').textContent='No safe arrival nearby · choose another place';}};

@@ -115,7 +115,7 @@ for(let [i,site] of [...marketUpdate.shops.slice(0,10),...homes.slice(0,10)].ent
  for(let side of [-1,1])for(let d of [3.6,4.9,6.1]){let u=site.x+Math.cos(a)*d*side,z=site.z-Math.sin(a)*d*side;if(!found&&!roadNear(u,z,.75)&&[-.7,0,.7].every(t=>clearAt(u+Math.sin(a)*t,z+Math.cos(a)*t,.46,null)))found=[u,z]}
  if(found){let [bx,bz]=found,model=group(street,bx,ridgeHeight(bx,bz),bz),b={name:'Honda Activa',scoot:true,paint:v7Material(scooterColors[i%7]),model,x:bx,z:bz,a:a+PI,bx,bz,initial:a+PI};rides.push(b);v7RideAsset(b)}
 }
-function v7Park(){for(let b of rides){if(!b.stand)continue;let active=b===mounted;b.stand.visible=!active;if(!active){b.model.rotation.z=b.model.userData.parkLean;b.model.position.y=ridgeHeight(b.x,b.z)+.035}else{b.stand.visible=false}}}
+function v7Park(){for(let b of rides){if(!b.stand)continue;let active=b===mounted;b.stand.visible=!active;if(!active){b.model.rotation.z=b.model.userData.parkLean;b.model.position.y=b.parkHeight?b.parkHeight(b.x,b.z):ridgeHeight(b.x,b.z)+.035}else{b.stand.visible=false}}}
 v7Park();
 // Road truck: independently moving cargo vehicle with a driver and a real localized footprint.
 const cargoModel=group(street),v7Truck=routeFollower({...trafficRoutes.bus,stops:[]},5.8,1.2,Math.floor(trafficRoutes.bus.path.length*.66));

@@ -64,7 +64,7 @@
 // Mahadev entrance has its own bell; the village Ganesh bell is unchanged.
 {
  let lastBell=-10;
- action(-168,-71.1,1.9,()=>!flight&&!inside?'महादेव मंदिर · घंटा वाजवा':null,()=>{
+ action(-171.45,-69.81,1.70,()=>!flight&&!inside?'महादेव मंदिर · घंटा वाजवा':null,()=>{
   if(life-lastBell<3||!villageSounds.audible||villageSounds.muted)return;
   lastBell=life;message('महादेव मंदिर · घंटा');
   for(const [hz,vol,len] of [[403,.095,2.3],[641,.035,1.9],[1019,.040,1.65],[1483,.028,.97],[2256,.012,.56]])tone(hz,len,vol);
