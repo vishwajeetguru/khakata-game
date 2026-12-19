@@ -1,9 +1,10 @@
 // V27 player tools: safe checkpoints, photo poses and opt-in stamina.
 const kh27PlayerTools=(()=>{
- const finitePose=p=>p&&[p.a,p.b,p.w,p.h].every(Number.isFinite)&&Math.abs(p.a)<500&&p.b>=-175&&p.b<=389.7;
+ const finitePose=p=>p&&[p.a,p.b,p.w,p.h].every(Number.isFinite);
  const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('kh26.'+key))??fallback}catch{return fallback}};
  const save=(key,value)=>{try{localStorage.setItem('kh26.'+key,JSON.stringify(value))}catch{}};
  let saved=get('checkpoint',null),points=finitePose(saved)?[saved]:[],nextCheckpoint=0,nextStore=0;
+ let preserveSaved=points.length>0,resumeOrigin=null;
  let staminaOn=get('stamina',false)===true,stamina=100,winded=false;
  let poseName='',poseHeading=0,orbitTurn=0,orbitLift=.16,orbitDrag=null,photoClean=false;
 
@@ -33,9 +34,16 @@ const kh27PlayerTools=(()=>{
   return folk.some(q=>!q.mintReplacement&&!q.khRainHidden&&q.root.position.distanceToSquared({x:u,y:q.root.position.y,z:v})<.40)||
    mintPeople.some(q=>q.route&&Math.hypot(q.root.position.x-u,q.root.position.z-v)<.52);
  }
- function ground(u,v,r=.33){return Number.isFinite(u)&&Number.isFinite(v)&&v>=-175&&v<=389.7&&clearAt(u,v,r,null)&&!occupied(u,v)}
+ function ground(u,v,r=.33){return Number.isFinite(u)&&Number.isFinite(v)&&clearAt(u,v,r,null)&&!occupied(u,v)}
  function checkpoint(dt){
   if(!walking()||v18PhotoOn||window.kh26Locomotion?.air||life<nextCheckpoint)return;
+  // A reload starts at Village Gate. Do not overwrite the recovered spot just
+  // for rendering or standing there; start recording once the player leaves.
+  if(preserveSaved){
+   resumeOrigin??=[x,z];
+   if(Math.hypot(x-resumeOrigin[0],z-resumeOrigin[1])<2.7)return;
+   preserveSaved=false;
+  }
   nextCheckpoint=life+1.28;
   if(!ground(x,z,.39))return;
   if(points.length&&Math.hypot(x-points.at(-1).a,z-points.at(-1).b)<2.7)return;
