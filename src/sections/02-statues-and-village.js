@@ -861,8 +861,9 @@ const pumpX=-5.36,pumpZ=-26.65
  for(let y of [.38,1.28,2.64])B(iron,2.89,y,2.096,2.04,.044,.066)
  for(let i=0;i<6;i++)B(i%2?0xfff4cd:0xead8bf,2.125+i*.287,2.25-(i%3)*.066,2.142+i*.003,.328,.49,.009,0,0,.11*Math.sin(i*3))
  function sign(x,y,z,w,h,rows,bg='#ecc169',fg='#491e13',em=.75){
- let cv=document.createElement('canvas');cv.width=1536;cv.height=Math.round(1536*h/w)
- let k=cv.getContext('2d'),H=cv.height;k.fillStyle=bg;k.fillRect(0,0,1536,H);k.strokeStyle=k.fillStyle=fg;k.lineWidth=8;k.strokeRect(10,10,1516,H-20)
+ const ratio=kh47Mobile?.5:1;
+ let cv=document.createElement('canvas');cv.width=Math.round(1536*ratio);cv.height=Math.max(1,Math.round(1536*h/w*ratio))
+ let k=cv.getContext('2d'),H=1536*h/w;k.scale(ratio,ratio);k.fillStyle=bg;k.fillRect(0,0,1536,H);k.strokeStyle=k.fillStyle=fg;k.lineWidth=8;k.strokeRect(10,10,1516,H-20)
  k.textAlign='center';k.textBaseline='middle'
  for(let [txt,mid,size] of rows){k.font='bold '+Math.round(H*size)+'px "Noto Sans Devanagari",Mangal,sans-serif';k.fillText(txt,768,mid*H,1450)}
  let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4
@@ -1958,8 +1959,17 @@ $('officeGo').onclick=()=>{
 for(let list of batches.values()){
  let m=list[0].material,road=m.userData.type===6
  let g=new T.BufferGeometry(),count=list.reduce((n,a)=>n+a.geometry.attributes.position.count,0)
- let index=new Uint32Array(list.reduce((n,a)=>n+(a.geometry.index?.count||a.geometry.attributes.position.count),0))
- for(let k of ['position','normal','albedo','info','uv']){let size=k==='uv'?2:3;g.setAttribute(k,new T.BufferAttribute(new Float32Array(count*size),size))}
+ // Preserve positions, UVs, topology and High materials. On phones pack the
+ // lighting attributes to 16-bit so the first frame uploads less geometry.
+ const Index=kh47Mobile&&count<=65536?Uint16Array:Uint32Array;
+ let index=new Index(list.reduce((n,a)=>n+(a.geometry.index?.count||a.geometry.attributes.position.count),0))
+ for(let k of ['position','normal','albedo','info','uv']){
+  let size=k==='uv'?2:3, len=count*size;
+  const attribute=kh47Mobile&&k==='normal'?new T.BufferAttribute(new Int16Array(len),size,true)
+   :kh47Mobile&&(k==='albedo'||k==='info')?new T.Float16BufferAttribute(new Uint16Array(len),size)
+   :new T.BufferAttribute(new Float32Array(len),size);
+  g.setAttribute(k,attribute);
+ }
  let q=g.attributes,j=0,id=0,nm=new T.Matrix3()
  for(let a of list){
  let geo=a.geometry,at=geo.attributes,c=a.material.color,d=a.material.userData

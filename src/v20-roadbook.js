@@ -30,6 +30,7 @@
  $('kh20Reload')?.addEventListener('click',retry);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>shift(1),5600);
  window.kh24ShowError=message=>{
+  window.kh53ClearLaunch?.();
   stop();
   const l=$('loader');if(!l){if(document.querySelector('.kh20RuntimeError'))return;const a=document.createElement('div');a.className='kh20RuntimeError';a.setAttribute('role','alert');const s=document.createElement('span');s.textContent=message;const b=document.createElement('button');b.textContent=retryLabel;b.onclick=retry;a.append(s,b);document.body.append(a);return;}
   const msg=$('step'),hint=$('v11Hint');l.dataset.state='error';msg.textContent='Unable to load game: '+message;
@@ -60,7 +61,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V52 / MOBILE PERFORMANCE');
+  const stamp=el('div','kh20MenuStamp','V53 / STABLE LAUNCH');
   const profile=el('div','kh26PauseProfile');profile.append(el('span','','PLAYER'));
   const pname=el('strong','',window.kh26GetPlayerName?.()||'VISHWAJWET');pname.dataset.kh26PlayerName='';profile.append(pname);
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));

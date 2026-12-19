@@ -10,8 +10,32 @@
   document.write(template.innerHTML);
   return;
  }
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
+ // A browser-process restart can bypass JavaScript error handlers. Keep one
+ // short-lived tab-local marker, never an account setting or a game save.
+ const launchKey='kh53LaunchPending',launchTTL=3*60*1000;
+ const rescue=new URLSearchParams(location.search).get('graphics')==='mobile-safe';
+ let hold=false;
+ if(ios)try{
+  const age=Date.now()-Number(sessionStorage.getItem(launchKey));
+  hold=age>=0&&age<launchTTL;
+ }catch{}
+ function clearLaunch(){try{sessionStorage.removeItem(launchKey);}catch{}}
+ if(ios){
+  window.kh53ClearLaunch=clearLaunch;
+  // A normal navigation is not an interrupted launch.
+  window.addEventListener('pagehide',clearLaunch);
+ }
+ function offerResume(){
+  safeLabel('Launch interrupted','The last start did not finish. Choose how to open Khakata.');
+  const button=document.createElement('button');
+  button.id='kh53Continue';button.type='button';button.className='kh20Retry';button.textContent=rescue?'Continue in Mobile Safe':'Continue with High Graphics';
+  button.addEventListener('click',()=>{hold=false;clearLaunch();button.remove();const safe=$('kh20Reload');safe.hidden=true;queue();},{once:true});
+  const retry=$('kh20Reload');retry.before(button);retry.textContent='Try Mobile Safe mode';retry.hidden=rescue;
+ }
  function addScript(src){
   return new Promise((resolve,reject)=>{
+   if(ios&&src==='assets/models/textures/payload-003.js')src='assets/models/textures/payload-003-mobile.js?v=V53-Stable-Launch';
    const tag=document.createElement('script');let done=false;
    const timer=setTimeout(()=>finish(new Error('Download timed out: '+src)),25000);
    function finish(err){if(done)return;done=true;clearTimeout(timer);tag.remove();if(err)reject(err);else resolve();}
@@ -39,9 +63,12 @@
   window.kh49Player={model,buffer};
  }
  async function start(){
-  if(started||document.hidden||window.KHMobileLayout.portrait())return;
+  if(started||hold||document.hidden||window.KHMobileLayout.portrait())return;
+  if(ios)try{sessionStorage.setItem(launchKey,String(Date.now()));}catch{}
   started=true;clearInterval(rotationProbe);const useRig=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
-  const sources=elements.map(x=>x.getAttribute('src')).filter(Boolean);
+  const sources=elements.map(x=>x.getAttribute('src')).filter(src=>src&&
+   src!=='assets/models/textures/payload-008.js'&&
+   !(ios&&src==='assets/models/vehicles/bus.js'));
   const active=sources.filter(src=>!useRig||!src.startsWith('assets/models/player/veer-'));
   let count=0;
   safeLabel('Downloading game files','Landscape ready. Loading required game files.');
@@ -67,7 +94,7 @@
   }
  }
  function queue(){
-  if(started)return;clearTimeout(stableTimer);stableTimer=null;
+  if(started||hold)return;clearTimeout(stableTimer);stableTimer=null;
   if(!document.hidden&&!window.KHMobileLayout.portrait())stableTimer=setTimeout(()=>{stableTimer=null;start();},420);
  }
  const landscape=matchMedia('(orientation:landscape)');
@@ -78,5 +105,5 @@
  document.addEventListener('visibilitychange',queue);
  // Some embedded WebKit views settle their media query after the last resize event.
  rotationProbe=setInterval(()=>{if(!stableTimer&&!started)queue();},250);
- queue();
+ if(hold)offerResume();else queue();
 })();

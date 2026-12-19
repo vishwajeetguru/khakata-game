@@ -604,8 +604,10 @@ const riderScene=new T.Scene(),riderCam=new T.OrthographicCamera(-1,1,1,-1,.1,10
 riderCam.position.z=10
 async function makeView(src,isScoot){
  let pic=new Image();pic.src=src;await pic.decode()
- let root=group(rider),w=pic.width,h=pic.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
- let ctx=canvas.getContext('2d')
+ let root=group(rider),w=pic.width,h=pic.height,canvas=document.createElement('canvas');
+ const ratio=kh47Mobile?Math.min(1,768/Math.max(w,h)):1;
+ canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));
+ let ctx=canvas.getContext('2d');ctx.scale(ratio,ratio)
  if(!isScoot){
  let outline=new Path2D('M286 616 L321 599 345 584 353 555 376 508 Q383 483 411 492 Q428 470 443 476 Q458 451 481 465 Q501 453 520 462 Q547 454 555 480 L615 458 621 439 638 437 635 432 583 443 513 451 Q496 450 510 435 L595 426 656 410 700 399 721 397 711 363 Q707 351 693 346 L550 297 557 281 699 334 Q717 340 725 360 L741 406 748 415 Q776 394 811 392 L859 400 900 411 894 385 A55 47 0 0 1 983 349 Q1026 337 1064 349 A55 47 0 0 1 1151 386 L1145 413 1195 399 1241 389 1290 402 1293 367 1308 352 1320 349 Q1326 334 1378 355 L1494 284 1502 298 1387 355 1376 405 1418 423 1480 430 1535 440 Q1554 457 1532 462 L1459 449 1416 441 1431 460 1496 486 Q1495 454 1539 462 Q1564 454 1584 467 Q1607 455 1623 476 Q1652 473 1663 495 Q1686 485 1698 526 L1720 579 1781 616 1638 616 1495 577 Q1455 565 1466 525 L1394 501 1366 518 1317 490 1302 467 1258 461 1253 488 1191 495 1148 516 1137 595 1176 616 874 616 910 593 903 514 845 496 794 487 787 462 744 470 731 493 685 519 657 495 588 523 Q602 552 562 573 L479 615 Z')
  for(let x of [478,1581]){outline.moveTo(x+86,260);outline.ellipse(x,260,86,79,0,0,Math.PI*2)}
@@ -637,7 +639,16 @@ async function makeView(src,isScoot){
  if(isScoot)dial(883,297,202,120,'km/h',1)
  else{dial(947,382,46,160,'km/h',.83);dial(1099,382,46,8,'×1000 rpm',.83)}
  return {root,needles}}
-const [bikeView,scootView]=await Promise.all([makeView(window.KHAssets["textures/payload-007"],false),makeView(window.KHAssets["textures/payload-008"],true)])
+// The motorcycle already uses its 3D cockpit. Only the scooter still needs a picture.
+let scootView=null,scootViewPending=false,scootViewRetryAt=0;
+if(!kh47Mobile)scootView=await makeView(window.KHAssets["textures/payload-008"],true);
+function kh53LoadScooterView(){
+ if(scootViewPending||performance.now()<scootViewRetryAt)return;
+ scootViewPending=true;
+ window.kh47Stream.load('textures/payload-008').then(src=>makeView(src,true)).then(view=>{
+  scootView=view;delete window.KHAssets['textures/payload-008'];
+ }).catch(()=>{scootViewRetryAt=performance.now()+45000;}).finally(()=>{scootViewPending=false;});
+}
 const rideBikeScene=new T.Scene(),rideBikeRoot=group(rideBikeScene),rideBikeEye=new T.PerspectiveCamera(70,1,.045,8);
 lightRig(rideBikeScene);rideBikeRoot.rotation.y=PI;makeVehicleModel('red-commuter-motorcycle',rideBikeRoot,2.01);
 function showBars(){
@@ -647,12 +658,10 @@ function showBars(){
   rideBikeEye.rotation.set(-.19,0,lean*.60,'YXZ');
   renderer.autoClear=false;renderer.clearDepth();renderer.render(rideBikeScene,rideBikeEye);renderer.autoClear=true;return
  }
- let sc=!!mounted.scoot,v=sc?scootView:bikeView,s=Math.abs(velocity)
- bikeView.root.visible=!sc;scootView.root.visible=sc
- let k=Math.min(camera.aspect/(sc?1050:782),1/(sc?740:395))
- rider.scale.set(k,k,1);rider.position.y=-1-k*(sc?218:8)+.002*Math.sin(life*24);rider.rotation.z=lean*.53
- v.needles[0].rotation.z=-PI*(.75+1.5*s*3.6/(sc?120:160))
- if(!sc)v.needles[1].rotation.z=-PI*(.75+1.5*(1.2+s*.34)/8)
+ if(!scootView){kh53LoadScooterView();return;}
+ let k=Math.min(camera.aspect/1050,1/740)
+ rider.scale.set(k,k,1);rider.position.y=-1-k*218+.002*Math.sin(life*24);rider.rotation.z=lean*.53
+ scootView.needles[0].rotation.z=-PI*(.75+1.5*Math.abs(velocity)*3.6/120)
  riderCam.left=-camera.aspect;riderCam.right=camera.aspect;riderCam.updateProjectionMatrix()
  renderer.autoClear=false;renderer.clearDepth();renderer.render(riderScene,riderCam);renderer.autoClear=true
 }

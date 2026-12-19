@@ -81,7 +81,7 @@
   return 'Unknown cheat code';
  }
  function testURL(enabled,code){
-  const u=new URL(location.href);u.searchParams.set('v','V52-Mobile-Performance');
+  const u=new URL(location.href);u.searchParams.set('v','V53-Stable-Launch');
   u.searchParams.delete('cheat');u.searchParams.delete('test');
   if(enabled){u.searchParams.set('test','1');if(known.has(code))u.searchParams.set('cheat',code);}
   return u.href;

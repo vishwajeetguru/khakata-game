@@ -421,8 +421,8 @@ function home(X,Z,angle,style=4){
  const business=style<4,stall=style<2,upper=style===3||style===6||style===8&&rand()<.5,flat=style===3||style===6||style===1||style===7&&rand()<.5
  let w=business?6.7:5.82+rand()*.95,H=upper?5.82:3.18+rand()*.27
  function sign(x,y,z,W,D,main,sub,bg,fg){
-  const el=document.createElement('canvas');el.width=1152;el.height=256
-  const g=el.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,1152,256);g.strokeStyle=g.fillStyle=fg;g.lineWidth=6;g.strokeRect(10,10,1132,236)
+  const ratio=kh47Mobile?.5:1,el=document.createElement('canvas');el.width=1152*ratio;el.height=256*ratio
+  const g=el.getContext('2d');g.scale(ratio,ratio);g.fillStyle=bg;g.fillRect(0,0,1152,256);g.strokeStyle=g.fillStyle=fg;g.lineWidth=6;g.strokeRect(10,10,1132,236)
   g.textAlign='center';g.font='bold 133px "Noto Sans Devanagari", Mangal, sans-serif';g.fillText(main,576,150,1090)
   g.font='bold 48px "Noto Sans Devanagari", Mangal, sans-serif';g.fillText(sub,576,218,1080)
   const tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
@@ -1688,8 +1688,9 @@ const pumpX=-5.36,pumpZ=-26.65
  for(let y of [.38,1.28,2.64])B(iron,2.89,y,2.096,2.04,.044,.066)
  for(let i=0;i<6;i++)B(i%2?0xfff4cd:0xead8bf,2.125+i*.287,2.25-(i%3)*.066,2.142+i*.003,.328,.49,.009,0,0,.11*Math.sin(i*3))
  function sign(x,y,z,w,h,rows,bg='#ecc169',fg='#491e13',em=.75){
- let cv=document.createElement('canvas');cv.width=1536;cv.height=Math.round(1536*h/w)
- let k=cv.getContext('2d'),H=cv.height;k.fillStyle=bg;k.fillRect(0,0,1536,H);k.strokeStyle=k.fillStyle=fg;k.lineWidth=8;k.strokeRect(10,10,1516,H-20)
+ const ratio=kh47Mobile?.5:1;
+ let cv=document.createElement('canvas');cv.width=Math.round(1536*ratio);cv.height=Math.max(1,Math.round(1536*h/w*ratio))
+ let k=cv.getContext('2d'),H=1536*h/w;k.scale(ratio,ratio);k.fillStyle=bg;k.fillRect(0,0,1536,H);k.strokeStyle=k.fillStyle=fg;k.lineWidth=8;k.strokeRect(10,10,1516,H-20)
  k.textAlign='center';k.textBaseline='middle'
  for(let [txt,mid,size] of rows){k.font='bold '+Math.round(H*size)+'px "Noto Sans Devanagari",Mangal,sans-serif';k.fillText(txt,768,mid*H,1450)}
  let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4
@@ -2785,8 +2786,17 @@ $('officeGo').onclick=()=>{
 for(let list of batches.values()){
  let m=list[0].material,road=m.userData.type===6
  let g=new T.BufferGeometry(),count=list.reduce((n,a)=>n+a.geometry.attributes.position.count,0)
- let index=new Uint32Array(list.reduce((n,a)=>n+(a.geometry.index?.count||a.geometry.attributes.position.count),0))
- for(let k of ['position','normal','albedo','info','uv']){let size=k==='uv'?2:3;g.setAttribute(k,new T.BufferAttribute(new Float32Array(count*size),size))}
+ // Preserve positions, UVs, topology and High materials. On phones pack the
+ // lighting attributes to 16-bit so the first frame uploads less geometry.
+ const Index=kh47Mobile&&count<=65536?Uint16Array:Uint32Array;
+ let index=new Index(list.reduce((n,a)=>n+(a.geometry.index?.count||a.geometry.attributes.position.count),0))
+ for(let k of ['position','normal','albedo','info','uv']){
+  let size=k==='uv'?2:3, len=count*size;
+  const attribute=kh47Mobile&&k==='normal'?new T.BufferAttribute(new Int16Array(len),size,true)
+   :kh47Mobile&&(k==='albedo'||k==='info')?new T.Float16BufferAttribute(new Uint16Array(len),size)
+   :new T.BufferAttribute(new Float32Array(len),size);
+  g.setAttribute(k,attribute);
+ }
  let q=g.attributes,j=0,id=0,nm=new T.Matrix3()
  for(let a of list){
  let geo=a.geometry,at=geo.attributes,c=a.material.color,d=a.material.userData
@@ -3540,8 +3550,10 @@ const riderScene=new T.Scene(),riderCam=new T.OrthographicCamera(-1,1,1,-1,.1,10
 riderCam.position.z=10
 async function makeView(src,isScoot){
  let pic=new Image();pic.src=src;await pic.decode()
- let root=group(rider),w=pic.width,h=pic.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
- let ctx=canvas.getContext('2d')
+ let root=group(rider),w=pic.width,h=pic.height,canvas=document.createElement('canvas');
+ const ratio=kh47Mobile?Math.min(1,768/Math.max(w,h)):1;
+ canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));
+ let ctx=canvas.getContext('2d');ctx.scale(ratio,ratio)
  if(!isScoot){
  let outline=new Path2D('M286 616 L321 599 345 584 353 555 376 508 Q383 483 411 492 Q428 470 443 476 Q458 451 481 465 Q501 453 520 462 Q547 454 555 480 L615 458 621 439 638 437 635 432 583 443 513 451 Q496 450 510 435 L595 426 656 410 700 399 721 397 711 363 Q707 351 693 346 L550 297 557 281 699 334 Q717 340 725 360 L741 406 748 415 Q776 394 811 392 L859 400 900 411 894 385 A55 47 0 0 1 983 349 Q1026 337 1064 349 A55 47 0 0 1 1151 386 L1145 413 1195 399 1241 389 1290 402 1293 367 1308 352 1320 349 Q1326 334 1378 355 L1494 284 1502 298 1387 355 1376 405 1418 423 1480 430 1535 440 Q1554 457 1532 462 L1459 449 1416 441 1431 460 1496 486 Q1495 454 1539 462 Q1564 454 1584 467 Q1607 455 1623 476 Q1652 473 1663 495 Q1686 485 1698 526 L1720 579 1781 616 1638 616 1495 577 Q1455 565 1466 525 L1394 501 1366 518 1317 490 1302 467 1258 461 1253 488 1191 495 1148 516 1137 595 1176 616 874 616 910 593 903 514 845 496 794 487 787 462 744 470 731 493 685 519 657 495 588 523 Q602 552 562 573 L479 615 Z')
  for(let x of [478,1581]){outline.moveTo(x+86,260);outline.ellipse(x,260,86,79,0,0,Math.PI*2)}
@@ -3573,7 +3585,16 @@ async function makeView(src,isScoot){
  if(isScoot)dial(883,297,202,120,'km/h',1)
  else{dial(947,382,46,160,'km/h',.83);dial(1099,382,46,8,'×1000 rpm',.83)}
  return {root,needles}}
-const [bikeView,scootView]=await Promise.all([makeView(window.KHAssets["textures/payload-007"],false),makeView(window.KHAssets["textures/payload-008"],true)])
+// The motorcycle already uses its 3D cockpit. Only the scooter still needs a picture.
+let scootView=null,scootViewPending=false,scootViewRetryAt=0;
+if(!kh47Mobile)scootView=await makeView(window.KHAssets["textures/payload-008"],true);
+function kh53LoadScooterView(){
+ if(scootViewPending||performance.now()<scootViewRetryAt)return;
+ scootViewPending=true;
+ window.kh47Stream.load('textures/payload-008').then(src=>makeView(src,true)).then(view=>{
+  scootView=view;delete window.KHAssets['textures/payload-008'];
+ }).catch(()=>{scootViewRetryAt=performance.now()+45000;}).finally(()=>{scootViewPending=false;});
+}
 const rideBikeScene=new T.Scene(),rideBikeRoot=group(rideBikeScene),rideBikeEye=new T.PerspectiveCamera(70,1,.045,8);
 lightRig(rideBikeScene);rideBikeRoot.rotation.y=PI;makeVehicleModel('red-commuter-motorcycle',rideBikeRoot,2.01);
 function showBars(){
@@ -3583,12 +3604,10 @@ function showBars(){
   rideBikeEye.rotation.set(-.19,0,lean*.60,'YXZ');
   renderer.autoClear=false;renderer.clearDepth();renderer.render(rideBikeScene,rideBikeEye);renderer.autoClear=true;return
  }
- let sc=!!mounted.scoot,v=sc?scootView:bikeView,s=Math.abs(velocity)
- bikeView.root.visible=!sc;scootView.root.visible=sc
- let k=Math.min(camera.aspect/(sc?1050:782),1/(sc?740:395))
- rider.scale.set(k,k,1);rider.position.y=-1-k*(sc?218:8)+.002*Math.sin(life*24);rider.rotation.z=lean*.53
- v.needles[0].rotation.z=-PI*(.75+1.5*s*3.6/(sc?120:160))
- if(!sc)v.needles[1].rotation.z=-PI*(.75+1.5*(1.2+s*.34)/8)
+ if(!scootView){kh53LoadScooterView();return;}
+ let k=Math.min(camera.aspect/1050,1/740)
+ rider.scale.set(k,k,1);rider.position.y=-1-k*218+.002*Math.sin(life*24);rider.rotation.z=lean*.53
+ scootView.needles[0].rotation.z=-PI*(.75+1.5*Math.abs(velocity)*3.6/120)
  riderCam.left=-camera.aspect;riderCam.right=camera.aspect;riderCam.updateProjectionMatrix()
  renderer.autoClear=false;renderer.clearDepth();renderer.render(riderScene,riderCam);renderer.autoClear=true
 }
@@ -16992,7 +17011,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
   return 'Unknown cheat code';
  }
  function testURL(enabled,code){
-  const u=new URL(location.href);u.searchParams.set('v','V52-Mobile-Performance');
+  const u=new URL(location.href);u.searchParams.set('v','V53-Stable-Launch');
   u.searchParams.delete('cheat');u.searchParams.delete('test');
   if(enabled){u.searchParams.set('test','1');if(known.has(code))u.searchParams.set('cheat',code);}
   return u.href;
@@ -17207,6 +17226,8 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)k
  });
  kh25Optional('DSLR photo overlay',()=>window.kh30PhotoFrame?.(dt));
  badgeTick();frames++;
+ // A few presented frames, not just successful downloads, mean startup finished.
+ if(frames>=8&&window.ready&&window.kh53ClearLaunch){window.kh53ClearLaunch();delete window.kh53ClearLaunch;}
 }
 window.review={get tractors(){return tractorStatus()},tractorStep(seconds){for(let i=0;i<Math.ceil(seconds/.1);i++)tractorsStep(.1,true);return tractorStatus()},get market(){return marketUpdate},get power(){return villagePower},get traffic(){let b=villageTraffic.bus,v=villageTraffic.vendor;const info=f=>({position:[f.u,f.v],heading:f.heading,progress:f.i,routeLength:f.route.length,stops:f.data.stops.length,stopped:f.wait,stop:f.stop,visited:f.visited,laps:f.laps,speed:f.speed,signs:f.signs});return {bus:info(b),vendor:info(v),stall:villageTraffic.stall,audio:v.audio()}},trafficStep(seconds){for(let i=0;i<Math.ceil(seconds*8);i++){life+=.125;villageTraffic.bus.testStep(.125);villageTraffic.vendor.testStep(.125)}},get vehicleAssets(){return {autos:autoModels.map(n=>({position:n.position.toArray(),model:n.userData.vehicleAsset})),bikes:rides.filter(n=>!n.scoot&&n.model.userData.vehicleAsset).map(n=>({name:n.name,position:n.model.position.toArray(),model:n.model.userData.vehicleAsset,visible:n.model.visible})),panipuri:paniInfo}},get lifeNPC(){return mintPeople.map(n=>({name:n.name,id:n.id,pos:n.root.position.toArray(),route:n.route?.targets.length,target:n.route?.targets[n.route.index]?.kind,visited:n.route?.visited,waiting:n.route?.wait,phase:n.gait,walking:n.route?.moving,fail:n.route?.failures}))},get homes(){return houseDoors},get homeApproach(){return homes.map(h=>{let id=snap(h.point);return {house:[h.x,h.z],wanted:h.point,actual:id>=0?coords(id):null,distance:id>=0?Math.hypot(coords(id)[0]-h.point[0],coords(id)[1]-h.point[1]):null}})},get roadway(){return roadWorkInfo},npcStep(seconds){for(let i=0;i<Math.ceil(seconds*20);i++){life+=.05;lifeWalkTick(.05)}},npcAt(i){let n=mintPeople[i];x=n.root.position.x+Math.sin(n.root.rotation.y)*3.2;z=n.root.position.z+Math.cos(n.root.rotation.y)*3.2;yaw=n.root.rotation.y;pitch=-.12;sway=0},get mint(){return mintInstances.map(n=>({id:n.id,name:n.name,pos:n.root.position.toArray(),angle:n.angle,height:n.height,foot:n.foot,visible:n.model.visible,triangles:n.model.geometry.index.count/3,prop:n.prop}))},mintView(i,dist=2.5){const n=mintInstances[i],a=n.root.rotation.y;x=n.root.position.x+Math.sin(a)*dist;z=n.root.position.z+Math.cos(a)*dist;yaw=a;pitch=Math.atan2(n.height*.54-1.65,dist);sway=0},get nearbyMint(){return nearestPerson()?.name},get cattle(){return [...companions.values()].filter(a=>a.realistic).map(a=>({name:a.name,position:a.root.position.toArray(),heading:a.root.rotation.y,visible:a.realistic.model.visible,triangles:a.realistic.model.geometry.index.count/3,feed:a.fed,phase:a.phase}))},get room(){return [inside,px,pz]},toggleMap,get keys(){return keys},hillRoad,sites,outskirts,ridgeHeight,clearAt,blocks,stops,travel,get control(){return controlled?.name},get active(){return valOf(nearestAct()?.label)},get voice(){return [!!speechBuffer,!!speaker,spoken]},visitTick,get visit(){return visit},get hour(){return hour},get crowd(){return folk.map(n=>[n.name,n.root.position.x,n.root.position.z])},get ride(){return [mounted?.name,velocity,rides.map(b=>[b.x,b.z,b.model.visible])]},walk,draw,camera,get state(){return [x,z,yaw,pitch,goal,frames,out[0]]},pose(u,v,w,h){x=center(v)+u;z=v;yaw=w;pitch=h;sway=0},move(code,n){keys[code]=true;for(let i=0;i<n;i++){life+=1/60;walk(1/60);crowdTick(1/60)};keys[code]=false}}
 

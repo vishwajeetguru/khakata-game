@@ -421,8 +421,8 @@ function home(X,Z,angle,style=4){
  const business=style<4,stall=style<2,upper=style===3||style===6||style===8&&rand()<.5,flat=style===3||style===6||style===1||style===7&&rand()<.5
  let w=business?6.7:5.82+rand()*.95,H=upper?5.82:3.18+rand()*.27
  function sign(x,y,z,W,D,main,sub,bg,fg){
-  const el=document.createElement('canvas');el.width=1152;el.height=256
-  const g=el.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,1152,256);g.strokeStyle=g.fillStyle=fg;g.lineWidth=6;g.strokeRect(10,10,1132,236)
+  const ratio=kh47Mobile?.5:1,el=document.createElement('canvas');el.width=1152*ratio;el.height=256*ratio
+  const g=el.getContext('2d');g.scale(ratio,ratio);g.fillStyle=bg;g.fillRect(0,0,1152,256);g.strokeStyle=g.fillStyle=fg;g.lineWidth=6;g.strokeRect(10,10,1132,236)
   g.textAlign='center';g.font='bold 133px "Noto Sans Devanagari", Mangal, sans-serif';g.fillText(main,576,150,1090)
   g.font='bold 48px "Noto Sans Devanagari", Mangal, sans-serif';g.fillText(sub,576,218,1080)
   const tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
