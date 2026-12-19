@@ -10,7 +10,7 @@ const kh28Emotes=[
 ];
 const kh26SocialClips=Object.fromEntries(kh28Emotes.map(([k,label,clip,secs])=>[k,[clip,secs,label]]));
 let kh26Social='',kh26SocialUntil=0,kh26IdleAt=5,kh26IdleTill=0,kh26Focus=null,kh28Focus=0,kh28Page=0,kh28PriorFocus=null;
-function kh26FreeFeet(){return !inside&&!flight&&!mounted&&!controlled&&!mapOpen&&!settings.open&&!prayerActive&&!v12Mode&&!v18PhotoOn;}
+function kh26FreeFeet(){return !inside&&!flight&&!mounted&&!controlled&&!mapOpen&&!settings.open&&!prayerActive&&!v18PhotoOn;}
 kh26LifePanel.className='kh26Life';kh26LifePanel.setAttribute('aria-label','Player actions');document.body.append(kh26LifePanel);
 kh26LifeToggle.type='button';kh26LifeToggle.textContent='Actions · Z';kh26LifeToggle.setAttribute('aria-controls','kh28Wheel');
 kh26LifePanel.append(kh26LifeToggle);kh26LifeMenu.id='kh28Wheel';kh26LifeMenu.hidden=true;kh26LifeMenu.setAttribute('role','dialog');kh26LifeMenu.setAttribute('aria-modal','true');kh26LifeMenu.setAttribute('aria-label','Action wheel');document.body.append(kh26LifeMenu);
@@ -97,7 +97,7 @@ window.addEventListener('keydown',e=>{
   else if(e.code==='Space'||e.code==='Enter')kh28Emote(kh28Focus);
   return;
  }
- if(!mapOpen&&!settings.open&&!v18PhotoOn&&!v12Mode&&window.kh27VehicleKey?.(e.code)){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);return;}
+ if(!mapOpen&&!settings.open&&!v18PhotoOn&&window.kh27VehicleKey?.(e.code)){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);return;}
  if(!kh26FreeFeet())return;
  if(e.code==='KeyZ'){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(kh26LifeMenu.hidden);}
  if(e.code==='KeyF'){const f=kh26Interaction();if(f){e.preventDefault();e.stopImmediatePropagation();kh26LifeShow(false);f.run();}}

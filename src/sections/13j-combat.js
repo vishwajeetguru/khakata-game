@@ -24,7 +24,7 @@ body.clean #kh28Kit,body.clean #kh28Reticle,body.kh26TakingPhoto #kh28Kit,body.k
 document.head.append(kh28Style);
 const kh28Hud=document.createElement('div'),kh28Reticle=document.createElement('div');
 kh28Hud.id='kh28Kit';kh28Hud.hidden=true;kh28Reticle.id='kh28Reticle';kh28Reticle.hidden=true;kh28Reticle.setAttribute('aria-hidden','true');document.body.append(kh28Hud,kh28Reticle);
-function kh28Allowed(){return !!window.ready&&!window.freeze&&!inside&&!settings.open&&!mapOpen&&!v18PhotoOn&&!flight&&!mounted&&!controlled&&!kh27Seat&&!prayerActive&&!v12Mode&&!window.kh28WheelOpen?.()&&!window.kh26PoseLocked?.();}
+function kh28Allowed(){return !!window.ready&&!window.freeze&&!inside&&!settings.open&&!mapOpen&&!v18PhotoOn&&!flight&&!mounted&&!controlled&&!kh27Seat&&!prayerActive&&!window.kh28WheelOpen?.()&&!window.kh26PoseLocked?.();}
 // Only designated in-game precincts holster combat; ordinary movement and items stay usable.
 const kh43ProtectedZones=[[-31,-53,7.5],[-75,-24,7.5],[86,-24,8],[-168,-75,8.5],[0,-14,3.8],[45,14.3,4.5]];
 function kh43ProtectedAt(u,v){return kh43ProtectedZones.some(([a,b,r])=>(u-a)**2+(v-b)**2<r*r);}

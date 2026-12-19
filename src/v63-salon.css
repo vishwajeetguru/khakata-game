@@ -1,0 +1,8 @@
+#kh63SalonHUD{position:fixed;z-index:16;left:50%;top:max(15px,env(safe-area-inset-top));transform:translateX(-50%);max-width:min(390px,calc(100vw - 30px));box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:5px 6px 5px 11px;background:#142330c9;border:1px solid #b3c5cf58;border-radius:12px;color:#eff4f5;box-shadow:0 4px 18px #10182060;font:650 12px system-ui;pointer-events:auto}
+#kh63SalonHUD[hidden]{display:none!important}
+#kh63SalonHUD span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#kh63SalonHUD button{min-height:34px;border:1px solid #d8e1e75c;border-radius:8px;background:#314956d9;color:#fff;font:650 12px system-ui;padding:0 10px;cursor:pointer}
+#kh63SalonHUD button:disabled{opacity:.54;cursor:default}
+#kh63SalonHUD button:focus-visible{outline:2px solid #ffd47f;outline-offset:2px}
+@media(max-width:620px){#kh63SalonHUD{top:max(127px,calc(env(safe-area-inset-top) + 98px))}}
+@media(pointer:coarse){#kh63SalonHUD button{min-height:40px}}

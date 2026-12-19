@@ -3,11 +3,11 @@
  const plaza=[-168,-65],junction=[-168,-62.4],entrance=[-168,-71.37],scope=group(street);
  scope.name='Hill Mandir bazaar';scope.visible=false;
  const stalls=[
-  {id:'marigold',at:[-171.00,-69.62],a:PI/2,half:[1.16,.76],name:'झेंडू · शेवंती',order:'झेंडू आणि शेवंतीचा हार',say:'ताजे झेंडू आणि शेवंतीचे हार!'},
-  {id:'rose',at:[-171.00,-66.72],a:PI/2,half:[1.16,.76],name:'गुलाब · मोगरा',order:'गुलाब आणि मोगऱ्याचा गजरा',say:'गुलाब, मोगरा आणि गजरे मिळतील!'},
-  {id:'puja',at:[-171.00,-63.82],a:PI/2,half:[1.16,.76],name:'पूजा साहित्य',order:'नारळ, गुलाल आणि कुंकू',say:'नारळ, गुलाल, कुंकू, उदबत्ती आणि दिवे!'},
-  {id:'snack',at:[-164.45,-66.74],a:-PI/2,half:[1.16,.82],name:'गरम नाश्ता',order:'वडापाव आणि भजी',say:'गरम भजी, वडापाव आणि भेळ!'},
-  {id:'pani',at:[-164.71,-70.00],a:-PI/2,half:[.81,1.76],name:'पाणीपुरी',order:'एक प्लेट पाणीपुरी',say:'एक प्लेट पाणीपुरी तयार आहे!'}
+  {id:'marigold',at:[-159.60,-50.95],a:PI,half:[1.16,.76],name:'झेंडू · शेवंती',order:'झेंडू आणि शेवंतीचा हार',say:'ताजे झेंडू आणि शेवंतीचे हार!'},
+  {id:'rose',at:[-156.72,-50.95],a:PI,half:[1.16,.76],name:'गुलाब · मोगरा',order:'गुलाब आणि मोगऱ्याचा गजरा',say:'गुलाब, मोगरा आणि गजरे मिळतील!'},
+  {id:'puja',at:[-153.84,-50.95],a:PI,half:[1.16,.76],name:'पूजा साहित्य',order:'नारळ, गुलाल आणि कुंकू',say:'नारळ, गुलाल, कुंकू, उदबत्ती आणि दिवे!'},
+  {id:'snack',at:[-150.96,-50.95],a:PI,half:[1.16,.82],name:'गरम नाश्ता',order:'वडापाव आणि भजी',say:'गरम भजी, वडापाव आणि भेळ!'},
+  {id:'pani',at:[-148.08,-50.95],a:PI,half:[1.76,.81],name:'पाणीपुरी',order:'एक प्लेट पाणीपुरी',say:'एक प्लेट पाणीपुरी तयार आहे!'}
  ];
  const service=(s,depth=1.75,side=0)=>[s.at[0]+Math.sin(s.a)*depth+Math.cos(s.a)*side,s.at[1]+Math.cos(s.a)*depth-Math.sin(s.a)*side];
  const planar=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -15,7 +15,36 @@
  const walkers=[],vendors=[],vehicles=[],seatCount=2,orders={};
  const states={built:false,visible:false,arrivals:{auto:0,taxi:0,foot:0},departures:0,darshan:0,eating:0,shops:{}};
  const marketName='Hill Mandir Bazaar';
- destination(marketName,-168,-62.3,0,-.05);iconTypes.push('market');point(...plaza,marketName);
+ destination(marketName,-158.25,-53.17,PI,-.05);iconTypes.push('market');point(-154.25,-51.08,marketName);
+ const parkingName='Mahadev Ridge Parking',hattiName='हत्तीखाना · Hattikhana';
+ destination(parkingName,-165.8,-51.63,0,-.07);iconTypes.push('auto');point(-166.1,-48.8,parkingName);
+ destination(hattiName,-173.83,-45.43,PI/2,-.10);iconTypes.push('cow');point(-181.7,-45.5,hattiName);
+ const parkSpots=[
+  {u:-172.12,w:-46.75,kind:'car',c:0x716349},
+  {u:-169.15,w:-46.75,kind:'car',c:0xa3aaa2},
+  {u:-166.64,w:-46.65,kind:'moto',c:0x931d29},
+  {u:-165.36,w:-46.65,kind:'moto',c:0x415360},
+  {u:-164.06,w:-46.75,kind:'cycle',c:0x59794c},
+  {u:-163.19,w:-46.75,kind:'cycle',c:0x9e7242}
+ ];
+ const siteRails=[
+  [-173.60,-52.55,-169.95,-52.55],[-163.7,-52.55,-162.36,-52.55],
+  [-173.60,-52.55,-173.60,-44.50],[-173.60,-44.50,-162.36,-44.50],[-162.36,-44.50,-162.36,-52.55],
+  [-188.40,-50,-175,-50],[-175,-50,-175,-41],[-175,-41,-188.40,-41],[-188.40,-41,-188.40,-50],
+ ];
+ for(const [ax,az,bx,bz] of siteRails){
+  const n=Math.ceil(Math.hypot(bx-ax,bz-az)/.55);
+  for(let j=0;j<n;j++){const t=(j+.5)/n;block(ax+(bx-ax)*t,az+(bz-az)*t,.60,.60);}
+ }
+ for(const p of parkSpots)block(p.u,p.w,p.kind==='car'?1.72:.58,p.kind==='car'?3.48:1.72);
+ // Protected pen fixtures, leaving the mid-pen roaming corridor open.
+ for(const u of [-187.9,-184.14])for(const w of [-46.8,-42.7])block(u,w,.20,.20);
+ block(-179,-42.20,1.72,.62);
+ const ridgeConnect=trace([[-166.45,-54.24],[-162.65,-56.77],[-156.08,-57.68],[-151.31,-58.55],[-149.27,-61.94],[-151.02,-65.36],[-155.775905,-68.010011]],false,74);
+ const ridgeParking=trace([[-166.45,-54.24],[-166.18,-52.62],[-166.16,-51.36]],false,18);
+ trails.push([3.75,ridgeConnect,false],[3.32,ridgeParking,false]);
+ const marketWalk=[[-165.80,-65.40],[-163.82,-61.02],[-161.60,-55.95],[-160.74,-53.66]];
+
  for(const s of stalls){
   block(...s.at,s.half[0]*2,s.half[1]*2);
   const [u,w]=service(s);
@@ -139,6 +168,132 @@
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(ids);g.computeVertexNormals();
   mesh(scope,g,new T.MeshStandardMaterial({color,roughness:.94,side:T.DoubleSide}),0,0,0);
  }
+ // Everything here uses the same terrain height function as feet and suspension.
+ function quilt(ax,az,bx,bz,step,col,y,stone=false){
+  const w=Math.ceil((bx-ax)/step),h=Math.ceil((bz-az)/step),p=[],ix=[],colors=[];
+  const base=new T.Color(col),c=new T.Color();
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const u=ax+(bx-ax)*i/w,v=az+(bz-az)*j/h,u2=ax+(bx-ax)*(i+1)/w,v2=az+(bz-az)*(j+1)/h,gap=stone?.014:0;
+   const start=p.length/3;
+   c.copy(base).multiplyScalar(.91+((i*23+j*41)%17)*.012);
+   for(const [a,b] of [[u+gap,v+gap],[u+gap,v2-gap],[u2-gap,v+gap],[u2-gap,v2-gap]]){
+    p.push(a,ridgeHeight(a,b)+y,b);colors.push(c.r,c.g,c.b);
+   }
+   ix.push(start,start+1,start+2,start+2,start+1,start+3);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(ix);g.computeVertexNormals();
+  return mesh(scope,g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94}),0,0,0);
+ }
+ const paintRoad=(points,width,dashes=true)=>{
+  surface(points,width+.66,0x8f8573,.066);surface(points,width,0x414747,.077);
+  for(const d of [-1,1])surface(lane(points,d*(width*.5-.17)),.06,0xd9d3b9,.088);
+  if(dashes)for(let i=3;i<points.length-3;i+=9)surface(points.slice(i,i+4),.071,0xeeeae0,.091);
+ };
+ function fence63([ax,az,bx,bz],wood){
+  const n=Math.ceil(Math.hypot(bx-ax,bz-az)/2.45),color=wood?0x765139:0x7e8981;
+  for(let q=0;q<=n;q++){
+   const u=ax+(bx-ax)*q/n,w=az+(bz-az)*q/n,y=ridgeHeight(u,w);
+   if(q<n){const u2=ax+(bx-ax)*(q+1)/n,w2=az+(bz-az)*(q+1)/n,y2=ridgeHeight(u2,w2);
+    for(const h of wood?[.48,.91,1.36]:[.50,.99])rod3(scope,color,u,y+h,w,u2,y2+h,w2,wood?.078:.034);}
+   box(scope,color,u,y+(wood?.73:.52),w,wood?.15:.10,wood?1.49:1.12,wood?.15:.10);
+  }
+ }
+ function parked63(p){
+  const q=group(scope,p.u,ridgeHeight(p.u,p.w)+.009,p.w),rubber=0x222523,metal=0x798784,glass=0x354e55;
+  q.name='Mahadev parked '+p.kind;
+  if(p.kind==='car'){
+   box(q,p.c,0,.52,0,1.67,.59,3.39);
+   box(q,glass,0,.94,-.24,1.41,.47,1.74);
+   box(q,p.c,0,1.185,-.26,1.38,.086,1.71);
+   for(const d of [-1,1]){
+    box(q,metal,0,.40,d*1.698,1.71,.084,.084);
+    for(const e of [-1,1]){
+     cyl(q,rubber,d*.786,.26,e*1.05,.249,.249,.21,10,0,0,PI/2);
+     box(q,e<0?0xa74332:0xe0d6af,d*.54,.58,e*1.699,.34,.14,.032);
+    }
+   }
+  }else{
+   const moto=p.kind==='moto',z=moto?.61:.65,r=moto?.278:.334;
+   for(const a of [-z,z]){
+    cyl(q,rubber,0,r,a,r,r,moto?.095:.046,12,0,0,PI/2);
+    cyl(q,metal,0,r+.003,a,r*.81,r*.81,moto?.099:.049,10,0,0,PI/2);
+    rod3(q,metal,0,r,a,0,.72,a*.80,.025);
+   }
+   rod3(q,p.c,0,.51,-.52,0,.69,.53,moto?.078:.034);
+   rod3(q,p.c,0,.68,-.36,0,.34,.05,.032);
+   rod3(q,p.c,0,.34,.05,0,.72,.47,.032);
+   box(q,moto?p.c:rubber,0,.74,-.21,moto?.31:.19,.12,.42);
+   rod3(q,metal,-.245,.895,.53,.245,.895,.53,.025);
+  }
+ }
+ function build63Layout(){
+  // Quiet courtyard: stone courses and a central path, no market objects on the shrine axis.
+  quilt(-172.82,-72.28,-163.20,-62.66,.69,0xadada5,.062,true);
+  quilt(-169.03,-72.67,-166.91,-62.64,.53,0xc3c3bb,.073,true);
+  quilt(-161.12,-54.22,-145.95,-49.78,.78,0x9d9380,.060,true);
+  quilt(-173.63,-52.6,-162.35,-44.45,.85,0x575d58,.064);
+  paintRoad(ridgeConnect,3.75);
+  paintRoad(ridgeParking,3.32,false);
+  // Mark crossings and separate the parked rows from the market walkway.
+  surface([[-161.25,-53.72],[-146.15,-53.72]],.112,0xc4b998,.081);
+  for(let j=0;j<6;j++)surface([[-162.68+j*.26,-57.82],[-162.68+j*.26,-55.23]],.106,0xe8dfc4,.100);
+  for(const u of [-173.28,-170.66,-167.59,-165.95,-164.70,-163.64,-162.61]){
+   surface([[u,-44.94],[u,-48.61]],.055,0xe5dac1,.081);
+  }
+  surface([[-173.28,-48.61],[-162.64,-48.61]],.052,0xe5dac1,.081);
+  for(let i=0;i<siteRails.length;i++)fence63(siteRails[i],i>=5);
+  for(const p of parkSpots)parked63(p);
+  mark([-169.04,-52.58],2.65,'P · वाहनतळ');
+  mark([-174.70,-45.30],2.55,'हत्तीखाना');
+  // Lakeside shelter pedestal follows measured ground; each of the four posts has a separate terrain contact.
+  quilt(-188.31,-49.89,-175.14,-41.09,1.1,0x978b59,.016);
+  const ux=-186.03,wz=-44.75,roofY=Math.max(...[-187.9,-184.14].flatMap(u=>[-46.8,-42.7].map(w=>ridgeHeight(u,w))))+2.75;
+  const shelter=group(scope,ux,roofY,wz);shelter.name='Hattikhana shade shelter';
+  const roof=finish('metal',0x7f4b38);
+  for(const d of [-1,1])box(shelter,roof,d*.98,0,0,2.11,.115,4.62,0,0,-d*.16);
+  rod3(shelter,0x5c4c3c,0,.21,-2.31,0,.21,2.31,.075);
+  for(const u of [-187.9,-184.14])for(const w of [-46.8,-42.7]){
+   const ground=ridgeHeight(u,w),y=roofY-.17;box(scope,0x664c32,u,(ground+y)*.5,w,.18,y-ground,.18);
+  }
+  const h=group(scope,-184.8,ridgeHeight(-184.8,-43.05),-43.05);
+  for(let j=0;j<4;j++)box(h,j%2?0xb59a51:0xc8ab63,(j%2-.5)*.68,.20+Math.floor(j/2)*.31,0,.62,.32,.53);
+  const t=group(scope,-179,ridgeHeight(-179,-42.20)+.016,-42.20);
+  box(t,0x797469,0,.14,0,1.72,.21,.62);
+  box(t,0x497c73,0,.274,0,1.51,.04,.46);
+  for(const d of [-1,1]){
+   box(t,0xaaa292,0,.28,d*.27,1.73,.28,.09);box(t,0xaaa292,d*.814,.28,0,.09,.28,.53);
+  }
+  const foliage=[[-172.25,-71.77],[-163.74,-71.72],[-159.23,-69.32],[-145.85,-57.48],[-145.4,-51.8],[-174.14,-47.67],[-173.3,-41.8],[-162.35,-42.8],[-157.2,-48.7],[-151.62,-48.82]];
+  const shrub=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),mat(0xffffff,.93),foliage.length*3),pose=new T.Object3D();
+  const colors=[0x325f38,0x4e7139,0x627944];let n=0;
+  for(const [u,w] of foliage)for(let j=0;j<3;j++){
+   const x=u+(j-1)*.34,z=w+Math.sin(j*2.1)*.24,y=ridgeHeight(x,z);
+   pose.position.set(x,y+.28+j*.13,z);pose.rotation.y=j*1.8;pose.scale.set(.48+j*.07,.44+j*.08,.48);pose.updateMatrix();
+   shrub.setMatrixAt(n,pose.matrix);shrub.setColorAt(n++,new T.Color(colors[j]));
+  }
+  shrub.computeBoundingSphere();scope.add(shrub);
+  // Small batched grass patches only on bare margins. Never cover the roads, stalls or lake.
+  const margins=[[-173.2,-73.1],[-164.9,-74.5],[-160.3,-71.5],[-158.0,-47.0],[-154.2,-47.0],
+   [-149.8,-47.6],[-145.4,-59.1],[-170.7,-41.7],[-174.5,-41.25],[-187.0,-39.9],[-184.6,-40.0]];
+  const blade=new T.BufferGeometry();
+  blade.setAttribute('position',new T.Float32BufferAttribute([-.15,0,0,.09,0,.01,-.14,.45,-.027,-.08,0,-.12,.07,0,-.08,.16,.36,-.20,-.05,0,.13,.08,0,.17,.06,.4,.26],3));
+  blade.computeVertexNormals();
+  const count=kh47Mobile?9:15;
+  const grass=new T.InstancedMesh(blade,new T.MeshStandardMaterial({color:0xffffff,roughness:.98,side:T.DoubleSide}),margins.length*count);
+  let g=0;
+  for(const [u,w] of margins)for(let i=0;i<count;i++){
+   const a=g*2.399963,r=.27*Math.sqrt(i),x=u+r*Math.cos(a),z=w+.82*r*Math.sin(a);
+   pose.position.set(x,ridgeHeight(x,z)+.013,z);pose.rotation.y=a;pose.scale.setScalar(.49+(i%5)*.095);pose.updateMatrix();
+   grass.setMatrixAt(g,pose.matrix);grass.setColorAt(g++,new T.Color([0x3b5523,0x657b3b,0x4e692a][i%3]));
+  }
+  grass.computeBoundingSphere();scope.add(grass);
+  const trees=[[-176.02,-51.32],[-176.48,-40.21],[-168.64,-42.78],[-158.12,-44.64],[-145.5,-55.23],[-146.63,-62.71]].slice(0,kh47Mobile?4:6);
+  for(const [i,[u,w]] of trees.entries()){
+   const anchor=group(scope,u,ridgeHeight(u,w),w);anchor.scale.setScalar(3.15+i%3*.37);anchor.rotation.y=i*1.76;
+   for(const {g,m} of v8TreeGeometry[[13,2,5][i%3]])anchor.add(new T.Mesh(g,m));
+  }
+ }
  const mark=(p,top,msg)=>{const s=group(scope,p[0],ridgeHeight(...p),p[1]);s.rotation.y=PI;cyl(s,0x6a5542,0,.94,0,.047,.057,1.88,8);banner(s,msg,0,1.78,.07,top,.37,'#304a3c','#f7dfaa');};
  const queue=(s,i)=>service(s,s.id==='pani'?1.72:1.59,(i%3-1)*.55);
  const stepDef=(p,k='walk',wait=0,face=null)=>({p,k,wait,face});
@@ -148,11 +303,14 @@
  }
  function marketSteps(p){
   const i=p.id,tem=[entrance[0]+((i%3)-1)*.87,entrance[1]+Math.floor(i/3)*.43];
-  const flower=stalls[i%2],eat=stalls[i%3===2?3:4],steps=[stepDef([plaza[0]+(i%2?.63:-.63),plaza[1]+(i%3-1)*.55]),stepDef(queue(flower,i),'shop',2.2+i%2*.8,flower.at)];
+  const flower=stalls[i%2],eat=stalls[i%3===2?3:4];
+  const steps=[stepDef([plaza[0]+(i%2?.63:-.63),plaza[1]+(i%3-1)*.55]),
+   stepDef([-168+(i%2?.65:-.65),-68.85]),stepDef(tem,'darshan',4.2+(i%4)*.9,peakTemple),
+   stepDef([-168+(i%2?.8:-.8),-68.3]),...marketWalk.map(q=>stepDef(q)),stepDef(queue(flower,i),'shop',2.2+i%2*.8,flower.at)];
   if(i%2===1)steps.push(stepDef(queue(stalls[2],i),'shop',2.2,stalls[2].at));
-  steps.push(stepDef([-168+(i%2?.65:-.65),-68.85]),stepDef(tem,'darshan',4.2+(i%4)*.9,peakTemple),stepDef([-168+(i%2?.8:-.8),-68.3]),
-    stepDef(queue(eat,i),eat.id==='pani'?'eat':'shop',eat.id==='pani'?5.7:3.2,eat.at),...southWalk.slice().reverse().map(q=>stepDef(q)),
-    ...footPath.slice(-51).reverse().map(q=>stepDef(q)));
+  steps.push(stepDef(queue(eat,i),eat.id==='pani'?'eat':'shop',eat.id==='pani'?5.7:3.2,eat.at),
+   ...marketWalk.slice().reverse().map(q=>stepDef(q)),...southWalk.slice().reverse().map(q=>stepDef(q)),
+   ...footPath.slice(-51).reverse().map(q=>stepDef(q)));
   return steps;
  }
  function assign(p,start,steps){
@@ -240,14 +398,14 @@
  }
  // The village NPC grid stops below the mountain. Use a tiny local grid only
  // for a blocked segment, keeping the original village routes untouched.
- const navStart=[-175.2,-72.3],navW=43,navH=36,spacing=.55;
+ const navStart=[-175.2,-72.3],navW=58,navH=60,spacing=.55;
  let terrainBoxes=null;
  function indexTerrain(){
   terrainBoxes=new Map();const size=3;
   for(const b of blocks){
    if(b.kh38VehicleProxy||b.kh23BusProxy)continue;
    const [u,w,hw,hd]=b;
-   if(u+hw< -221||u-hw> -140||w+hd< -124||w-hd> -44)continue;
+   if(u+hw< -221||u-hw> -140||w+hd< -124||w-hd> -39)continue;
    for(let i=Math.floor((u-hw-.24)/size);i<=Math.floor((u+hw+.24)/size);i++)
     for(let j=Math.floor((w-hd-.24)/size);j<=Math.floor((w+hd+.24)/size);j++){
      const k=i*256+j;if(!terrainBoxes.has(k))terrainBoxes.set(k,[]);terrainBoxes.get(k).push(b);
@@ -356,12 +514,12 @@
  const foot=[];
  function load(){
   states.built=true;indexTerrain();
-  surface([[-168,-62.9],[-168,-69.1],[-168,-71.7]],7.58,0xa18f72,.075);
+  build63Layout();
   surface(southWalk,2.18,0xa69a81,.083);
   surface([[-171.13,-57.26],[-171.15,-60.0],[-170.80,-61.5],[-169.30,-62.83]],1.55,0xac9c80,.083);
-  surface([...toBay,bays[0].stop,bays[0].turn,bays[0].leave,...fromBay],3.44,0x80786a,.073);
+  paintRoad(trace([...toBay,bays[0].stop,bays[0].turn,bays[0].leave,...fromBay],false,66),3.44);
   mark([-170.95,-56.15],2.40,'ऑटो · टॅक्सी थांबा');
-  mark([-170.1,-61.4],2.95,'महादेव मंदिर बाजार');
+  mark([-160.15,-52.43],2.53,'महादेव घाट बाजार');
   for(const [i,s] of stalls.entries()){
    const root=stallArt(s),p=[[1.37,.24],[1.42,-.53],[1.50,.70],[1.67,-.2],[1.83,.3],[.63,-1.16],[.63,1.16],[.80,-1.22],[.80,1.22]]
     .map(([d,q])=>service(s,-d,q)).find(staticFree)??service(s,-1.37,.24),a=rig(i+21);
@@ -414,6 +572,6 @@
  window.v11BlockCheck=f=>(f===mountainTractor&&!f.manual&&scope.visible&&
   vehicles.some(o=>o.stage!=='wait')&&hillTractorNear(11.4))||!!previousTrafficCheck?.(f);
  tick(tickHill);
- window.kh58HillState=()=>({...states,arrivals:{...states.arrivals},shops:{...states.shops},orders:{...orders},carts:stalls.map(s=>({id:s.id,at:s.at,atService:service(s)})),people:walkers.map(p=>({id:p.id,mode:p.mode,stage:p.stage,pos:p.pos})),
+ window.kh58HillState=()=>({...states,arrivals:{...states.arrivals},shops:{...states.shops},orders:{...orders},layout:{temple:[-168,-75],court:[-172.78,-71.90,-163.20,-62.67],parking:parkSpots,pen:[-188.4,-50,-175,-41],ridge:ridgeConnect},carts:stalls.map(s=>({id:s.id,at:s.at,atService:service(s)})),people:walkers.map(p=>({id:p.id,mode:p.mode,stage:p.stage,pos:p.pos})),
    trips:vehicles.map(o=>({id:o.bay.id,stage:o.stage,visible:o.model.visible,distance:o.distance,blocked:o.blocked,speed:o.f.speed,pos:o.model.position.toArray()}))});
 })();

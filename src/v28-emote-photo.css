@@ -9,7 +9,7 @@
 .kh28WheelSlot:focus-visible,.kh28WheelClose:focus-visible{outline:2px solid #ffe6a8;outline-offset:2px}
 .kh28WheelClose{position:absolute;inset:33.5%;display:grid;place-items:center;background:#151d1c;border:1px solid #bfaa73;border-radius:50%;padding:0;color:inherit;font:750 clamp(10px,3vmin,17px) system-ui;text-transform:uppercase;letter-spacing:.09em}
 @media(pointer:coarse){.kh26Life{display:none!important}}
-body.kh26TakingPhoto :is(#khHUD,#clock,#v12MusicHUD,#khSound,#khTouch,#landmarks,.kh28GameplayPrompt,#kh27SeatPicker,#kh26Stamina,#pad,#khPlayerMarkers,.kh26Life),body.kh26TakingPhoto.kh28PhotoClean #v18Photo>div:not(#kh28PhotoRestore){visibility:hidden!important}
+body.kh26TakingPhoto :is(#khHUD,#clock,#kh63SalonHUD,#khSound,#khTouch,#landmarks,.kh28GameplayPrompt,#kh27SeatPicker,#kh26Stamina,#pad,#khPlayerMarkers,.kh26Life),body.kh26TakingPhoto.kh28PhotoClean #v18Photo>div:not(#kh28PhotoRestore){visibility:hidden!important}
 body.kh26TakingPhoto.kh28PhotoClean #v18Photo{border-color:transparent!important}
 #kh28PhotoRestore{position:absolute;left:50%;bottom:max(17px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto}
 #kh28PhotoRestore[hidden]{display:none}

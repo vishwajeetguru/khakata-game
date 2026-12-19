@@ -12,10 +12,10 @@
 }
 @media(max-height:390px) and (orientation:landscape){#loader .kh20LoadingCard{margin-top:8dvh;width:min(37vw,330px)}}
 #khHUD{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));gap:7px}
-#khHUD button.kh21Icon,#v12MusicHUD button.kh21Icon,#khSound.kh21Icon{box-sizing:border-box;width:43px;height:43px;display:grid;place-items:center;padding:0;border:1px solid #cda9708f;border-radius:13px;background:linear-gradient(145deg,#26363aee,#101b24f5);color:#ffdf9f;box-shadow:0 3px 12px #09131c64;cursor:pointer}
+#khHUD button.kh21Icon,#khSound.kh21Icon{box-sizing:border-box;width:43px;height:43px;display:grid;place-items:center;padding:0;border:1px solid #cda9708f;border-radius:13px;background:linear-gradient(145deg,#26363aee,#101b24f5);color:#ffdf9f;box-shadow:0 3px 12px #09131c64;cursor:pointer}
 .kh21Icon svg{display:block;width:23px;height:23px}
-#khHUD button.kh21Icon:is(:hover,:focus-visible,[aria-pressed=true]),#v12MusicHUD button.kh21Icon:is(:hover,:focus-visible,[aria-expanded=true]),#khSound.kh21Icon:is(:hover,:focus-visible){border-color:#ffe09b;background:#59412d;color:#fff1ca}
-#khHUD .kh21Icon:focus-visible,#v12MusicHUD .kh21Icon:focus-visible,#khSound:focus-visible{outline:2px solid #ffeaba;outline-offset:2px}
+#khHUD button.kh21Icon:is(:hover,:focus-visible,[aria-pressed=true]),#khSound.kh21Icon:is(:hover,:focus-visible){border-color:#ffe09b;background:#59412d;color:#fff1ca}
+#khHUD .kh21Icon:focus-visible,#khSound:focus-visible{outline:2px solid #ffeaba;outline-offset:2px}
 #khSound.kh21Icon{z-index:14;position:fixed;bottom:max(18px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right))}
 #khSound[aria-pressed=false]{color:#e6c8bd;border-color:#d9aaaa75}
 #khSound:disabled{opacity:.55}
@@ -24,7 +24,7 @@ body.mapOn #khSound,body.clean #khSound{display:none}
 #kh21Flight{display:none;position:absolute;right:0;top:calc(100% + 7px);white-space:nowrap;color:#ffdf9f;background:#151f27ec;border:1px solid #dec28b70;border-radius:8px;padding:5px 9px;font-size:11px;pointer-events:none}
 body.kh21Flying #kh21Flight{display:block}
 #kh21Flight[data-rising]{background:#2b3e47;box-shadow:0 0 12px #dfbc643b}
-@media(max-width:650px){#khHUD{top:8px;right:8px;gap:5px}#khRadar{width:clamp(65px,17vw,105px)!important;border-width:3px!important}#khHUD button.kh21Icon,#v12MusicHUD button.kh21Icon,#khSound.kh21Icon{width:40px;height:40px}#clock.v7clock{top:8px!important;left:8px!important;min-width:0!important;padding:6px 8px!important;grid-template-columns:18px auto!important;column-gap:4px!important}#clock.v7clock b{font-size:15px}#clock.v7clock span{font-size:17px}#clock.v7clock small{font-size:9px}}
+@media(max-width:650px){#khHUD{top:8px;right:8px;gap:5px}#khRadar{width:clamp(65px,17vw,105px)!important;border-width:3px!important}#khHUD button.kh21Icon,#khSound.kh21Icon{width:40px;height:40px}#clock.v7clock{top:8px!important;left:8px!important;min-width:0!important;padding:6px 8px!important;grid-template-columns:18px auto!important;column-gap:4px!important}#clock.v7clock b{font-size:15px}#clock.v7clock span{font-size:17px}#clock.v7clock small{font-size:9px}}
 @media(pointer:coarse) and (max-height:600px), (max-width:650px){#khSound.kh21Icon{bottom:max(66px, calc(env(safe-area-inset-bottom) + 58px));right:max(10px,env(safe-area-inset-right))}}
 
 /* Neon pause treatment. The game remains visible beside the menu on wide displays. */
@@ -81,7 +81,6 @@ dialog#khSettings .kh21Options button[aria-pressed=true]{background:#59426a;colo
 }
 body.kh21PadOff:not(.mapOn) #pad{display:none!important}
 body.mapOn #pad{display:none!important}
-@media(pointer:coarse), (max-width:940px){body:not(.kh21PadOff) #v12MusicHUD{bottom:max(112px, calc(env(safe-area-inset-bottom) + 100px));left:10px}}
 #khSettings,#khSettings .kh20MenuDeck,#v12MusicPanel{touch-action:pan-y}
 @media(orientation:landscape) and (min-width:550px) and (max-width:700px){
  dialog#khSettings:has(.kh21Neon){width:min(96vw,650px)}
@@ -94,7 +93,6 @@ body.mapOn #pad{display:none!important}
 }
 #khTouch .khTop{display:none}
 @media(pointer:coarse), (max-width:940px){
- body:not(.kh21PadOff) #v12MusicHUD{bottom:auto;top:max(81px,calc(env(safe-area-inset-top) + 72px));left:10px}
  body:not(.kh21PadOff) #khSound.kh21Icon{bottom:auto;right:auto;top:max(81px,calc(env(safe-area-inset-top) + 72px));left:58px}
 }
-@media(max-width:650px){body:not(.kh21PadOff) #v12MusicHUD,body:not(.kh21PadOff) #khSound.kh21Icon{top:max(68px,calc(env(safe-area-inset-top) + 60px))}}
+@media(max-width:650px){body:not(.kh21PadOff) #khSound.kh21Icon{top:max(68px,calc(env(safe-area-inset-top) + 60px))}}

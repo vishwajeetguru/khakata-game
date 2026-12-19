@@ -19,12 +19,10 @@ html body #pad[id]{display:none!important;visibility:hidden!important}
 #khTouch:not(.kh22Flight) [data-air=yes],#khTouch.kh22Flight [data-air=no]{display:none}
 @media(orientation:portrait){#khTouch{--kh22Action:clamp(44px,13vw,64px);--kh22Move:clamp(98px,29vw,150px);--kh22Look:clamp(78px,24vw,116px)}#khTouch .kh22Actions{right:max(var(--kh22Edge),env(safe-area-inset-right));bottom:calc(var(--kh22Bottom) + var(--kh22Look) + var(--kh22Gap)*2)}}
 @media(orientation:landscape) and (max-width:520px){#khTouch .kh22Actions{right:max(var(--kh22Edge),env(safe-area-inset-right));bottom:calc(var(--kh22Bottom) + var(--kh22Look) + var(--kh22Gap))}}
-html body #khHUD button.kh21Icon,html body #v12MusicHUD button.kh21Icon,html body #khSound.kh21Icon{border-radius:50%;background:radial-gradient(circle at 40% 22%,#3e576bef,#182934eb);border-color:#a9c8d4aa;color:#d2f0f6;box-shadow:0 4px 12px #06121b93,inset 0 1px 2px #ddecf539}
-html body #khHUD button.kh21Icon[aria-pressed=true],html body #v12MusicHUD button.kh21Icon[aria-expanded=true]{background:#314d58;color:#fae0a7;border-color:#e4bf7d}
-html body:not(.kh22Mobile) #v12MusicHUD{top:auto;bottom:max(16px,env(safe-area-inset-bottom));left:max(15px,env(safe-area-inset-left))}
+html body #khHUD button.kh21Icon,html body #khSound.kh21Icon{border-radius:50%;background:radial-gradient(circle at 40% 22%,#3e576bef,#182934eb);border-color:#a9c8d4aa;color:#d2f0f6;box-shadow:0 4px 12px #06121b93,inset 0 1px 2px #ddecf539}
+html body #khHUD button.kh21Icon[aria-pressed=true]{background:#314d58;color:#fae0a7;border-color:#e4bf7d}
 html body:not(.kh22Mobile) #khSound.kh21Icon{top:auto;left:auto;bottom:max(16px,env(safe-area-inset-bottom));right:max(15px,env(safe-area-inset-right))}
-html body.kh22Mobile #v12MusicHUD,html body.kh22Mobile #khSound.kh21Icon{bottom:auto;top:max(66px,calc(env(safe-area-inset-top) + 58px));z-index:14}
-html body.kh22Mobile #v12MusicHUD{left:max(9px,env(safe-area-inset-left))}
+html body.kh22Mobile #khSound.kh21Icon{bottom:auto;top:max(66px,calc(env(safe-area-inset-top) + 58px));z-index:14}
 html body.kh22Mobile #khSound.kh21Icon{left:max(58px,calc(env(safe-area-inset-left) + 49px));right:auto}
 html body.mapOn #khSound,html body.clean #khSound{display:none}
 

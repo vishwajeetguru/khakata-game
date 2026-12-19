@@ -208,7 +208,7 @@ for(let i=-1;i<4;i++){
 }
 const kh29Sheet=kh29El('section','kh29Sheet'),kh29Card=kh29El('div','kh29Card');kh29Sheet.hidden=true;kh29Sheet.setAttribute('role','dialog');kh29Sheet.setAttribute('aria-modal','true');kh29Sheet.setAttribute('aria-label','Equipment');kh29Sheet.append(kh29Card);document.body.append(kh29Main,kh29Sheet);
 kh29Sheet.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target===kh29Sheet)kh29Close();});
-function kh29ModalAllowed(mode){return mode==='bag'&&inside?!!window.ready&&!window.freeze&&!settings.open&&!mapOpen&&!v18PhotoOn&&!v12Mode:kh29BaseAllowed();}
+function kh29ModalAllowed(mode){return mode==='bag'&&inside?!!window.ready&&!window.freeze&&!settings.open&&!mapOpen&&!v18PhotoOn:kh29BaseAllowed();}
 function kh29Open(mode){
  if(!kh29HasBag||!kh29ModalAllowed(mode))return false;if(kh29Overlay){kh29Close();return true;}
  kh29FocusBack=document.activeElement;kh29Overlay=mode;if(mode==='bag')kh35Reset();window.kh42InputCancel?.();kh28AimLock=false;kh28AimPointer=null;keys={};kh29Sheet.hidden=false;kh29RenderPanel();kh29Card.querySelector('button')?.focus({preventScroll:true});villageSounds.menuCue('select');villageSounds.pause(true);return true;

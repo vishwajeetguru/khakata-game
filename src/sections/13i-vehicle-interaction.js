@@ -54,7 +54,7 @@ const kh27Choices=[
  ...[[fieldTractor,fieldModel],[mountainTractor,transportModel]].map(([f,m])=>({f,name:'Tractor',options:[['Driver',()=>driveLife(f,'Tractor Driver',null,m.solids,2.45,5)]]}))
 ];
 function kh27NearbySeat(){
- if(inside||flight||mapOpen||settings.open||mounted||controlled||prayerActive||v18PhotoOn||v12Mode||window.kh29LoadoutOpen?.())return null;
+ if(inside||flight||mapOpen||settings.open||mounted||controlled||prayerActive||v18PhotoOn||window.kh29LoadoutOpen?.())return null;
  let best=null,max=2.40;
  for(const p of kh27Choices){const f=p.f;if(p.visible&&!p.visible())continue;
   const b=kh27Bodies.get(f);
@@ -101,7 +101,7 @@ window.kh27VehicleKey=code=>{
  }
  if(code==='KeyE'||code==='KeyU'){
   if(controlled?.vehicle||mounted){if(code==='KeyE'){if(mounted)interactBike();else land();}return true;}
-  if(inside||flight||mapOpen||settings.open||controlled||prayerActive||v18PhotoOn||v12Mode)return false;
+  if(inside||flight||mapOpen||settings.open||controlled||prayerActive||v18PhotoOn)return false;
   const p=kh27NearbySeat(),b=code==='KeyE'?nearby():null;
   if(kh36BikeFirst(p,b)){interactBike();return true;}
   if(p){const role=code==='KeyE'?'Driver':'Passenger',i=p.options.findIndex(o=>o[0]===role);if(i>=0)kh27ChooseSeat(i,p);else message('This vehicle has no passenger seat');return true;}

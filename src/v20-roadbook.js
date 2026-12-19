@@ -135,7 +135,7 @@
   const size=el('div','kh21OptionRow');const display=el('output','kh21Stats');size.append(el('span','kh21OptionName','Render resolution'),display);visual.append(size);
   segments.push(()=>{const [w,h]=ui.renderSize();display.textContent=w+' × '+h;});
   menu.kh21Sync=()=>{for(const f of segments)f();};window.addEventListener('resize',()=>{if(menu.open)requestAnimationFrame(menu.kh21Sync)});document.addEventListener('fullscreenchange',menu.kh21Sync);
-  for(const [key,label] of [['O','Mobile phone'],['V','Toggle sound'],['0','Eagle overview'],['ESC','Pause or resume']]){
+  for(const [key,label] of [['V','Toggle sound'],['0','Eagle overview'],['ESC','Pause or resume']]){
    const row=el('span','');row.append(el('kbd','',key),document.createTextNode(' '+label));ctrl.querySelector('.v7controls').append(row);
   }
   menu.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled):not(.kh21Choice)'))ui.cue('tap');});

@@ -26,109 +26,86 @@ window.v11Test={
 
 window.v11BlockCheck=v11Blocking;
 await stage("KHAKATA / Finalizing world");
-// V62 keeps one visible player when switching between its phone and gameplay dock.
-const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';
-v12Hud.innerHTML='<button type="button" id="v12PhoneButton" class="kh21Icon" aria-label="YouTube phone" aria-controls="v12MusicPanel" aria-expanded="false" aria-keyshortcuts="Tab O" title="YouTube phone · Tab">'+window.kh21Icon('phone')+'</button><button type="button" id="v12RadioButton" title="Open YouTube at the salon · K" hidden>♫ Salon · K</button>';
-document.body.append(v12Hud);
-const kh62Music=document.createElement('button');kh62Music.type='button';kh62Music.id='kh62Music';kh62Music.className='kh21Icon';
-kh62Music.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>';
-kh62Music.title='Music · Tab';kh62Music.setAttribute('aria-label','Music');kh62Music.setAttribute('aria-controls','v12MusicPanel');kh62Music.setAttribute('aria-expanded','false');$('khHUD').prepend(kh62Music);
-const v12Panel=document.createElement('section');v12Panel.id='v12MusicPanel';v12Panel.hidden=true;v12Panel.inert=true;v12Panel.tabIndex=-1;v12Panel.setAttribute('aria-label','YouTube phone');
-document.body.append(v12Panel);
-let v12Mode=null,kh62Mode='closed',v12CloseDelay=0,v12RestoreFocus=null,v12HadLock=false;
-window.kh61PhoneOpen=()=>!!v12Mode;
-const v12NearSalon=()=>!inside&&!flight&&Math.hypot(x-v12Salon.u,z-v12Salon.v)<12;
-const v12Phone=window.kh61CreatePhone({panel:v12Panel,close:()=>v12ClosePanel(true),expand:()=>v12Open('phone'),stop:kh62Stop,muted:()=>villageSounds.muted,toggleMute:()=>$('khSound').click()});
-function v12ResetInput(){
- keys={};pointer=null;kh26JumpTap=false;window.kh42InputCancel?.();window.KHMobile.releaseControls?.();
+// V63: The salon plays only approved local tracks, never a hidden web player.
+const kh63SalonTracks=Object.freeze([
+ // Add {file:'approved-name.mp3',title:'Track name'} for files in assets/audio/salon/.
+].filter(track=>/^[\w.-]+\.(mp3|m4a|ogg|wav)$/i.test(track.file)));
+const kh63SalonHUD=document.createElement('section');kh63SalonHUD.id='kh63SalonHUD';kh63SalonHUD.hidden=true;
+kh63SalonHUD.setAttribute('aria-label','Ganesh Hair Salon music');
+const kh63SalonLabel=document.createElement('span');kh63SalonLabel.setAttribute('role','status');
+const kh63Toggle=document.createElement('button'),kh63Next=document.createElement('button');kh63Toggle.type=kh63Next.type='button';kh63Next.textContent='Next';
+kh63SalonHUD.append(kh63SalonLabel,kh63Toggle,kh63Next);document.body.append(kh63SalonHUD);
+for(const name of ['pointerdown','mousedown','click','wheel','keydown'])kh63SalonHUD.addEventListener(name,e=>e.stopPropagation());
+let kh63Audio=null,kh63Gain=null,kh63Ctx=null,kh63Index=0,kh63Near=false,kh63Quiet=false,kh63Tried=false,kh63Issue='',kh63Covered=true,kh63Dist=0;
+function kh63SalonArea(){
+ if(!window.ready||inside||flight||mounted||controlled)return false;
+ const dx=x-v12Salon.u,dz=z-v12Salon.v,c=Math.cos(v12Salon.a),s=Math.sin(v12Salon.a),u=dx*c-dz*s,v=dx*s+dz*c,pad=kh63Near?.36:0;
+ kh63Dist=Math.hypot(u,v-1);
+ return Math.abs(u)<3.05+pad&&v>-2.57-pad&&v<4.45+pad;
 }
-function v12Open(mode){
- if(!window.ready||settings.open||mapOpen||flight||v18PhotoOn||prayerActive||!kh27Picker.hidden||window.kh30PhotoActive?.()||window.kh29LoadoutOpen?.()||window.kh28WheelOpen?.())return false;
- if(mode==='radio'&&!v12NearSalon())return false;
- clearTimeout(v12CloseDelay);const fresh=kh62Mode==='closed';kh62Mode='phone';v12Mode='phone';v12RestoreFocus=document.activeElement;v12HadLock=document.pointerLockElement===canvas;
- if(v12HadLock)document.exitPointerLock?.();
- v12ResetInput();villageSounds.wake();v12Panel.hidden=false;v12Panel.inert=false;document.body.classList.add("kh61-phone-open");
- v12Panel.getBoundingClientRect();v12Panel.classList.remove('kh62-dock','kh62-suspended');v12Panel.classList.add('kh61-open');
- $('v12PhoneButton').setAttribute('aria-expanded','true');kh62Music.setAttribute('aria-expanded','true');kh62Music.dataset.active='true';
- v12Phone.clock(gameMinutes);if(fresh)v12Phone.open();v12Phone.dock(false);v12Panel.focus({preventScroll:true});return true;
+function kh63SalonSync(){
+ kh63SalonHUD.hidden=!kh63Near||kh63Covered;
+ const running=!!kh63Audio&&!kh63Audio.paused,label=!kh63SalonTracks.length?'Salon radio · Playlist not added':kh63Issue||kh63SalonTracks[kh63Index].title;
+ if(kh63SalonLabel.textContent!==label)kh63SalonLabel.textContent=label;
+ const toggle=running?'Stop':'Play';if(kh63Toggle.textContent!==toggle)kh63Toggle.textContent=toggle;
+ kh63Toggle.disabled=!kh63SalonTracks.length;kh63Next.disabled=kh63SalonTracks.length<2;
 }
-function v12ClosePanel(gesture=false){
- if(!v12Mode)return;
- const hadLock=v12HadLock;v12HadLock=false;
- v12Mode=null;v12ResetInput();document.body.classList.remove('kh61-phone-open');
- $('v12PhoneButton').setAttribute('aria-expanded','false');kh62Music.setAttribute('aria-expanded','false');
- if(v12Phone.hasVideo()){
-  kh62Mode='dock';v12Panel.classList.add('kh62-dock');v12Phone.dock(true);
- }else kh62Stop(false);
- if(gesture){
-  if(hadLock){try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}}
-  if(v12RestoreFocus instanceof HTMLElement&&v12RestoreFocus!==document.body)v12RestoreFocus.focus({preventScroll:true});
- }else if(v12Panel.contains(document.activeElement))document.activeElement.blur();
- v12RestoreFocus=null;
+function kh63Pause(reset=false){if(!kh63Audio)return;kh63Audio.pause();if(reset)try{kh63Audio.currentTime=0;}catch{}}
+function kh63SalonVolume(){
+ if(!kh63Audio)return;
+ const gain=.44*Math.max(.10,1-kh63Dist/6.2);
+ if(kh63Gain)kh63Gain.gain.setTargetAtTime(gain,kh63Ctx.currentTime,.07);else kh63Audio.volume=gain;
 }
-function kh62Stop(focus=true){
- if(kh62Mode==='closed'&&v12Panel.inert)return;
- kh62Mode='closed';v12Mode=null;v12Panel.classList.remove('kh61-open','kh62-suspended');v12Phone.close();
- kh62Music.dataset.active='false';kh62Music.setAttribute('aria-expanded','false');$('v12PhoneButton').setAttribute('aria-expanded','false');
- v12Panel.inert=true;document.body.classList.remove('kh61-phone-open');
- clearTimeout(v12CloseDelay);v12CloseDelay=setTimeout(()=>{if(kh62Mode==='closed'){v12Panel.hidden=true;v12Panel.classList.remove('kh62-dock');}},200);
- if(focus)kh62Music.focus({preventScroll:true});
-}
-window.v12OpenSalon=()=>v12Open('radio');
-for(const [id,mode] of [['v12PhoneButton','phone'],['v12RadioButton','radio'],['kh62Music','phone']])$(id).onclick=()=>v12Mode?v12ClosePanel(true):v12Open(mode);
-window.kh21AudioChanged=muted=>{if($('v7Sound'))$('v7Sound').textContent=muted?'Unmute sound':'Mute sound';v12Phone.audio(true);};
-window.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey)return;
- const editing=e.target?.closest?.('input,textarea,select,[contenteditable]');
- const toggle=(e.code==='Tab'&&!e.shiftKey)||(!editing&&(e.code==='KeyO'||e.code==='KeyK'));
- if(v12Mode){
-  e.stopImmediatePropagation();
-  if(e.code==='Escape'||toggle){e.preventDefault();if(!e.repeat)v12ClosePanel(e.code!=='Escape');}
-  else if(!v12Panel.contains(e.target))e.preventDefault();
-  return;
+function kh63Play(gesture=false){
+ if(!kh63Near||kh63Covered||kh63Quiet||villageSounds.muted||!kh63SalonTracks.length||(!gesture&&kh63Tried))return;
+ kh63Tried=true;kh63Issue='';
+ if(!kh63Audio){
+  kh63Audio=new Audio();kh63Audio.preload='none';
+  kh63Audio.addEventListener('ended',()=>{if(kh63Near&&!kh63Covered&&!kh63Quiet)kh63Change(true);});
+  for(const name of ['pause','playing'])kh63Audio.addEventListener(name,kh63SalonSync);
+  kh63Audio.addEventListener('error',()=>{kh63Issue='Track unavailable';kh63SalonSync();});
  }
- if(kh62Mode==='dock'&&v12Panel.contains(e.target)&&!toggle){
-  if(e.code!=='Escape'){e.stopImmediatePropagation();return;}
-  document.activeElement?.blur?.();
- }
- if(editing||!toggle||e.repeat||e.defaultPrevented)return;
- if(v12Open(e.code==='KeyK'?'radio':'phone')){e.preventDefault();e.stopImmediatePropagation();}
-},true);
-for(const event of ['pointerdown','mousedown','wheel','click','contextmenu'])v12Panel.addEventListener(event,e=>e.stopPropagation());
-function v12MusicTick(dt){
+ if(!kh63Gain)try{
+  kh63Ctx=villageSounds.wake();
+  if(kh63Ctx&&villageSounds.bus){
+   const level=kh63Ctx.createGain();
+   kh63Ctx.createMediaElementSource(kh63Audio).connect(level).connect(villageSounds.bus);kh63Gain=level;
+  }
+ }catch{}
+ const src=new URL('assets/audio/salon/'+kh63SalonTracks[kh63Index].file,document.baseURI).href;
+ if(kh63Audio.src!==src)kh63Audio.src=src;
+ kh63SalonVolume();
+ kh63Audio.play().catch(err=>{if(err?.name!=='AbortError'&&kh63Audio.src===src&&kh63Audio.paused){kh63Issue=err?.name==='NotAllowedError'?'Tap Play to start':'Track unavailable';kh63SalonSync();}});
+ kh63SalonSync();
+}
+function kh63Change(autoplay){kh63Pause(true);kh63Index=(kh63Index+1)%kh63SalonTracks.length;kh63Tried=false;kh63Issue='';if(autoplay)kh63Play(true);kh63SalonSync();}
+kh63Toggle.onclick=()=>{
+ if(!kh63Near||kh63Covered||!kh63SalonTracks.length)return;
+ if(villageSounds.muted){kh63Issue='Unmute game sound first';kh63SalonSync();return;}
+ if(kh63Audio&&!kh63Audio.paused){kh63Quiet=true;kh63Pause(true);}else{kh63Quiet=false;kh63Play(true);}
+ kh63SalonSync();
+};
+kh63Next.onclick=()=>{if(kh63Near&&!kh63Covered&&kh63SalonTracks.length>1)kh63Change(!kh63Quiet);};
+function kh63SalonTick(dt){
  v12Salon.poleCore.rotation.y+=dt*.65;
- const near=!settings.open&&!mapOpen&&v12NearSalon();if($('v12RadioButton').hidden===near)$('v12RadioButton').hidden=!near;
- const blocked=settings.open||mapOpen||window.kh29LoadoutOpen?.()||window.kh30PhotoActive?.()||document.body.classList.contains('clean');
- if(v12Mode){
-  if(blocked||flight)v12ClosePanel();
-  else v12Phone.clock(gameMinutes);
- }
- const covered=!!blocked||innerHeight<255||!!window.KHMobileLayout?.portrait?.();
- if(kh62Mode==='dock'&&v12Panel.classList.contains('kh62-suspended')!==covered){
-  // Pause before hiding the visible player behind a modal or below its minimum size.
-  if(covered)v12Phone.pause();
-  v12Panel.classList.toggle('kh62-suspended',covered);
-  v12Panel.inert=covered;
- }
+ if(!window.ready)return;
+ const near=kh63SalonArea(),covered=!!(document.hidden||window.freeze||settings.open||mapOpen||v18PhotoOn||prayerActive||window.kh29LoadoutOpen?.()||window.kh30PhotoActive?.()||window.KHMobileLayout?.portrait?.()||document.body.classList.contains('clean'));
+ if(near!==kh63Near){kh63Near=near;kh63Quiet=false;kh63Tried=false;kh63Issue='';if(!near)kh63Pause(true);}
+ if(covered!==kh63Covered){kh63Covered=covered;kh63Tried=false;}
+ if(!near||covered||villageSounds.muted){if(kh63Audio&&!kh63Audio.paused)kh63Pause();}
+ else{kh63Play();kh63SalonVolume();}
+ kh63SalonSync();
 }
-
-// Keep the held phone and shared right/left-hand IK for existing gameplay poses.
-const v12PhoneWorld=group(street),v12PhoneBody=new T.MeshStandardMaterial({color:0x202627,roughness:.56,metalness:.33}),v12ScreenMaterial=new T.MeshStandardMaterial({color:0x41615d,emissive:0x253b34,emissiveIntensity:.9,roughness:.24});
-box(v12PhoneWorld,v12PhoneBody,0,0,0,.077,.151,.012);box(v12PhoneWorld,v12ScreenMaterial,0,0,-.007,.068,.137,.003);box(v12PhoneWorld,0x242c2e,0,.052,-.009,.035,.008,.002);
-v12PhoneWorld.visible=false;
+window.kh21AudioChanged=muted=>{if($('v7Sound'))$('v7Sound').textContent=muted?'Unmute sound':'Mute sound';kh63Tried=false;kh63SalonTick(0);};
+document.addEventListener('visibilitychange',()=>kh63SalonTick(0));window.addEventListener('pagehide',()=>kh63Pause());
+window.addEventListener('keydown',e=>{
+ if(e.code!=='KeyK'||e.repeat||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||kh63SalonHUD.hidden||kh63Toggle.disabled)return;
+ e.preventDefault();if(document.pointerLockElement===canvas)document.exitPointerLock();kh63Toggle.focus({preventScroll:true});
+});
+kh63SalonSync();
+// Existing hand IK is used by the actual vehicle and activity poses.
 function v12Reach(a,ids,target){let chain=ids.map(name=>a.nodes.find(n=>n.name===name));if(chain.some(b=>!b))return;for(let k=0;k<6;k++)for(let i=chain.length-2;i>=0;i--){let b=chain[i],end=chain.at(-1);a.r.updateMatrixWorld(true);let o=b.getWorldPosition(new T.Vector3()),d=end.getWorldPosition(new T.Vector3()).sub(o),g=target.clone().sub(o);if(d.lengthSq()<1e-8||g.lengthSq()<1e-8)continue;let q=new T.Quaternion().setFromUnitVectors(d.normalize(),g.normalize()),parent=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));}}
-function v12PlayerProps(a,dt,indoor=false){
- const phone=v12Mode==='phone'&&a?.r.visible&&!flight&&!mounted&&!controlled;
- v12PhoneWorld.visible=!!phone;if(!phone)return;
- const hand=a.nodes.find(n=>n.name==='RightHand');if(!hand){v12PhoneWorld.visible=false;return;}
- const parent=indoor?hall:street;if(v12PhoneWorld.parent!==parent)parent.add(v12PhoneWorld);
- a.r.updateMatrixWorld(true);
- const at=(u,v,w)=>a.r.localToWorld(new T.Vector3(u,v,w));
- v12Reach(a,['RightArm','RightForeArm','RightHand'],at(-.15,1.24,.35));v12Reach(a,['LeftArm','LeftForeArm','LeftHand'],at(.04,1.19,.34));
- a.r.updateMatrixWorld(true);
- v12PhoneWorld.position.copy(hand.getWorldPosition(new T.Vector3())).add(new T.Vector3(.012,.06,.008).applyAxisAngle(new T.Vector3(0,1,0),a.r.rotation.y));
- v12PhoneWorld.rotation.set(-.47,a.r.rotation.y,0,'YXZ');
-}
+function v12PlayerProps(){}
 
 // V13: separate original city district, reached by the existing south-gate road.
 const v13City={roads:[],footprints:[],parks:[],rail:[],lamps:[],traffic:[],signals:[],train:null,region:[-111,111,190,390],bridge:[0,143,188],buildings:0};
@@ -951,14 +928,14 @@ const v13Guide=[
  ['नक्शा और यात्रा',[['M','सटीक विश्व नक्शा खोलें। गाँव, शहर, वास्तविक सड़कें, रेलवे, खिलाड़ी, वाहन और प्रमुख जगहें दिखती हैं।'],['नक्शे पर ड्रैग / स्क्रोल','नक्शा खिसकाएँ और ज़ूम करें। Village / City से क्षेत्र चुनें।'],['स्थान चुनें','Set waypoint से लक्ष्य बनता है; Visit place से वहाँ जाएँ। मिनीमैप पर गुलाबी बिंदु लक्ष्य दिखाता है।'],['गाँव का गेट','मुख्य सड़क पर गाँव से बाहर सीधे पुल पार करें। नया अकोला शहर सड़क से जुड़ा है।']]],
  ['वाहन और ट्रैफिक',[['E','पास खड़ी बाइक, स्कूटी या साइकिल पर बैठें / उतरें।'],['I','पास खड़े या रुके ऑटो, कार अथवा बस को चलाएँ।'],['U','ऑटो / बस / शहर के वाहन में यात्री बनकर बैठें।'],['W / S / A / D','गति बढ़ाएँ, ब्रेक / पीछे जाएँ, मोड़ें। Space वाहन रोकता है।'],['B','हॉर्न या साइकिल की घंटी बजाएँ।'],['बस स्टैंड','बस स्टेशन और मार्ग के स्टॉप पर रुकती है; गाँव में यात्री चढ़ते और उतरते हैं।'],['शहर और रेलवे','शहर की कारें, ऑटो और बस सड़क के मार्ग पर चलती हैं। रेलवे स्टेशन पर ट्रेन रुकती है, फ्लाईओवर से रेल के ऊपर जाएँ।'],['ट्रैक्टर, घोड़ा, नाव','इनके पास स्क्रीन पर दिखने वाला interaction key दबाएँ; अलग वाहन/सवारी उपलब्ध होने पर उसका नियंत्रण लें।'],['सड़क पर NPC','लोग रास्ते से हटने की कोशिश करते हैं; वाहन की टक्कर पर गिरने की प्रतिक्रिया होती है।']]],
  ['गाँव के लोग और जगहें',[['T','पास वाले NPC से बात करें; उसकी स्थानीय प्रतिक्रिया सुनें/देखें।'],['F','स्क्रीन पर दिखने वाले काम से संपर्क करें: दुकानदार, पानी, फसल, मंदिर और अन्य स्थान।'],['बाजार','फल, सब्जी, पान, चाय, किराना, दर्जी और रिपेयर दुकान पर जाएँ; संकेत मिलने पर F दबाएँ।'],['घर','घर के पास F से घंटी दबाएँ; J से उपलब्ध होने पर अंदर/बाहर जाएँ।'],['घर का कुत्ता','गेट पर कोई आए तो भौंकता है, बाहर देखकर वापस जाता है।'],['जानवर','गाँव में कुत्ते, बिल्ली, मुर्गी व दूसरे जानवर अपने व्यवहार में घूमते हैं। आप केवल अपने खिलाड़ी को नियंत्रित करते हैं।'],['खेती और पहाड़','Gawarguru Farms, नदी घाट, पहाड़ी मंदिर और झील तक सड़क से जाएँ।']]],
- ['संगीत और मोबाइल',[['Tab / O / फ़ोन आइकन','YouTube फोन खोलें या बंद करें।'],['K','सलून के पास वही फोन खोलें।'],['Search','तैयार लिस्ट में गाना खोजें, या YouTube का लिंक या वीडियो ID डालें।'],['V / Mute game','गेम और फोन की आवाज़ चालू या बंद करें।'],['X / Esc','छोटा वीडियो ऊपर चलता रहेगा। ♪ से फोन खोलें; छोटा Stop दबाने पर वीडियो बंद होगा।']]],
+ ['सलून रेडियो',[['Salon','गणेश हेयर सलून के पास संगीत और छोटे Play, Stop, Next बटन मिलेंगे।'],['K','सलून के पास माउस छोड़कर संगीत कंट्रोल चुनें।'],['V','गेम की आवाज़ चालू या बंद करें।']]],
  ['मौसम और समय',[['N / घड़ी','सुबह, दोपहर, शाम और रात का समय बदलें।'],['Y','बारिश चालू या बंद करें; बारिश में सड़कें गीली और NPC छाते/आश्रय का उपयोग करते हैं।'],['Settings → Game','Automatic clock, automatic weather, बारिश तथा गीली सड़क के विकल्प बदलें।'],['रात','गली, पहाड़ और शहर में लैंप जलते हैं; वाहनों के head और tail lights दिखाई देते हैं।']]],
  ['वाहन और फोटो',[['E / U','रुके वाहन के पास E से ड्राइवर, U से सवारी बनें। मोबाइल में सीट चुनें।'],['E · Get out','गाड़ी रुकी हो तो उतरें। रास्ता बंद हो तो दूसरी जगह रुकें।'],['Shift','आगे चलाते समय मोटर वाहन की गति बढ़ाएँ।'],['📷 · Photo Mode','फ़ोन के पास कैमरा दबाएँ; फोटो मोड में माउस व्हील से ज़ूम करें।']]],
  ['सेटिंग और अवतार',[['Esc / ⚙','गेम का pause और settings menu खोलें; Esc से खेल में लौटें।'],['Graphics','Quality और first/third-person camera समायोजित करें।'],['Controls','माउस की sensitivity और स्क्रीन पर controls बदलें।'],['Avatar','खिलाड़ी का skin tone, shirt, jeans, shoes, hair color और style चुनें। लाइव preview घुमाएँ और Apply & Save करें।'],['Audio','गेम की आवाज चालू या बंद करें।'],['Features / फीचर्स','इस हिंदी सूची से किसी भी उपलब्ध सुविधा को समझें।']]]
 ];
 v13Guide.push(['अकोला शहर V16',[['बस','गाँव की लाल बस नए पुल से अकोला बस डेपो तक जाती है।'],['E / U','शहर में कार, SUV, वैन, पिकअप और ट्रक चलते हैं। E से ड्राइव या बाहर निकलें, U से यात्री बनें।'],['ट्रैफिक','लाल और पीली बत्ती पर AI वाहन रुकते हैं; हरी बत्ती पर चलते हैं। पैदल यात्री होने पर हॉर्न देते हैं।'],['Shift+M','अकोला Clock Tower, दोनों मॉल, बस डेपो और दूसरे शहर के स्थान नक्शे पर देखें।']]]);
 const v13FeaturePanel=document.createElement('div');v13FeaturePanel.className='v7panel v13FeaturePanel';v13FeaturePanel.dataset.panel='features';v13FeaturePanel.hidden=true;v13FeaturePanel.innerHTML='<h2>सभी फीचर्स और कैसे खेलें</h2><label class="v13Search">फीचर खोजें<input id="v13FeatureSearch" type="search" placeholder="जैसे: बस, मोबाइल, नक्शा"></label><div id="v13Guide"></div>';settings.querySelector('.v7setting').insertBefore(v13FeaturePanel,settings.querySelector('footer'));
-v13Guide.push(['नया अकोला और संगीत',[['M','नक्शे में जगह का नाम चुनें। Visit place से वहाँ जाएँ या Set waypoint से निशान रखें। बड़े स्क्रीन पर उत्तर बाईं ओर है।'],['तीन पुल','गाँव के स्टैंड से सीधे मुख्य पुल पर जाएँ या बाएँ और दाएँ मुड़कर नदी के किनारे वाले रास्ते लें।'],['O','YouTube चुनें, वीडियो का लिंक डालें और Add & play दबाएँ। इंटरनेट चाहिए। फोन बंद करने पर वीडियो रुकता है। MP3 से पुराने गानों पर लौटें।']]]);function v13RenderGuide(query=''){let list=$('v13Guide');list.replaceChildren();for(let [title,rows] of v13Guide){let filtered=rows.filter(r=>(title+' '+r.join(' ')).toLowerCase().includes(query.toLowerCase()));if(!filtered.length)continue;let group=document.createElement('details');group.open=!!query||title===v13Guide[0][0];let sum=document.createElement('summary');sum.textContent=title+'  ·  '+filtered.length;group.append(sum);for(let [key,desc] of filtered){let a=document.createElement('div');a.className='v13GuideRow';let b=document.createElement('b');b.textContent=key;let p=document.createElement('p');p.textContent=desc;a.append(b,p);group.append(a)}list.append(group)}if(!list.children.length)list.textContent='कोई फीचर नहीं मिला।'}
+v13Guide.push(['नया अकोला',[['M','नक्शे में जगह का नाम चुनें। Visit place से वहाँ जाएँ या Set waypoint से निशान रखें। बड़े स्क्रीन पर उत्तर बाईं ओर है।'],['तीन पुल','गाँव के स्टैंड से सीधे मुख्य पुल पर जाएँ या बाएँ और दाएँ मुड़कर नदी के किनारे वाले रास्ते लें।']]]);function v13RenderGuide(query=''){let list=$('v13Guide');list.replaceChildren();for(let [title,rows] of v13Guide){let filtered=rows.filter(r=>(title+' '+r.join(' ')).toLowerCase().includes(query.toLowerCase()));if(!filtered.length)continue;let group=document.createElement('details');group.open=!!query||title===v13Guide[0][0];let sum=document.createElement('summary');sum.textContent=title+'  ·  '+filtered.length;group.append(sum);for(let [key,desc] of filtered){let a=document.createElement('div');a.className='v13GuideRow';let b=document.createElement('b');b.textContent=key;let p=document.createElement('p');p.textContent=desc;a.append(b,p);group.append(a)}list.append(group)}if(!list.children.length)list.textContent='कोई फीचर नहीं मिला।'}
 $('v13FeatureSearch').oninput=e=>v13RenderGuide(e.target.value);v13RenderGuide();
 let v13PreviewScene,v13PreviewRenderer,v13PreviewCam,v13PreviewRig,v13PreviewYaw=0,v13AvatarRAF=0;
 function v13Preview(){if(v13PreviewRenderer)return;try{v13PreviewScene=new T.Scene();v13PreviewScene.background=new T.Color(0x1c292f);let hemi=new T.HemisphereLight(0xe7f1ff,0x8c725a,2.0);v13PreviewScene.add(hemi);let sun=new T.DirectionalLight(0xffecd3,2.5);sun.position.set(3,5,4);v13PreviewScene.add(sun);v13PreviewCam=new T.PerspectiveCamera(38,1,.04,20);v13PreviewCam.position.set(0,1.03,3.5);v13PreviewCam.lookAt(0,.94,0);v13PreviewRenderer=new T.WebGLRenderer({canvas:$('v13AvatarCanvas'),antialias:true,alpha:false});v13PreviewRenderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio));v13PreviewRenderer.outputColorSpace=T.SRGBColorSpace;v13PreviewRig=makeAvatar(v13PreviewScene,true);v13PreviewRig.r.visible=true;v13ApplyAvatar(v13PreviewRig);v13PreviewRig.r.rotation.y=v13PreviewYaw;let pl=mesh(v13PreviewScene,new T.CylinderGeometry(.55,.62,.09,32),v13Mat(0x43595c),0,-.065,0);v13PreviewTick()}catch(e){$('v13AvatarStatus').textContent='Preview unavailable; avatar changes still apply to the player.'}}

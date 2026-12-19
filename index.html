@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="assets/khakata-favicon.svg"><link rel="apple-touch-icon" href="assets/khakata-touch-icon.png"><meta name="khakata-build" content="v62-music-dock-elephant"><link rel="stylesheet" href="src/v29-backpack.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v35-backpack.css?v=V60-Hill-Bazaar-Passby.1"><link rel="stylesheet" href="src/v30-photo.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v32-loadout.css?v=V60-Hill-Bazaar-Passby"><link rel="preload" href="assets/v22-ghat-dusk.webp" as="image"><link rel="stylesheet" href="src/v20-roadbook.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v21-hud.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v22-interface.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v22-touch.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v48-mobile-layout.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v50-settings.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v22-atlas.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v28-emote-photo.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v39-interactions.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v41-loadout.css?v=V60-Hill-Bazaar-Passby"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover"><title>खाकटा · V60 Hill Bazaar &amp; Pass-By Audio | Khakata GTA</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="assets/khakata-favicon.svg"><link rel="apple-touch-icon" href="assets/khakata-touch-icon.png"><meta name="khakata-build" content="v63-hilltop-salon"><link rel="stylesheet" href="src/v29-backpack.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v35-backpack.css?v=V60-Hill-Bazaar-Passby.1"><link rel="stylesheet" href="src/v30-photo.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v32-loadout.css?v=V60-Hill-Bazaar-Passby"><link rel="preload" href="assets/v22-ghat-dusk.webp" as="image"><link rel="stylesheet" href="src/v20-roadbook.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v21-hud.css?v=V63-Hilltop-Salon"><link rel="stylesheet" href="src/v22-interface.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v22-touch.css?v=V63-Hilltop-Salon"><link rel="stylesheet" href="src/v48-mobile-layout.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v50-settings.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v22-atlas.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v28-emote-photo.css?v=V63-Hilltop-Salon"><link rel="stylesheet" href="src/v39-interactions.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v41-loadout.css?v=V60-Hill-Bazaar-Passby"><link rel="stylesheet" href="src/v63-salon.css?v=V63-Hilltop-Salon"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover"><title>खाकटा · V63 Hilltop &amp; Salon | Khakata GTA</title>
 <style>
 body{background:#09111d;color:#f4ede1;margin:0;overflow:hidden;font:14px system-ui;user-select:none}canvas{display:block;touch-action:none}#loader{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 45% 90%,#55323a,#131b31 60%);z-index:4}h1{font:36px Georgia;letter-spacing:.14em;margin:0 0 20px}#tips{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border:1px solid #fff2;border-radius:30px;background:#09111dd4;padding:11px 19px;white-space:nowrap;font-size:13px}#tools{position:fixed;top:18px;right:18px}button{background:#081422ba;color:inherit;font:inherit;font-size:12px;border-radius:20px;border:1px solid #e2e8ff44;padding:9px 16px;cursor:pointer}button:hover{background:#172439}#tips,#tools{transition:opacity .6s}body.clean button,body.clean #tips,body.clean #tools{opacity:0;pointer-events:none}#tools:hover{opacity:1}
 @media(max-width:960px){#tips{white-space:normal;text-align:center;width:80vw;font-size:11px}}
@@ -10,11 +10,6 @@ body{background:#09111d;color:#f4ede1;margin:0;overflow:hidden;font:14px system-
 #ring[hidden],body.clean #ring{display:none}
 @media(max-width:750px){#tools{top:68px;max-width:96%}#tools button{padding:5px 8px;font-size:11px}#ring{bottom:105px}}
 </style><style>#tools,#wide,#stamp,#tips,#ring,#enterHouse,#leave{display:none!important}#khHUD{position:fixed;top:14px;right:14px;z-index:10;display:flex;gap:8px;align-items:flex-start}#khHUD button{background:#111b22e8;border:1px solid #ffffff65;border-radius:24px;color:white;padding:10px 14px}#khRadar{width:clamp(112px,15vw,180px);height:auto;border-radius:50%;border:5px solid #101719;box-shadow:0 3px 12px #0008;cursor:pointer;background:#819563}body.mapOn #khHUD,body.clean #khHUD,body.indoors #khRadar{display:none}#khSettings{background:#142025;color:#fff;border:1px solid #77878b;border-radius:15px;padding:22px;width:min(420px,85vw);max-height:80vh;overflow:auto}#khSettings::backdrop{background:#0009}#khSettings button,#khSettings select{margin:5px;padding:9px;border-radius:7px}#khSettings label{display:block;margin:12px 0}#khSettings .actions{display:flex;flex-wrap:wrap}#khSettings h2{margin-top:0} </style><style>/* Phone and photo HUD, shared by desktop and mobile */
-#v12MusicHUD{position:fixed;left:16px;bottom:18px;z-index:14;display:flex;align-items:center;gap:8px}
-#v12MusicHUD button{cursor:pointer;border:1px solid #ffffff40;border-radius:22px;background:#13211eed;color:#f9e7c4;padding:9px 13px;font:600 12px system-ui;white-space:nowrap}
-#v12MusicHUD button:hover{background:#54432c}
-body.clean #v12MusicHUD,body.mapOn #v12MusicHUD{display:none}
-#v12MusicHUD [hidden],#v12MusicPanel[hidden]{display:none!important}
 </style>
 <style>/* Coordinate-driven tactical map, separate from the old illustrated atlas. */
 #atlasWrap.v13MapWrap{position:fixed!important;inset:0!important;background:#1c3345!important;width:100vw!important;height:100dvh!important;overflow:hidden!important;z-index:22!important;--bar:0px!important}
@@ -58,7 +53,7 @@ body.mapOn #tools,body.mapOn #stamp,body.mapOn #clock,body.mapOn #khHUD,#atlasWr
 </section>
 </div>
 
-<script src="src/v20-roadbook.js?v=V60-Hill-Bazaar-Passby"></script>
+<script src="src/v20-roadbook.js?v=V63-Hilltop-Salon"></script>
 <div id="tips">WASD Walk　 Drag Look　 Shift Run　 F Interact　 E Ride　 T Talk　 G Whistle　 M Map　 H Hide</div><button id="ring" hidden>घंटी बजाएँ　·　F</button><div id="tools"><button id="tour">Places · L</button> <button id="eagle">Eagle · Q</button> <button id="roadBtn">Dry road · P</button>
 
 <button id="family">Home</button> <button id="clock">सुबह · N</button> <button id="officeGo">Panchayat</button> <button id="showMap">Map · M</button> <button id="home">Village gate</button> <button id="quality">Quality · Auto</button>
@@ -145,7 +140,7 @@ body.mapOn #tools button{font-size:clamp(11px,1vw,16px);border:1px solid #ffffff
 </style>
 
 
-<script src="src/mobile.js?v=V62-Music-Dock-Elephant"></script>
+<script src="src/mobile.js?v=V63-Hilltop-Salon"></script>
 <script src="src/v48-mobile-layout.js?v=V60-Hill-Bazaar-Passby"></script>
 <template id="kh49Scripts">
 <script src="src/asset-registry.js"></script>
@@ -226,7 +221,7 @@ body.mapOn #tools button{font-size:clamp(11px,1vw,16px);border:1px solid #ffffff
 <script src="assets/models/player/veer-buffer-part03.js"></script>
 <script src="assets/models/animals/horse.js"></script>
 <script src="src/vendor/three.js"></script>
-<script src="src/meshopt.js"></script><script src="src/v30-photo-ui.js?v=V60-Hill-Bazaar-Passby"></script><link rel="stylesheet" href="src/v61-youtube-phone.css?v=V62-Music-Dock-Elephant"><script src="src/v61-youtube-phone.js?v=V62-Music-Dock-Elephant"></script><script src="src/game.js?v=V62-Music-Dock-Elephant"></script>
+<script src="src/meshopt.js"></script><script src="src/v30-photo-ui.js?v=V60-Hill-Bazaar-Passby"></script><script src="src/game.js?v=V63-Hilltop-Salon"></script>
 </template>
 <script src="src/v49-boot.js?v=V60-Hill-Bazaar-Passby"></script><!--
 Thela references (no exact Sketchfab file embedded; temporary original geometry):
@@ -269,4 +264,4 @@ THE SOFTWARE.
 
 <!-- V11 horse: Horse.glb by kenchoo, user-supplied archive (source https://sketchfab.com/3d-models/horse-86d47bdcd5ab41238ba44547e4d21f9c); model supplied without textures. V11 reaction voices are original synthesized alternatives, not audio ripped from the YouTube compilation. -->
 
-<!-- V12: original manually authored rural salon meshes and procedural weathered texture maps, based on user-provided reference; external audio assets/barber-jukebox.mp3 (original user supplied file). No jukebox audio embedded. Track boundaries are estimated from silence analysis. -->
+<!-- V63: local salon music; no phone UI or YouTube integration. -->

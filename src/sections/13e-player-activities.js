@@ -15,7 +15,7 @@ const kh27PlayerTools=(()=>{
  '#kh26Stamina{position:fixed;z-index:17;left:50%;bottom:10px;transform:translateX(-50%);color:#f4f4ed;border:1px solid #8caea695;background:#112c36ed;border-radius:10px;box-shadow:0 4px 17px #00111565;font:10px system-ui;display:flex;align-items:center;gap:7px;width:128px;padding:4px 7px;pointer-events:none}',
  '#kh26Stamina meter{width:84px;accent-color:#a8ca9b}',
  '#kh26Stamina[hidden],body.mapOn #kh26Stamina,body.indoors #kh26Stamina,body.clean #kh26Stamina,body.kh26TakingPhoto #kh26Stamina,body:has(#khSettings[open]) #kh26Stamina,body.indoors #kh27PhotoHUD{display:none!important}',
- '#v12MusicHUD #kh27PhotoHUD svg{width:21px;height:21px}',
+ '#khHUD #kh27PhotoHUD svg{width:21px;height:21px}',
  '#kh26PhotoModes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;max-width:min(350px,calc(100vw - 36px));margin-top:8px;pointer-events:auto}',
  '#kh26PhotoModes button[aria-pressed=true]{background:#cfb977;color:#182620;border-color:#f6e4ac}#v18Photo button{pointer-events:auto}',
  '#kh26ActivitiesPanel{display:grid;gap:4px;margin-top:11px}#kh26ActivitiesPanel h3{margin:6px 0 1px;font:750 14px system-ui}#kh26ActivitiesPanel .v7row{margin:0}',
@@ -99,10 +99,10 @@ const kh27PlayerTools=(()=>{
  photoButton.setAttribute('aria-controls','v18Photo');photoButton.setAttribute('aria-expanded','false');
  photoButton.setAttribute('aria-keyshortcuts',';');
  photoButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h4l1.8-2.2h6.4L17 6.5h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
- $('v12PhoneButton')?.after(photoButton);
+ $('khHUD').append(photoButton);
  // A real wheel on the scene or photo controls, not a map, menu, trackpad pinch or browser zoom.
  window.addEventListener('wheel',e=>{
-  if(window.kh30PhotoActive?.()||!v18PhotoOn||mapOpen||settings.open||v12Mode||e.ctrlKey||e.metaKey||!e.deltaY)return;
+  if(window.kh30PhotoActive?.()||!v18PhotoOn||mapOpen||settings.open||e.ctrlKey||e.metaKey||!e.deltaY)return;
   e.preventDefault();e.stopImmediatePropagation();
   const px=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?Math.max(400,innerHeight):1);
   camera.fov=clamp(camera.fov+clamp(px*.07,-9,9),18,85);camera.updateProjectionMatrix();
@@ -140,7 +140,7 @@ const kh27PlayerTools=(()=>{
  v18Toggle=function(){
   let preference=null;try{preference=localStorage.getItem('khCamera')}catch{}
   const before=v18PhotoOn;
-  if(!before){if(!window.ready||prayerActive||v12Mode)return;window.kh28OpenWheel?.(false);}
+  if(!before){if(!window.ready||prayerActive)return;window.kh28OpenWheel?.(false);}
   oldPhotoToggle();
   if(before!==v18PhotoOn){
    photoButton.setAttribute('aria-expanded',String(v18PhotoOn));
@@ -170,7 +170,6 @@ const kh27PlayerTools=(()=>{
  window.addEventListener('keydown',e=>{
   if(window.kh30PhotoActive?.()||!window.ready||settings.open||mapOpen||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
   if(e.code==='KeyR'&&!e.repeat&&window.kh41ReloadKey?.()){e.preventDefault();e.stopImmediatePropagation();return;}
-  if(!!v12Mode)return;
   if(e.code==='KeyR'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();resetTo('safe');return;}
   if(v18PhotoOn&&e.code==='KeyH'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();cleanPhoto(!photoClean);return;}
   if(v18PhotoOn&&['KeyF','KeyE','KeyI','KeyU','KeyJ','KeyC','KeyQ','KeyP','KeyZ'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();return;}

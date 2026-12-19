@@ -212,10 +212,9 @@ function v12SalonBuild(){
  // Small grass tufts at the edge of the dusty base.
  for(let i=0;i<10;i++){let x=-3.25+rand()*6.7,z=-2.65+(rand()>.5?5.32:0);for(let q=0;q<3;q++)R(0x68734a,x,.08,z,x+(rand()-.5)*.12,.17+rand()*.12,z+.05,.012)}
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- const [bx,bz]=world(.62,-.53);person(bx,bz,a+Math.PI/2,null,null,'नमस्ते! बाल कटवाओगे? रेडियो चालू है।',true);
+ const [bx,bz]=world(.62,-.53);person(bx,bz,a+Math.PI/2,null,null,'नमस्ते! बाल कटवाओगे?',true);
  const barber=folk.at(-1);barber.name='गणेश नाई';barber.cartVendor=true;barber.v11Shop=true;barber.v12Barber=true;barber.root.position.y=.21;
  const [dx,dz]=world(0,3.31);lifePlace('Ganesh Hair Salon',dx,dz,a);action(...world(.47,.55),2.2,'Haircut · ₹50',()=>message('केस कापून झाले • Haircut complete'));
- action(...world(.25,1.55),2.2,'Salon · YouTube · K',()=>window.v12OpenSalon?.(),'KeyK');
  return {root,u,v,a,world,barber,poleCore,radio,front:[dx,dz],w:4.95,d:4.8};
 }
 const v12Salon=v12SalonBuild();
@@ -252,7 +251,7 @@ function kh57Look(dx,dy){
  }
 }
 function kh57LookBlocked(){
- return !window.ready||settings.open||mapOpen||v12Mode||v18PhotoOn||prayerActive||
+ return !window.ready||settings.open||mapOpen||v18PhotoOn||prayerActive||
   !kh27Picker.hidden||window.kh28WheelOpen?.()||window.kh29LoadoutOpen?.()||window.kh26PoseLocked?.();
 }
 // Register drag before later canvas handlers can consume the same click.

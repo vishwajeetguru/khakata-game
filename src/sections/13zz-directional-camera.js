@@ -9,7 +9,7 @@ document.body.append(kh44FaceButton);
 const kh44FaceStyle=document.createElement('style');
 kh44FaceStyle.textContent='#kh44FaceView{position:fixed;left:9px;top:clamp(122px,16svh,152px);z-index:12;min-height:37px;border:1px solid #85aab3;border-radius:7px;background:#142c34eb;color:#efeee1;padding:6px 10px;font:700 12px system-ui;cursor:pointer}#kh44FaceView[hidden],body.clean #kh44FaceView{display:none!important}#kh44FaceView[aria-pressed=true]{background:#3d4840;color:#ffdd91;border-color:#ffdb89}';
 document.head.append(kh44FaceStyle);
-function kh44CanShowFace(){return !!window.ready&&thirdPerson&&kh28CameraGround()&&!prayerActive&&!v12Mode&&!window.kh30PhotoActive?.()&&!window.kh26PoseLocked?.()&&!window.kh29LoadoutOpen?.()&&!window.kh31AimWalk?.();}
+function kh44CanShowFace(){return !!window.ready&&thirdPerson&&kh28CameraGround()&&!prayerActive&&!window.kh30PhotoActive?.()&&!window.kh26PoseLocked?.()&&!window.kh29LoadoutOpen?.()&&!window.kh31AimWalk?.();}
 window.kh44FrontView=value=>{
  if(value===undefined)return kh44Face;
  if(value&&!kh44CanShowFace())return false;

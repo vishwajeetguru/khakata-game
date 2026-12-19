@@ -10,7 +10,7 @@
  const normalFov=()=>2*Math.atan(18/(st.focal*camera.aspect))*180/PI;
  const cameraOptions=document.createElement('div');cameraOptions.className='kh30CameraOptions kh30Glass';cameraOptions.hidden=true;cameraOptions.setAttribute('aria-label','Camera settings');
  let showHands=true,steady=false,modelError=false;
- const canOpen=()=>window.ready&&!window.freeze&&!inside&&!flight&&!settings.open&&!mapOpen&&!prayerActive&&!mounted&&!controlled&&!kh27Seat&&!v12Mode&&!window.kh29LoadoutOpen?.()&&!kh26Locomotion.air;
+ const canOpen=()=>window.ready&&!window.freeze&&!inside&&!flight&&!settings.open&&!mapOpen&&!prayerActive&&!mounted&&!controlled&&!kh27Seat&&!window.kh29LoadoutOpen?.()&&!kh26Locomotion.air;
  function label(text){if(ui?.announce)ui.announce(text);else if(ui?.status)ui.status.textContent=text;}
  function paint(force=false){if(!ui)return;const now=performance.now();if(!force&&now-updated<70)return;updated=now;
   st.time=window.kh21Time(Math.floor(gameMinutes));st.levelAngle=roll*180/PI;st.focal=zooms[st.zoom];

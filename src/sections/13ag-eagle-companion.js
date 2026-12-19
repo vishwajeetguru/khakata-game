@@ -89,7 +89,7 @@ function kh56RigEagle(T,scene){
   }).catch(error=>{modelState='unavailable';modelError=String(error?.message||error);});
  }
  function isGround(){return !flight&&!inside&&!mounted&&!controlled&&!prayerActive&&!v18PhotoOn;}
- function canCall(){return window.ready&&isGround()&&!mapOpen&&!settings.open&&!v12Mode&&!window.kh29LoadoutOpen?.()&&!window.kh28WheelOpen?.();}
+ function canCall(){return window.ready&&isGround()&&!mapOpen&&!settings.open&&!window.kh29LoadoutOpen?.()&&!window.kh28WheelOpen?.();}
  function target(){
   const heading=Number.isFinite(avatar.heading)?avatar.heading:avatar.r.rotation.y;
   if(shoulder&&arm){
