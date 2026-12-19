@@ -1,5 +1,62 @@
-// V55 preview: one licensed Animundo eagle. The shoulder pose follows the original skeleton; the
-// bird-eye rig uses the established Eagle View controller and bounds unchanged.
+// The supplied GLB contains skin weights and bones, but no animation clips.
+// Pose the original rig in its native coordinates, interpolating the fold at landing.
+function kh56RigEagle(T,scene){
+ scene.updateMatrixWorld(true);
+ const get=(pattern)=>{let result;scene.traverse(o=>{if(o.isBone&&pattern.test(o.name))result=o;});return result;};
+ const head=get(/^Bip01_Head_00$/),tail=get(/^Bip01_Tail_045$/);
+ const wings=[
+  [/^Bone05_051$/, /^Bone06_053$/, /^Bone07_055$/, /^Bone08_057$/],
+  [/^Bone05\(mirrored\)_052$/, /^Bone06\(mirrored\)_054$/, /^Bone07\(mirrored\)_056$/, /^Bone08\(mirrored\)_058$/],
+ ].map(side=>side.map(get));
+ if(!head||!tail||wings.some(side=>side.some(n=>!n)))throw new Error('Eagle rig is missing required bones.');
+ const actor=new T.Group(),frame=new T.Group(),eyes=new T.Object3D();
+ actor.name='Asim3d animated EAGLE'; actor.scale.setScalar(.0068);
+ frame.position.set(100,-69,-70);actor.add(frame);frame.add(scene);
+ // Native axes are already Y-up / +Z-forward. Anchor at the planted feet.
+ actor.updateMatrixWorld(true);
+ head.add(eyes);eyes.position.copy(head.worldToLocal(new T.Vector3(0,12.8,62).multiplyScalar(actor.scale.x)));
+ const part=o=>({o,base:o.quaternion.clone(),inv:o.getWorldQuaternion(new T.Quaternion()).invert()});
+ const parts=wings.map(side=>side.map(part)),tailPart=part(tail),headPart=part(head);
+ const legs=[get(/^Bip01_L_Foot_03$/),get(/^Bip01_R_Foot_025$/)].filter(Boolean).map(part);
+ const axis=new T.Vector3(),turn=new T.Quaternion(),pitch=new T.Quaternion(),pull=new T.Quaternion();
+ function rotate(p,x,y,z){
+  pitch.setFromAxisAngle(axis.set(1,0,0),x);
+  pull.setFromAxisAngle(axis.set(0,1,0),y);
+  turn.setFromAxisAngle(axis.set(0,0,1),z).multiply(pull).multiply(pitch);
+  axis.set(turn.x,turn.y,turn.z).applyQuaternion(p.inv);
+  p.o.quaternion.copy(p.base).multiply(turn.set(axis.x,axis.y,axis.z,turn.w));
+ }
+ // These four joint rotations tuck the upper wing, elbow, wrist and primaries along the flank.
+ const tucked=[[-.292,-.130,-.169],[-.867,-.894,2.700],[-1.334,-.869,1.882],[-.303,2.700,-.440]];
+ const wingBase=[];
+ for(let i=0;i<2;i++)wingBase.push(parts[i].map((p,j)=>{
+  const [x,y,z]=tucked[j],side=i===0?1:-1;
+  rotate(p,x,side*y,side*z);
+  return p.o.quaternion.clone();
+ }));
+ let time=0;
+ function pose(dt,spread){
+  time=(time+Math.max(0,Math.min(.075,dt)))%60;
+  const tuck=1-spread,flap=Math.sin(time*12.8),lag=Math.sin(time*12.8-.85);
+  actor.rotation.x=-.83*tuck+.035*flap*spread;
+  actor.position.y=.019*tuck;actor.position.z=-.035*tuck;
+  for(let i=0;i<2;i++){
+   const side=i===0?1:-1, p=parts[i];
+   rotate(p[0],0,0,side*(.61+.43*flap));
+   rotate(p[1],0,0,side*.29*lag);
+   rotate(p[2],0,0,side*.19*lag);
+   p[3].o.quaternion.copy(p[3].base);
+   for(let j=0;j<p.length;j++)p[j].o.quaternion.slerp(wingBase[i][j],tuck);
+  }
+  rotate(tailPart,-.30*tuck+.055*flap*spread,0,0);
+  rotate(headPart,.76*tuck-.04*flap*spread,.095*Math.sin(time*1.6)*tuck,0);
+  for(const p of legs)rotate(p,.79*tuck,0,0);
+ }
+ scene.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;}});
+ pose(0,0);
+ return {actor,eyes,pose};
+}
+
 (()=>{
  const KEY='kh54EagleCompanion',area=settings.querySelector('[data-panel="game"]');
  let enabled=true,state='waiting',summoned=true,age=0,bird=null,eyeError=null;
@@ -9,14 +66,14 @@
  const at=new T.Vector3(),aim=new T.Vector3(),offset=new T.Vector3(),origin=new T.Vector3(),eyeWorld=new T.Vector3(),cameraPoint=new T.Vector3();
  const bodyQ=new T.Quaternion(),headQ=new T.Quaternion(),eyeQ=new T.Quaternion(),up=new T.Vector3(0,1,0);
  const shoulder=avatar.nodes.find(n=>n.name==='RightShoulder'),arm=avatar.nodes.find(n=>n.name==='RightArm');
- const MODEL='assets/models/animals/harpy-eagle-animundo.glb';
+ const MODEL='assets/models/animals/animated-eagle-asim3d.glb';
  let modelState='unrequested',modelError=null;
  function sculpt(){
   if(bird)return bird;
   const root=new T.Group(),torso=new T.Group(),eyes=new T.Object3D();
   root.name='kh54-companion-eagle';root.visible=false;root.add(torso);torso.add(eyes);
   eyes.position.set(0,.282,.165);street.add(root);
-  return bird={root,torso,eyes,actor:null,mixer:null,clips:null,action:null};
+  return bird={root,torso,eyes,actor:null,pose:null,action:null};
  }
  function requestModel(){
   if(modelState!=='unrequested')return;
@@ -24,20 +81,10 @@
   const b=sculpt();
   // Never await this from the launch path. The existing camera remains usable
   // while the real model downloads, or if the preview asset is unavailable.
-  void v9Loader.loadAsync(MODEL).then(({scene,animations})=>{
-   const head=scene.getObjectByName('head'),idle=animations.find(a=>a.name.toLowerCase()==='idle'),fly=animations.find(a=>a.name.toLowerCase()==='fly');
-   if(!head||!idle||!fly)throw new Error('The eagle is missing head, idle or flight data.');
-   const actor=new T.Group();actor.name='Animundo harpy-eagle';actor.scale.setScalar(.45);actor.add(scene);
-   const mixer=new T.AnimationMixer(scene),a=mixer.clipAction(idle),f=mixer.clipAction(fly);a.play();mixer.update(0);
-   actor.updateMatrixWorld(true);
-   scene.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();o.frustumCulled=false;}});
-   const bounds=new T.Box3().setFromObject(actor);
-   if(Number.isFinite(bounds.min.y))actor.position.y=-bounds.min.y;
-   b.actor=actor;b.mixer=mixer;b.clips={idle:a,fly:f};b.action='idle';b.torso.add(actor);
-   head.add(b.eyes);
-   // Midpoint between the eye meshes in the animated head bone frame.
-   b.eyes.position.set(0,.195,.080);
-   b.eyes.quaternion.identity();
+  void v9Loader.loadAsync(MODEL).then(({scene})=>{
+   const rig=kh56RigEagle(T,scene);
+   b.eyes.removeFromParent();
+   b.actor=rig.actor;b.eyes=rig.eyes;b.pose=rig.pose;b.action='idle';b.torso.add(b.actor);
    modelState='ready';
   }).catch(error=>{modelState='unavailable';modelError=String(error?.message||error);});
  }
@@ -82,14 +129,9 @@
  window.kh54EagleTouch=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyG',key:'g',bubbles:true}));
  window.kh54EagleControlState=()=>({enabled,called:summoned,ground:isGround()});
  function animate(dt,spread){
-  if(!bird.mixer)return;
-  const next=spread>.24?'fly':'idle';
-  if(next!==bird.action){
-   const old=bird.clips[bird.action],fresh=bird.clips[next];
-   fresh.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-   old.crossFadeTo(fresh,.20,false);bird.action=next;
-  }
-  bird.mixer.update(Math.max(0,Math.min(.075,dt)));
+  if(!bird.pose)return;
+  bird.pose(dt,spread);
+  bird.action=spread>.24?'fly':'idle';
  }
  function ground(dt){
   if(flight)return;
@@ -147,7 +189,7 @@
  v13Guide.push(['Eagle companion',[['G / Whistle','Call or dismiss the eagle on foot. Turn the companion on or off in World & Weather.'],['Q / Eagle View','Fly from the eagle’s eyes. This also works with the shoulder companion off.']]]);
  v13RenderGuide();paint();
  window.kh54EagleState=()=>({
-  enabled,summoned,state,asset:modelState,source:modelState==='ready'?'Harpy eagle by Animundo':null,error:modelError,clip:bird?.action??null,visible:!!bird?.root.visible,flight,eyeError,
+  enabled,summoned,state,asset:modelState,source:modelState==='ready'?'animated EAGLE by Asim3d':null,error:modelError,clip:bird?.action??null,visible:!!bird?.root.visible,flight,eyeError,
   position:bird?.root.position.toArray()??null,
   eye:flight&&bird?bird.eyes.getWorldPosition(eyeWorld).toArray():null,
   camera:camera.position.toArray(),

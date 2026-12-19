@@ -5593,7 +5593,7 @@ function kh29GroundAdvance(ax,az,bx,bz,free,air,clearance){
 }
 const kh26Locomotion=window.kh26Locomotion={speed:0,moving:false,sprinting:false,gait:'idle',front:0,side:0,height:0,air:false,age:0,landing:false,landingKind:'soft',stopWeight:0};
 function kh26ResetWalk(){
- kh26JumpTap=false;window.kh40ResetFollow?.();
+ kh26JumpTap=false;
  Object.assign(kh26Stride,{vx:0,vz:0,hold:0,height:0,air:false,up:0,age:0,land:0,vault:null,space:!!keys.Space,airSprint:false,landKind:'soft',brake:0});
  Object.assign(kh26Locomotion,{speed:0,moving:false,sprinting:false,gait:'idle',front:0,side:0,height:0,air:false,age:0,landing:false,landingKind:'soft',stopWeight:0});
 }
@@ -5608,14 +5608,14 @@ function walk(dt){
  const raw=Math.hypot(front,side),amount=Math.min(1,raw);
  if(raw>1){front/=raw;side/=raw;}
  yaw+=(f('ArrowLeft')-f('ArrowRight'))*dt*1.4;pitch=clamp(pitch+(f('ArrowUp')-f('ArrowDown'))*dt,-1.37,1.45)
- const aiming=window.kh31AimWalk?.()===true,follow=kh40FollowOn(),moveYaw=kh40MoveBasis(amount),forward=follow?amount:front;
+ const aiming=window.kh31AimWalk?.()===true;
  const run=!aiming&&amount>.1&&(f('ShiftLeft')||f('ShiftRight'));
  kh26Stride.hold=run?Math.min(.75,kh26Stride.hold+dt):0;
- const sprint=run&&forward>.35&&amount>.68&&kh26Stride.hold>.35&&window.kh26CanSprint?.()!==false;
+ const sprint=run&&front>.35&&amount>.68&&kh26Stride.hold>.35&&window.kh26CanSprint?.()!==false;
  if(!kh26Stride.air&&!amount&&kh26Locomotion.sprinting)kh26Stride.brake=.21;
  else kh26Stride.brake=amount||kh26Stride.air?0:Math.max(0,kh26Stride.brake-dt);
- const max=aiming?1.63:sprint?5.7:run&&forward>.05?3.55:2.08;
- const u=(side*Math.cos(moveYaw)-front*Math.sin(moveYaw))*max,v=(-front*Math.cos(moveYaw)-side*Math.sin(moveYaw))*max;
+ const max=aiming?1.63:sprint?5.7:run&&front>.05?3.55:2.08;
+ const u=(side*Math.cos(yaw)-front*Math.sin(yaw))*max,v=(-front*Math.cos(yaw)-side*Math.sin(yaw))*max;
  const ease=1-Math.exp(-dt*(amount?12:kh26Stride.brake>0?23:17));
  kh26Stride.vx+=(u-kh26Stride.vx)*ease;kh26Stride.vz+=(v-kh26Stride.vz)*ease;
  if(!amount&&Math.hypot(kh26Stride.vx,kh26Stride.vz)<.07){kh26Stride.vx=0;kh26Stride.vz=0;}
@@ -5712,14 +5712,6 @@ function avatarPose(a,u,v,h,dt,moving){
   else if(lp.front<-.36){clip='Walk backwards';rate=Math.max(.55,Math.min(1.22,lp.speed/1.9));}
   else if(Math.abs(lp.side)>.36&&Math.abs(lp.front)<.56){clip=lp.side<0?'Strafe left':'Strafe right';rate=Math.max(.55,Math.min(1.22,lp.speed/1.9));}
   else{clip='Walk';if(Math.hypot(dx,dz)>.001&&Math.hypot(dx,dz)<1)heading=Math.atan2(dx,dz);rate=Math.max(.42,Math.min(1.28,lp.speed/2.08));}
- }
- if(kh40FollowOn()&&kh40Input.heading!==null){
-  heading=kh40Input.heading;
-  if(!lp.air&&!lp.landing&&lp.moving&&lp.stopWeight<=.05){
-   const quick=lp.gait==='sprint'||lp.gait==='jog';clip=quick?'Run':'Walk';
-   rate=quick?Math.max(.66,Math.min(1.25,lp.speed/5.1)):Math.max(.42,Math.min(1.28,lp.speed/2.08));
-  }
-  kh28TravelHeading=heading;
  }
  if(lp.moving&&lp.front>.22&&!lp.air&&Math.hypot(dx,dz)>.002&&Math.hypot(dx,dz)<1)kh28TravelHeading=Math.atan2(dx,dz);
  if(window.kh26LifePose)({clip,heading}=window.kh26LifePose(clip,heading));
@@ -5850,7 +5842,7 @@ window.kh28Shoulder=side=>{
 };
 window.kh28CameraRecenter=()=>{
  if(!kh28CameraGround())return false;
- const h=kh28TravelHeading??avatar.heading;yaw=Number.isFinite(h)?h-Math.PI:yaw;pitch=-.065;window.kh40ResetFollow?.();kh27FootCamera.delete(camera);return true;
+ const h=kh28TravelHeading??avatar.heading;yaw=Number.isFinite(h)?h-Math.PI:yaw;pitch=-.065;kh27FootCamera.delete(camera);return true;
 };
 window.kh28CameraOptions=()=>({shoulder:kh28ShoulderPreference,look:v7Sensitivity});
 window.addEventListener('keydown',e=>{
@@ -5912,7 +5904,7 @@ function kh27GroundChase(cam,u,v,h,dt){
  cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(view.pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
  return Math.hypot(dx,dy,dz)>1.04;
 }
-function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);kh40FollowFrame(dt,x-lastPX,z-lastPZ);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
+function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
  if(thirdPerson){avatar.r.updateMatrixWorld(true);avatar.r.visible=kh27GroundChase(camera,x,z,avatar.r.position.y,dt);}
  else{avatar.r.rotation.y=yaw+PI;kh26FirstPerson(0,true);}
  }lastPX=x;lastPZ=z;
@@ -6232,12 +6224,12 @@ function v7Weather(dt){
 }
 for(let shop of marketUpdate.shops.filter(s=>s.label.includes('पान'))){person(shop.x-Math.sin(shop.a)*.12,shop.z-Math.cos(shop.a)*.12,shop.a,null,null,'पानवाला',true);let p=folk.at(-1);p.cartVendor=true;p.angle=shop.a;p.root.rotation.y=shop.a}
 // Full-screen game pause/settings UI, preserving the existing live world.
-settings.innerHTML=`<div class="v7setting"><div class="v7wordmark"><small>खाकटा गाउँ</small><strong>KHAKATA</strong><span>VILLAGE OPEN WORLD</span></div><div class="v7pause">Ⅱ &nbsp; GAME PAUSED</div><button id="khClose" class="v7resume">▶ &nbsp; RESUME GAME <span>ESC</span></button><nav id="v7Tabs"><button data-tab="visual" class="active">Graphics</button><button data-tab="game">Game</button><button data-tab="controls">Controls</button><button data-tab="audio">Audio</button></nav><div class="v7panel" data-panel="visual"><h2>Graphics & camera</h2><label>Quality<select id="v7Quality"><option value="0">Automatic</option><option value="1">High</option><option value="2">Low</option></select></label><button class="kh21Choice" id="kh34GraphicsRetry" type="button" hidden>Retry standard graphics</button><label>Camera<select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><label>Shoulder view<select id="v7Shoulder"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label><label>Third-person movement camera<select id="kh40WalkCamera"><option value="manual">Manual</option><option value="follow">GTA-style Follow</option></select></label><button id="v7Recenter" type="button">Recenter camera</button><button id="v7Full">Toggle fullscreen</button></div><div class="v7panel" data-panel="game" hidden><h2>Village settings</h2><label>Automatic clock<input type="checkbox" id="v7AutoTime" checked></label><label>Time<button id="v7Time">Morning</button></label><label>Automatic weather<input type="checkbox" id="v7AutoRain" checked></label><label>Rain<button id="v7Rain">Toggle rain</button></label><button id="v7Wet">Wet / dry road</button><div class="v7row"><button id="v7Home">Home</button><button id="v7Map">Village map</button></div></div><div class="v7panel" data-panel="controls" hidden><h2>Controls</h2><label>On-screen controls<input id="v7Pad" type="checkbox"></label><label>Look sensitivity<select id="v7Look"><option value="0.45">Very low</option><option value="0.7">Low</option><option value="1" selected>Normal</option><option value="1.35">High</option><option value="1.7">Very high</option></select></label><div class="v7controls"><span><kbd>W A S D</kbd> Walk / drive</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>E</kbd> Ride / exit</span><span><kbd>I</kbd> Drive bus / auto</span><span><kbd>U</kbd> Passenger</span><span><kbd>C</kbd> Camera</span><span><kbd>Q</kbd> Eagle view</span><span><kbd>M</kbd> Map</span><span><kbd>F</kbd> Interact</span><span><kbd>Y</kbd> Rain</span><span><kbd>B</kbd> Horn</span><span><kbd>N</kbd> Time</span></div><div class="v7row"><button id="v7Ride">Ride / passenger</button><button id="v7Drive">Drive nearby</button></div></div><div class="v7panel" data-panel="audio" hidden><h2>Audio</h2><label>Village sound<button id="v7Sound">Toggle sound</button></label></div><footer>V13 &nbsp; • &nbsp; KHAKATA / NAGAR</footer></div>`;
+settings.innerHTML=`<div class="v7setting"><div class="v7wordmark"><small>खाकटा गाउँ</small><strong>KHAKATA</strong><span>VILLAGE OPEN WORLD</span></div><div class="v7pause">Ⅱ &nbsp; GAME PAUSED</div><button id="khClose" class="v7resume">▶ &nbsp; RESUME GAME <span>ESC</span></button><nav id="v7Tabs"><button data-tab="visual" class="active">Graphics</button><button data-tab="game">Game</button><button data-tab="controls">Controls</button><button data-tab="audio">Audio</button></nav><div class="v7panel" data-panel="visual"><h2>Graphics & camera</h2><label>Quality<select id="v7Quality"><option value="0">Automatic</option><option value="1">High</option><option value="2">Low</option></select></label><button class="kh21Choice" id="kh34GraphicsRetry" type="button" hidden>Retry standard graphics</button><label>Camera<select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><label>Shoulder view<select id="v7Shoulder"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label><button id="v7Recenter" type="button">Recenter camera</button><button id="v7Full">Toggle fullscreen</button></div><div class="v7panel" data-panel="game" hidden><h2>Village settings</h2><label>Automatic clock<input type="checkbox" id="v7AutoTime" checked></label><label>Time<button id="v7Time">Morning</button></label><label>Automatic weather<input type="checkbox" id="v7AutoRain" checked></label><label>Rain<button id="v7Rain">Toggle rain</button></label><button id="v7Wet">Wet / dry road</button><div class="v7row"><button id="v7Home">Home</button><button id="v7Map">Village map</button></div></div><div class="v7panel" data-panel="controls" hidden><h2>Controls</h2><label>On-screen controls<input id="v7Pad" type="checkbox"></label><label>Look sensitivity<select id="v7Look"><option value="0.45">Very low</option><option value="0.7">Low</option><option value="1" selected>Normal</option><option value="1.35">High</option><option value="1.7">Very high</option></select></label><div class="v7controls"><span><kbd>W A S D</kbd> Walk / drive</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>E</kbd> Ride / exit</span><span><kbd>I</kbd> Drive bus / auto</span><span><kbd>U</kbd> Passenger</span><span><kbd>C</kbd> Camera</span><span><kbd>Q</kbd> Eagle view</span><span><kbd>M</kbd> Map</span><span><kbd>F</kbd> Interact</span><span><kbd>Y</kbd> Rain</span><span><kbd>B</kbd> Horn</span><span><kbd>N</kbd> Time</span></div><div class="v7row"><button id="v7Ride">Ride / passenger</button><button id="v7Drive">Drive nearby</button></div></div><div class="v7panel" data-panel="audio" hidden><h2>Audio</h2><label>Village sound<button id="v7Sound">Toggle sound</button></label></div><footer>V13 &nbsp; • &nbsp; KHAKATA / NAGAR</footer></div>`;
 const kh34RetryButton=$('kh34GraphicsRetry');
 kh34RetryButton.hidden=!kh34Forced;
 if(kh34Forced)kh34RetryButton.textContent='Restart with High graphics';
 kh34RetryButton.onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics','high');location.replace(u.href);};
-function v7Open(){if(settings.open)return;window.kh27SeatClose?.();keys={};kh50RefreshGraphics();$('v7Quality').title='Resolution and performance preset';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);$('v7Shoulder').value=window.kh28CameraOptions().shoulder;$('kh40WalkCamera').value=window.kh40FollowMode?.()??'manual';settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
+function v7Open(){if(settings.open)return;window.kh27SeatClose?.();keys={};kh50RefreshGraphics();$('v7Quality').title='Resolution and performance preset';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);$('v7Shoulder').value=window.kh28CameraOptions().shoulder;settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
 function v7Close(){settings.close();settings.classList.remove('kh48Editing');keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
 $('khGear').onclick=v7Open;$('khClose').onclick=v7Close;
 const kh50Close=document.createElement('button');kh50Close.type='button';kh50Close.id='kh50CloseSettings';kh50Close.setAttribute('aria-label','Close settings');
@@ -6252,7 +6244,7 @@ function kh50GraphicsHint(){
 }
 settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
 settings.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{settings.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));settings.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab)});
-$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>{v7Sensitivity=+e.target.value;try{localStorage.setItem('kh28Sensitivity',String(v7Sensitivity));}catch{}};$('v7Shoulder').onchange=e=>window.kh28Shoulder(e.target.value);$('kh40WalkCamera').onchange=e=>window.kh40FollowMode?.(e.target.value);$('v7Recenter').onclick=()=>{v7Close();window.kh28CameraRecenter();};$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>{const n=+e.target.value;kh20Quality(n);try{localStorage.setItem('kh50Quality',String(n));}catch{}};$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=kh24ManualRoad;$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
+$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>{v7Sensitivity=+e.target.value;try{localStorage.setItem('kh28Sensitivity',String(v7Sensitivity));}catch{}};$('v7Shoulder').onchange=e=>window.kh28Shoulder(e.target.value);$('v7Recenter').onclick=()=>{v7Close();window.kh28CameraRecenter();};$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>{const n=+e.target.value;kh20Quality(n);try{localStorage.setItem('kh50Quality',String(n));}catch{}};$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=kh24ManualRoad;$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
 document.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(settings.open)v7Close();else if(mapOpen)toggleMap();else v7Open();}return}if(settings.open){if(settings.kh22Key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}if(e.target.tagName!=='SELECT'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON')e.preventDefault();e.stopPropagation();return}if(e.target?.closest?.('input,textarea,[contenteditable]'))return;if(e.code==='KeyN'&&!e.repeat){e.stopImmediatePropagation();v7NextTime()}if(e.code==='KeyY'&&!e.repeat){weatherLeft=raining?100:37}},true);
 $('roadBtn').onclick=kh24ManualRoad;
 v7TimeLabel();
@@ -16138,58 +16130,7 @@ const kh39NativeAutoStep=autoLife.step;
 autoLife.step=function(dt,paused,fast){if(!fast&&kh39RunStep(this,dt,paused))return;return kh39NativeAutoStep.call(this,dt,paused,fast);};
 const kh39NativeParkedStep=v7AutoTick;
 v7AutoTick=function(f,dt){if(kh39RunStep(f,dt))return;return kh39NativeParkedStep(f,dt);};
-// Optional directional movement and auto-follow, scoped to third person on foot.
-const kh40FollowKey='khakata-v40-walk-camera';
-let kh40Preference='follow';
-try{const saved=localStorage.getItem(kh40FollowKey);if(saved==='manual'||saved==='follow')kh40Preference=saved;}catch{}
-const kh40Input={basis:null,target:null,heading:null,lastYaw:null,lastPitch:null,holdUntil:0,active:false,turn:1};
-const kh40Angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
-function kh40ResetFollow(){Object.assign(kh40Input,{basis:null,target:null,heading:null,lastYaw:null,lastPitch:null,holdUntil:0,active:false,turn:1});}
-window.kh40ResetFollow=kh40ResetFollow;
-function kh40FollowOn(){return kh40Preference==='follow'&&thirdPerson&&kh28CameraGround()&&!window.kh31AimWalk?.()&&!(window.kh37ShoulderMix?.()>.08)&&!window.kh30PhotoActive?.()&&!window.kh26PoseLocked?.()&&!window.kh29LoadoutOpen?.()&&!prayerActive&&!v12Mode;}
-window.kh40FollowMode=mode=>{
- if(mode===undefined)return kh40Preference;
- if(mode!=='manual'&&mode!=='follow')return false;
- if(kh40Preference!==mode){kh40Preference=mode;kh40ResetFollow();try{localStorage.setItem(kh40FollowKey,mode);}catch{}}
- return kh40Preference;
-};
-function kh40MoveBasis(amount){
- if(!kh40FollowOn()){if(kh40Input.lastYaw!==null)kh40ResetFollow();return yaw;}
- const s=kh40Input,dy=s.lastYaw===null?0:kh40Angle(yaw-s.lastYaw),dp=s.lastPitch===null?0:pitch-s.lastPitch;
- if(Math.abs(dy)>.0028||Math.abs(dp)>.0028){
-  // Only deliberate manual look, not follow motion, modifies a held input direction.
-  if(s.basis!==null)s.basis+=dy;
-  s.target=null;s.holdUntil=life+1.04;
- }
- if(amount>=.10){if(s.basis===null)s.basis=yaw;}
- else if(amount<.055)s.basis=null;
- s.active=amount>=.055&&s.basis!==null;
- return s.basis??yaw;
-}
-function kh40YawStep(y,target,dt,turn){
- const d=kh40Angle(target-y),e=Math.abs(d)>Math.PI-.023?Math.abs(d)*turn:d;
- const s=Math.min(.125,Math.max(0,dt));
- return y+clamp(e*(1-Math.exp(-s*4.4)),-s*2.65,s*2.65);
-}
-function kh40FollowFrame(dt,du,dv){
- if(!kh40FollowOn()){if(kh40Input.lastYaw!==null)kh40ResetFollow();return;}
- const s=kh40Input,d=Math.hypot(du,dv);
- if(d>1.6){kh40ResetFollow();return;}
- if(s.active&&!kh26Locomotion.air&&kh26Locomotion.moving&&d>.002){
-  s.heading=Math.atan2(du,dv);s.target=s.heading-Math.PI;
- }
- if(pointer)s.holdUntil=Math.max(s.holdUntil,life+.27);
- if(s.target!==null&&life>=s.holdUntil&&!kh26Locomotion.air&&!window.kh41BoxLockLook?.()){
-  const delta=kh40Angle(s.target-yaw);
-  if(Math.abs(delta)>.015&&Math.abs(delta)<Math.PI-.024)s.turn=Math.sign(delta);
-  yaw=kh40YawStep(yaw,s.target,dt,s.turn);
-  if(s.active)pitch+=( -.065-pitch)*(1-Math.exp(-dt*2.15));
- }
- s.lastYaw=yaw;s.lastPitch=pitch;
-}
-window.kh40FollowState=()=>({mode:kh40Preference,enabled:kh40FollowOn(),basis:kh40Input.basis,target:kh40Input.target,heading:kh40Input.heading,yaw,manualFor:Math.max(0,kh40Input.holdUntil-life)});
-
-
+const kh44Angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Face view orbits the presentation camera without changing movement yaw.
 let kh44Face=false,kh44OrbitYaw=null;
 const kh44FaceButton=document.createElement('button');
@@ -16220,11 +16161,11 @@ function kh44FrontTick(){
 }
 function kh44VisualCamera(dt){
  if(kh44OrbitYaw===null)return {yaw,pitch,front:0,orbit:false};
- const heading=kh44Face?avatar.heading:yaw,err=kh40Angle(heading-kh44OrbitYaw);
+ const heading=kh44Face?avatar.heading:yaw,err=kh44Angle(heading-kh44OrbitYaw);
  const step=dt*5.4;
  kh44OrbitYaw+=clamp(err,-step,step);
  if(!kh44Face&&Math.abs(err)<.018){kh44OrbitYaw=null;return {yaw,pitch,front:0,orbit:false};}
- const front=clamp(1-Math.abs(kh40Angle(kh44OrbitYaw-avatar.heading))/Math.PI,0,1);
+ const front=clamp(1-Math.abs(kh44Angle(kh44OrbitYaw-avatar.heading))/Math.PI,0,1);
  return {yaw:kh44OrbitYaw,pitch:pitch*(1-front)-.025*front,front,orbit:true};
 }
 // The following are fictional arcade values; counts are kept in the existing backpack.
@@ -16974,8 +16915,65 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  panel.addEventListener('keydown',e=>e.stopPropagation());panel.addEventListener('keyup',e=>e.stopPropagation());
  window.kh44TestStatus=()=>({active:true,save:'temporary'});
 })();
-// V55 preview: one licensed Animundo eagle. The shoulder pose follows the original skeleton; the
-// bird-eye rig uses the established Eagle View controller and bounds unchanged.
+// The supplied GLB contains skin weights and bones, but no animation clips.
+// Pose the original rig in its native coordinates, interpolating the fold at landing.
+function kh56RigEagle(T,scene){
+ scene.updateMatrixWorld(true);
+ const get=(pattern)=>{let result;scene.traverse(o=>{if(o.isBone&&pattern.test(o.name))result=o;});return result;};
+ const head=get(/^Bip01_Head_00$/),tail=get(/^Bip01_Tail_045$/);
+ const wings=[
+  [/^Bone05_051$/, /^Bone06_053$/, /^Bone07_055$/, /^Bone08_057$/],
+  [/^Bone05\(mirrored\)_052$/, /^Bone06\(mirrored\)_054$/, /^Bone07\(mirrored\)_056$/, /^Bone08\(mirrored\)_058$/],
+ ].map(side=>side.map(get));
+ if(!head||!tail||wings.some(side=>side.some(n=>!n)))throw new Error('Eagle rig is missing required bones.');
+ const actor=new T.Group(),frame=new T.Group(),eyes=new T.Object3D();
+ actor.name='Asim3d animated EAGLE'; actor.scale.setScalar(.0068);
+ frame.position.set(100,-69,-70);actor.add(frame);frame.add(scene);
+ // Native axes are already Y-up / +Z-forward. Anchor at the planted feet.
+ actor.updateMatrixWorld(true);
+ head.add(eyes);eyes.position.copy(head.worldToLocal(new T.Vector3(0,12.8,62).multiplyScalar(actor.scale.x)));
+ const part=o=>({o,base:o.quaternion.clone(),inv:o.getWorldQuaternion(new T.Quaternion()).invert()});
+ const parts=wings.map(side=>side.map(part)),tailPart=part(tail),headPart=part(head);
+ const legs=[get(/^Bip01_L_Foot_03$/),get(/^Bip01_R_Foot_025$/)].filter(Boolean).map(part);
+ const axis=new T.Vector3(),turn=new T.Quaternion(),pitch=new T.Quaternion(),pull=new T.Quaternion();
+ function rotate(p,x,y,z){
+  pitch.setFromAxisAngle(axis.set(1,0,0),x);
+  pull.setFromAxisAngle(axis.set(0,1,0),y);
+  turn.setFromAxisAngle(axis.set(0,0,1),z).multiply(pull).multiply(pitch);
+  axis.set(turn.x,turn.y,turn.z).applyQuaternion(p.inv);
+  p.o.quaternion.copy(p.base).multiply(turn.set(axis.x,axis.y,axis.z,turn.w));
+ }
+ // These four joint rotations tuck the upper wing, elbow, wrist and primaries along the flank.
+ const tucked=[[-.292,-.130,-.169],[-.867,-.894,2.700],[-1.334,-.869,1.882],[-.303,2.700,-.440]];
+ const wingBase=[];
+ for(let i=0;i<2;i++)wingBase.push(parts[i].map((p,j)=>{
+  const [x,y,z]=tucked[j],side=i===0?1:-1;
+  rotate(p,x,side*y,side*z);
+  return p.o.quaternion.clone();
+ }));
+ let time=0;
+ function pose(dt,spread){
+  time=(time+Math.max(0,Math.min(.075,dt)))%60;
+  const tuck=1-spread,flap=Math.sin(time*12.8),lag=Math.sin(time*12.8-.85);
+  actor.rotation.x=-.83*tuck+.035*flap*spread;
+  actor.position.y=.019*tuck;actor.position.z=-.035*tuck;
+  for(let i=0;i<2;i++){
+   const side=i===0?1:-1, p=parts[i];
+   rotate(p[0],0,0,side*(.61+.43*flap));
+   rotate(p[1],0,0,side*.29*lag);
+   rotate(p[2],0,0,side*.19*lag);
+   p[3].o.quaternion.copy(p[3].base);
+   for(let j=0;j<p.length;j++)p[j].o.quaternion.slerp(wingBase[i][j],tuck);
+  }
+  rotate(tailPart,-.30*tuck+.055*flap*spread,0,0);
+  rotate(headPart,.76*tuck-.04*flap*spread,.095*Math.sin(time*1.6)*tuck,0);
+  for(const p of legs)rotate(p,.79*tuck,0,0);
+ }
+ scene.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;}});
+ pose(0,0);
+ return {actor,eyes,pose};
+}
+
 (()=>{
  const KEY='kh54EagleCompanion',area=settings.querySelector('[data-panel="game"]');
  let enabled=true,state='waiting',summoned=true,age=0,bird=null,eyeError=null;
@@ -16985,14 +16983,14 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  const at=new T.Vector3(),aim=new T.Vector3(),offset=new T.Vector3(),origin=new T.Vector3(),eyeWorld=new T.Vector3(),cameraPoint=new T.Vector3();
  const bodyQ=new T.Quaternion(),headQ=new T.Quaternion(),eyeQ=new T.Quaternion(),up=new T.Vector3(0,1,0);
  const shoulder=avatar.nodes.find(n=>n.name==='RightShoulder'),arm=avatar.nodes.find(n=>n.name==='RightArm');
- const MODEL='assets/models/animals/harpy-eagle-animundo.glb';
+ const MODEL='assets/models/animals/animated-eagle-asim3d.glb';
  let modelState='unrequested',modelError=null;
  function sculpt(){
   if(bird)return bird;
   const root=new T.Group(),torso=new T.Group(),eyes=new T.Object3D();
   root.name='kh54-companion-eagle';root.visible=false;root.add(torso);torso.add(eyes);
   eyes.position.set(0,.282,.165);street.add(root);
-  return bird={root,torso,eyes,actor:null,mixer:null,clips:null,action:null};
+  return bird={root,torso,eyes,actor:null,pose:null,action:null};
  }
  function requestModel(){
   if(modelState!=='unrequested')return;
@@ -17000,20 +16998,10 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
   const b=sculpt();
   // Never await this from the launch path. The existing camera remains usable
   // while the real model downloads, or if the preview asset is unavailable.
-  void v9Loader.loadAsync(MODEL).then(({scene,animations})=>{
-   const head=scene.getObjectByName('head'),idle=animations.find(a=>a.name.toLowerCase()==='idle'),fly=animations.find(a=>a.name.toLowerCase()==='fly');
-   if(!head||!idle||!fly)throw new Error('The eagle is missing head, idle or flight data.');
-   const actor=new T.Group();actor.name='Animundo harpy-eagle';actor.scale.setScalar(.45);actor.add(scene);
-   const mixer=new T.AnimationMixer(scene),a=mixer.clipAction(idle),f=mixer.clipAction(fly);a.play();mixer.update(0);
-   actor.updateMatrixWorld(true);
-   scene.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();o.frustumCulled=false;}});
-   const bounds=new T.Box3().setFromObject(actor);
-   if(Number.isFinite(bounds.min.y))actor.position.y=-bounds.min.y;
-   b.actor=actor;b.mixer=mixer;b.clips={idle:a,fly:f};b.action='idle';b.torso.add(actor);
-   head.add(b.eyes);
-   // Midpoint between the eye meshes in the animated head bone frame.
-   b.eyes.position.set(0,.195,.080);
-   b.eyes.quaternion.identity();
+  void v9Loader.loadAsync(MODEL).then(({scene})=>{
+   const rig=kh56RigEagle(T,scene);
+   b.eyes.removeFromParent();
+   b.actor=rig.actor;b.eyes=rig.eyes;b.pose=rig.pose;b.action='idle';b.torso.add(b.actor);
    modelState='ready';
   }).catch(error=>{modelState='unavailable';modelError=String(error?.message||error);});
  }
@@ -17058,14 +17046,9 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  window.kh54EagleTouch=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyG',key:'g',bubbles:true}));
  window.kh54EagleControlState=()=>({enabled,called:summoned,ground:isGround()});
  function animate(dt,spread){
-  if(!bird.mixer)return;
-  const next=spread>.24?'fly':'idle';
-  if(next!==bird.action){
-   const old=bird.clips[bird.action],fresh=bird.clips[next];
-   fresh.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-   old.crossFadeTo(fresh,.20,false);bird.action=next;
-  }
-  bird.mixer.update(Math.max(0,Math.min(.075,dt)));
+  if(!bird.pose)return;
+  bird.pose(dt,spread);
+  bird.action=spread>.24?'fly':'idle';
  }
  function ground(dt){
   if(flight)return;
@@ -17123,7 +17106,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  v13Guide.push(['Eagle companion',[['G / Whistle','Call or dismiss the eagle on foot. Turn the companion on or off in World & Weather.'],['Q / Eagle View','Fly from the eagle’s eyes. This also works with the shoulder companion off.']]]);
  v13RenderGuide();paint();
  window.kh54EagleState=()=>({
-  enabled,summoned,state,asset:modelState,source:modelState==='ready'?'Harpy eagle by Animundo':null,error:modelError,clip:bird?.action??null,visible:!!bird?.root.visible,flight,eyeError,
+  enabled,summoned,state,asset:modelState,source:modelState==='ready'?'animated EAGLE by Asim3d':null,error:modelError,clip:bird?.action??null,visible:!!bird?.root.visible,flight,eyeError,
   position:bird?.root.position.toArray()??null,
   eye:flight&&bird?bird.eyes.getWorldPosition(eyeWorld).toArray():null,
   camera:camera.position.toArray(),

@@ -1,12 +1,17 @@
-# Khakata GTA • V55 Roadside Launch Trial
+# Khakata GTA • V56 Classic Camera and Eagle
 
-[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V55 playtest](V55-PLAYTEST.md) · [V54 playtest](V54-PLAYTEST.md) · [V53 mobile notes](V53-PLAYTEST.md)
+[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V56 playtest](V56-PLAYTEST.md) · [V55 playtest](V55-PLAYTEST.md) · [V54 playtest](V54-PLAYTEST.md) · [V53 mobile notes](V53-PLAYTEST.md)
 
 **V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, private recordings and the jukebox music, as in the previous public editions.
 
 - **WASD:** Move or drive. **M:** DSLR Photo Mode. **Shift+M:** Map. **E:** Drive or exit. **U:** Ride as passenger. **Shift:** Driver boost. **C:** Camera. **Y:** Rain. **N:** Day/night. **Esc:** Settings.
 - **Prayer:** Use **P** when the prayer prompt appears near a supported site. Outside prayer, the regular player model handles walk and run.
 - **Browser:** Desktop WebGL 2 with hardware acceleration. If `EXT_color_buffer_float` is unavailable, the game uses Low (SDR).
+
+## V56 update
+
+- Restores the original mouse/touch-look movement from before V40. Removes GTA-style automatic follow; F2 Face View remains available separately.
+- Uses the supplied Asim3d eagle rig with newly painted vertex colors, folded-wing perch and flight animation. The model is loaded after startup.
 
 ## V46 update
 

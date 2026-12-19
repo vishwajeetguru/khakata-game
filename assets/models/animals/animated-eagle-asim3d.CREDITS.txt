@@ -1,0 +1,6 @@
+animated EAGLE by Asim3d
+Source: https://sketchfab.com/3d-models/animated-eagle-8fb150270adb45aa9653e857f3fa351b
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+KHAKATA changes: original vertex colors painted on the supplied textureless rig.
+Shoulder pose, flight animation, scale and gameplay camera attachment are implemented in game code.
