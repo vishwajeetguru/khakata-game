@@ -1,6 +1,6 @@
 # Khakata GTA • V46 Prop Art
 
-[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V50 graphics and settings](V50-PLAYTEST.md)
+[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V51 mobile playtest](V51-PLAYTEST.md)
 
 **V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, private recordings and the jukebox music, as in the previous public editions.
 

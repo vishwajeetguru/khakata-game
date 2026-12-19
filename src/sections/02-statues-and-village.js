@@ -1718,8 +1718,9 @@ scene.traverse(a=>{
  let j=(x+64*y+stride*z)*4;grid[j]=color.r*255;grid[j+1]=color.g*255;grid[j+2]=color.b*255;grid[j+3]=255
  }}
 })
-const field=new Float32Array(416*8*8*16);
-let sources=new T.DataTexture(field,256,416,T.RGBAFormat,T.FloatType);sources.needsUpdate=true;
+// Compatibility mode never bakes this volume: don't allocate the 1.7MB empty float atlas.
+const field=kh23Safe?new Uint8Array(4):new Float32Array(416*8*8*16);
+const sources=new T.DataTexture(field,kh23Safe?1:256,kh23Safe?1:416,T.RGBAFormat,kh23Safe?T.UnsignedByteType:T.FloatType);sources.needsUpdate=true;
 window.kh24LightState='preview';
 function kh24StartLights(){
  if(kh23Safe){window.kh24LightState='mobile-preview';return;}
@@ -1743,7 +1744,7 @@ function kh24StartLights(){
  }catch(e){fallback(e);}
 }
 await stage('AFTER RAIN　 /　 Focusing the camera')
-let hdr=kh24HDR
+const hdr=kh24HDR
 function target(w=1,h=1,mips=false){return new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter})}
 let reflection=target(1,1,true),frame=target(1,1,!kh47Mobile),wet=[]
 const atmosphere={rainRoad:{value:0},period:{value:0},volume:{value:gi},lightsTex:{value:sources},stoneTex:{value:stone},ageTex:{value:weather},mirror:{value:null},screenSize:{value:new T.Vector2()},t:{value:0}}
@@ -1848,6 +1849,7 @@ void main(){
  if(P.x>76.8&&P.z< -22.78&&P.y<3.31)col*=.6+.4*smoothstep(0.,1.28,3.31-P.y);
  }
  vec3 spec=vec3(0.);
+ ${kh23Safe?'#if 0':'#if 1'}
  int row=int(clamp((P.z+88.)*4.,0.,415.));
  for(int i=0;i<8;i++){
  vec4 a=texelFetch(lightsTex,ivec2(int(clamp(floor(P.x/8.+8.),0.,15.))*16+i*2,row),0);
@@ -1863,6 +1865,7 @@ void main(){
  float gloss=2./max(.002,ro*ro*ro);
  spec+=incident*pow(nh,gloss)*(.02+.007*gloss)*nl;
  }
+ #endif
  if(kind>8.5&&kind<9.5&&emit>.17&&emit<.19)emit=1.9; if(emit>.1)col*=.16;
  col+=spec*.63+base*emit*mix(1.,.24,daylight);
  if(emit>.1&&emit<1.8)col*=.75+.135*sin(P.z*52.)+.10*cos(P.y*3.7);
@@ -1890,7 +1893,9 @@ void main(){
  vec3 ref=reflect(-V,n);
  vec2 st=vec2(atan(ref.z,ref.x)*.159155+.5,asin(ref.y)*.31831+.5);
  float visible=smoothstep(.08,.68,ref.y);
- col+=texture2D(pano,st).rgb*(.02+.24*pow(1.-nv,3.))*visible;
+ vec3 envRadiance=texture2D(pano,st).rgb;
+ ${kh47Mobile?'envRadiance=.028*(exp('+kh51SkyLogGLSL+'*envRadiance)-1.);':''}
+ col+=envRadiance*(.02+.24*pow(1.-nv,3.))*visible;
  }
  #endif
  if(v9Lighting>.01){
@@ -1911,7 +1916,7 @@ for(let j=0;j<64;j++)for(let i=0;i<128;i++){
  vec.set(Math.cos(a)*Math.cos(h),Math.sin(h),Math.sin(a)*Math.cos(h));T.SphericalHarmonics3.getBasisAt(vec,basis)
  let off=4*(Math.floor(j*im.height/64)*im.width+Math.floor(i*im.width/128))
  let c=new T.Vector3(...im.data.slice(off,off+3)).multiplyScalar(1)
- c.set(...c.toArray().map(v=>T.DataUtils.fromHalfFloat(v))).multiplyScalar(Math.max(0,Math.sin(h)*4)*Math.cos(h)*Math.PI**2/4096)
+ c.set(...c.toArray().map(kh47Mobile?kh51SkyRadiance:T.DataUtils.fromHalfFloat)).multiplyScalar(Math.max(0,Math.sin(h)*4)*Math.cos(h)*Math.PI**2/4096)
  skySH.coefficients.forEach((v,k)=>v.addScaledVector(c,basis[k]))}
 const dome=skySH.getIrradianceAt(new T.Vector3(0,1,0),new T.Vector3()).multiplyScalar(1/Math.PI)
 atmosphere.skyFill={value:dome}
@@ -2030,7 +2035,7 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let kh49ResizeTimer=0,kh50WarmBudget=false,kh50HDRRejected=kh50PreviousHDRFailed;
+let kh49ResizeTimer=0,kh50WarmBudget=false,kh51BudgetRescue=false;
 let kh50Saved=null;
 try{const value=localStorage.getItem('kh50Quality');if(['0','1','2'].includes(value))kh50Saved=Number(value);}catch{}
 let mode=kh34Forced||kh34Caveat?2:(kh34Request==='high'?1:kh50Saved??1),scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
@@ -2040,43 +2045,19 @@ function kh50RefreshGraphics(){
  if($('quality'))$('quality').textContent='Quality · '+label;
  if($('v7Quality')){
   const opts=$('v7Quality').options;
-  for(const [i,name] of ['Automatic','High','Low'].entries())opts[i].textContent=name+(kh47Mobile&&kh50HDRCapable&&!kh50HDRRejected&&i!==2?' (HDR)':!kh47Mobile&&hdr?' (HDR)':' (SDR)');
+  for(const [i,name] of ['Automatic','High','Low'].entries())opts[i].textContent=name+(hdr?' (HDR)':' (SDR)');
   $('v7Quality').value=String(mode);
  }
  if($('kh50GraphicsHint'))$('kh50GraphicsHint').querySelector('.kh50ProfileText').textContent=label+' · Graphics';
  $('khSettings')?.kh21Sync?.();
 }
-function kh50MobileFormat(enabled){
- if(!kh47Mobile||hdr===enabled)return;
- renderer.setRenderTarget(null);frame.dispose();
- frame.texture.type=enabled?T.HalfFloatType:T.UnsignedByteType;
- frame.texture.internalFormat=null;hdr=enabled;
- // Keep mobile sky/shader and the lightweight world lighting; only the colour buffer precision changes.
- kh50RefreshGraphics();
-}
-function kh50TryMobileHDR(){
- if(!kh47Mobile||!kh50HDRCapable||kh50HDRRejected||mode===2||gl.isContextLost())return false;
- if(hdr)return true;
- try{
-  kh50MobileFormat(true);
-  renderer.setRenderTarget(frame);
-  const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
-  renderer.setRenderTarget(null);
-  const error=gl.getError();if(!complete||error!==gl.NO_ERROR)throw Error('HDR framebuffer: '+error);
-  window.kh49Boot?.mark('mobile-hdr-ready',frame.width+'×'+frame.height);
-  return true;
- }catch(error){
-  kh50HDRRejected=true;kh50RecordHDRHold();kh50MobileFormat(false);
-  window.kh49Boot?.mark('mobile-hdr-fallback',error.message);return false;
- }
-}
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- if(kh23Safe){const [dpr,pixels]=kh47Recovery?[.51,90000]:kh47Mobile?(kh50WarmBudget?[[.66,145000],[.78,176000],[.61,118000]][mode]:[.61,118000]):[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
+ if(kh23Safe){const [dpr,pixels]=(kh47Recovery||kh51BudgetRescue)?[.51,90000]:kh47Mobile?(kh50WarmBudget?[[.66,145000],[.78,176000],[.61,118000]][mode]:[.61,118000]):[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  const prior=window.kh24Graphics.renderSize;if(prior&&prior[0]===w&&prior[1]===h)return;
- window.kh24Graphics.renderSize=[w,h];window.kh49Boot?.mark('render-size',w+'×'+h);
+ window.kh24Graphics.renderSize=[w,h];
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
  camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);
  const reflectScale=Math.min(.5,Math.sqrt(175000/(w*h)));
@@ -2086,7 +2067,6 @@ window.onresize=()=>{if(!kh47Mobile){resize();if(mapOpen)paintMap();return;}clea
 function kh20Quality(selection){
  mode=[0,1,2].includes(selection)?selection:0;
  scale=1;slow=fast=0;resize();
- if(kh47Mobile&&window.ready){if(mode===2)kh50MobileFormat(false);else kh50TryMobileHDR();}
  kh50RefreshGraphics();
 }
 kh20Quality(mode);$('quality').onclick=()=>kh20Quality((mode+1)%3);

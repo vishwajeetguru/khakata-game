@@ -420,6 +420,7 @@ const skyView=new T.Mesh(new T.SphereGeometry(565,46,24),new T.ShaderMaterial({
  vec3 d=normalize(dir);float y=max(d.y,0.);
  vec2 uv=vec2(atan(d.z,d.x)*.159155+.5,asin(d.y)*.31831+.5);
  vec3 prev=texture2D(sky,uv).rgb;
+ ${kh47Mobile?'prev=.028*(exp('+kh51SkyLogGLSL+'*prev)-1.);':''}
  float clouds=smoothstep(.015,.33,prev.r-prev.b*.24);
  vec3 sun=normalize(period<.5?vec3(-.62,.51,.65):vec3(.32,.95,.42));
  float shine=max(0.,dot(d,sun));

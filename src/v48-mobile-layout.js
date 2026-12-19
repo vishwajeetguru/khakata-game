@@ -44,7 +44,6 @@
   }catch{/* iPhone and embedded browsers can require physical rotation. */}
  });
  function orientation(){
-  if(new URLSearchParams(location.search).get('debug')==='1')return;
   const isPortrait=portrait();gate.hidden=!isPortrait;
   if(isPortrait&&!gate.open&&gate.showModal)gate.showModal();
   if(!isPortrait&&gate.open)gate.close();

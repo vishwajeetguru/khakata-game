@@ -116,25 +116,12 @@ function kh34FloatTarget(){
   return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  }catch{return false;}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);if(f)gl.deleteFramebuffer(f);if(t)gl.deleteTexture(t);}
 }
-window.kh49Boot?.mark(gl?'webgl2-created':'webgl2-unavailable',kh47Mobile?'mobile SDR':'desktop');
-const kh50HDRHoldKey='kh50HDRRetryAfter';
-function kh50RecordHDRHold(){
- if(kh47Mobile)try{localStorage.setItem(kh50HDRHoldKey,String(Date.now()+12*60*60*1000));}catch{}
-}
-let kh50PreviousHDRFailed=false;
-if(kh47Mobile){
- const prev=window.kh49Boot?.snapshot().previous;
- if(prev?.build==='V50-High-Graphics'&&prev.mobile&&!prev.complete&&Date.now()-Date.parse(prev.started)<12*60*60*1000&&prev.events?.some(e=>e.stage==='first-frame-start'&&e.detail?.endsWith(' HDR'))){
-  kh50PreviousHDRFailed=true;kh50RecordHDRHold();
- }
- try{kh50PreviousHDRFailed=kh50PreviousHDRFailed||Number(localStorage.getItem(kh50HDRHoldKey))>Date.now();}catch{}
- if(kh50PreviousHDRFailed)window.kh49Boot?.mark('mobile-hdr-on-hold','Starting High SDR after a previous HDR interruption');
-}
-const kh50HDRCapable=!kh34Forced&&!kh34Caveat&&kh34FloatTarget();
-const kh24HDR=!kh47Mobile&&kh50HDRCapable,kh23Safe=kh47Mobile||kh23Phone||kh34Forced||!kh24HDR;
+// Mobile must never probe or allocate an HDR colour buffer, even with an explicit URL flag.
+const kh24HDR=!kh47Mobile&&!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget();
+const kh23Safe=kh47Mobile||kh23Phone||kh34Forced||!kh24HDR;
 let kh34Recovering=false,kh34BootTimer;
 function kh34RetryBoot(reason){
- if(kh47Mobile){window.kh49Boot?.mark('graphics-startup-failed',reason);return false;}
+ if(kh47Mobile)return false;
  if(!gl||kh34Recovering||kh47Recovery||kh34Forced)return kh34Recovering;
  kh34Recovering=true;clearTimeout(kh34BootTimer);window.freeze=true;
  const u=new URL(location.href);u.searchParams.set('graphics',kh47Mobile?'mobile-safe':'recovery');
@@ -155,15 +142,15 @@ if(kh23Safe){
   },progress,error);
  };
 }
-window.kh24Graphics={webgl2:!!gl,hdrCapable:kh50HDRCapable,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
+window.kh24Graphics={webgl2:!!gl,hdrCapable:kh24HDR,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR graphics available';
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();if(window.kh24Graphics.hdr)kh50RecordHDRHold();window.kh49Boot?.mark('webgl-context-lost',window.ready?'during play':'during startup');
+ e.preventDefault();
  if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
  else if(!kh34RetryBoot('Graphics connection lost during startup.')){window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and reload.');}
 });
-canvas.addEventListener('webglcontextrestored',()=>{window.kh49Boot?.mark('webgl-context-restored','');if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
+canvas.addEventListener('webglcontextrestored',()=>{if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
 const tex=async url=>{let t=await new T.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 const solids=new Map,geos=new Map,lights=[],unit=new T.BoxGeometry()
@@ -195,7 +182,7 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
  window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
 }
 async function kh20Phase(p,label,hint){
- v11Loading(p,label,hint);window.kh49Boot?.mark('world-'+p,label);
+ v11Loading(p,label,hint);
  if(p===98&&!kh47Mobile&&!kh34Forced)kh34BootTimer=setTimeout(()=>{
   if(!window.ready&&!document.hidden&&$('loader')?.dataset.state!=='error')kh34RetryBoot('The first frame took too long.');
  },40000);
@@ -277,6 +264,9 @@ const stone=await tex(window.KHAssets["textures/payload-001"])
 const weather=await tex(window.KHAssets["textures/payload-002"])
 
 // Precomputed volumetric thunderheads. The panorama stores log-compressed radiance, not display colors.
+// The mobile sky keeps the existing log-encoded panorama in RGBA8; its shader decodes radiance.
+const kh51SkyLog=Math.log1p(23/.028),kh51SkyLogGLSL=kh51SkyLog.toFixed(9);
+const kh51SkyRadiance=value=>.028*Math.expm1(kh51SkyLog*value/255);
 const skyTexture=await (async()=>{
   const im=new Image();
   im.src=window.KHAssets["textures/payload-003"];
@@ -286,13 +276,17 @@ const skyTexture=await (async()=>{
   const ctx=c.getContext('2d');
   ctx.drawImage(im,0,0,w,h);
   const bytes=ctx.getImageData(0,0,w,h).data;
-  const hdr=new Uint16Array(bytes.length),table=new Uint16Array(256);
-  for(let i=0;i<256;i++)table[i]=T.DataUtils.toHalfFloat(.028*Math.expm1(Math.log1p(23/.028)*i/255));
-  for(let i=0;i<bytes.length;i+=4){
-    hdr[i]=table[bytes[i]];hdr[i+1]=table[bytes[i+1]];hdr[i+2]=table[bytes[i+2]];hdr[i+3]=15360;
+  let pixels;
+  if(kh47Mobile)pixels=new Uint8Array(bytes.buffer);
+  else{
+   pixels=new Uint16Array(bytes.length);const table=new Uint16Array(256);
+   for(let i=0;i<256;i++)table[i]=T.DataUtils.toHalfFloat(kh51SkyRadiance(i));
+   for(let i=0;i<bytes.length;i+=4){
+    pixels[i]=table[bytes[i]];pixels[i+1]=table[bytes[i+1]];pixels[i+2]=table[bytes[i+2]];pixels[i+3]=15360;
+   }
   }
   c.width=c.height=1;
-  const texture=new T.DataTexture(hdr,w,h,T.RGBAFormat,T.HalfFloatType);
+  const texture=new T.DataTexture(pixels,w,h,T.RGBAFormat,kh47Mobile?T.UnsignedByteType:T.HalfFloatType);
   texture.mapping=T.EquirectangularReflectionMapping;
   texture.wrapS=T.RepeatWrapping;
   texture.magFilter=texture.minFilter=T.LinearFilter;
@@ -2544,8 +2538,9 @@ scene.traverse(a=>{
  let j=(x+64*y+stride*z)*4;grid[j]=color.r*255;grid[j+1]=color.g*255;grid[j+2]=color.b*255;grid[j+3]=255
  }}
 })
-const field=new Float32Array(416*8*8*16);
-let sources=new T.DataTexture(field,256,416,T.RGBAFormat,T.FloatType);sources.needsUpdate=true;
+// Compatibility mode never bakes this volume: don't allocate the 1.7MB empty float atlas.
+const field=kh23Safe?new Uint8Array(4):new Float32Array(416*8*8*16);
+const sources=new T.DataTexture(field,kh23Safe?1:256,kh23Safe?1:416,T.RGBAFormat,kh23Safe?T.UnsignedByteType:T.FloatType);sources.needsUpdate=true;
 window.kh24LightState='preview';
 function kh24StartLights(){
  if(kh23Safe){window.kh24LightState='mobile-preview';return;}
@@ -2569,7 +2564,7 @@ function kh24StartLights(){
  }catch(e){fallback(e);}
 }
 await stage('AFTER RAIN　 /　 Focusing the camera')
-let hdr=kh24HDR
+const hdr=kh24HDR
 function target(w=1,h=1,mips=false){return new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter})}
 let reflection=target(1,1,true),frame=target(1,1,!kh47Mobile),wet=[]
 const atmosphere={rainRoad:{value:0},period:{value:0},volume:{value:gi},lightsTex:{value:sources},stoneTex:{value:stone},ageTex:{value:weather},mirror:{value:null},screenSize:{value:new T.Vector2()},t:{value:0}}
@@ -2674,6 +2669,7 @@ void main(){
  if(P.x>76.8&&P.z< -22.78&&P.y<3.31)col*=.6+.4*smoothstep(0.,1.28,3.31-P.y);
  }
  vec3 spec=vec3(0.);
+ ${kh23Safe?'#if 0':'#if 1'}
  int row=int(clamp((P.z+88.)*4.,0.,415.));
  for(int i=0;i<8;i++){
  vec4 a=texelFetch(lightsTex,ivec2(int(clamp(floor(P.x/8.+8.),0.,15.))*16+i*2,row),0);
@@ -2689,6 +2685,7 @@ void main(){
  float gloss=2./max(.002,ro*ro*ro);
  spec+=incident*pow(nh,gloss)*(.02+.007*gloss)*nl;
  }
+ #endif
  if(kind>8.5&&kind<9.5&&emit>.17&&emit<.19)emit=1.9; if(emit>.1)col*=.16;
  col+=spec*.63+base*emit*mix(1.,.24,daylight);
  if(emit>.1&&emit<1.8)col*=.75+.135*sin(P.z*52.)+.10*cos(P.y*3.7);
@@ -2716,7 +2713,9 @@ void main(){
  vec3 ref=reflect(-V,n);
  vec2 st=vec2(atan(ref.z,ref.x)*.159155+.5,asin(ref.y)*.31831+.5);
  float visible=smoothstep(.08,.68,ref.y);
- col+=texture2D(pano,st).rgb*(.02+.24*pow(1.-nv,3.))*visible;
+ vec3 envRadiance=texture2D(pano,st).rgb;
+ ${kh47Mobile?'envRadiance=.028*(exp('+kh51SkyLogGLSL+'*envRadiance)-1.);':''}
+ col+=envRadiance*(.02+.24*pow(1.-nv,3.))*visible;
  }
  #endif
  if(v9Lighting>.01){
@@ -2737,7 +2736,7 @@ for(let j=0;j<64;j++)for(let i=0;i<128;i++){
  vec.set(Math.cos(a)*Math.cos(h),Math.sin(h),Math.sin(a)*Math.cos(h));T.SphericalHarmonics3.getBasisAt(vec,basis)
  let off=4*(Math.floor(j*im.height/64)*im.width+Math.floor(i*im.width/128))
  let c=new T.Vector3(...im.data.slice(off,off+3)).multiplyScalar(1)
- c.set(...c.toArray().map(v=>T.DataUtils.fromHalfFloat(v))).multiplyScalar(Math.max(0,Math.sin(h)*4)*Math.cos(h)*Math.PI**2/4096)
+ c.set(...c.toArray().map(kh47Mobile?kh51SkyRadiance:T.DataUtils.fromHalfFloat)).multiplyScalar(Math.max(0,Math.sin(h)*4)*Math.cos(h)*Math.PI**2/4096)
  skySH.coefficients.forEach((v,k)=>v.addScaledVector(c,basis[k]))}
 const dome=skySH.getIrradianceAt(new T.Vector3(0,1,0),new T.Vector3()).multiplyScalar(1/Math.PI)
 atmosphere.skyFill={value:dome}
@@ -2856,7 +2855,7 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let kh49ResizeTimer=0,kh50WarmBudget=false,kh50HDRRejected=kh50PreviousHDRFailed;
+let kh49ResizeTimer=0,kh50WarmBudget=false,kh51BudgetRescue=false;
 let kh50Saved=null;
 try{const value=localStorage.getItem('kh50Quality');if(['0','1','2'].includes(value))kh50Saved=Number(value);}catch{}
 let mode=kh34Forced||kh34Caveat?2:(kh34Request==='high'?1:kh50Saved??1),scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
@@ -2866,43 +2865,19 @@ function kh50RefreshGraphics(){
  if($('quality'))$('quality').textContent='Quality · '+label;
  if($('v7Quality')){
   const opts=$('v7Quality').options;
-  for(const [i,name] of ['Automatic','High','Low'].entries())opts[i].textContent=name+(kh47Mobile&&kh50HDRCapable&&!kh50HDRRejected&&i!==2?' (HDR)':!kh47Mobile&&hdr?' (HDR)':' (SDR)');
+  for(const [i,name] of ['Automatic','High','Low'].entries())opts[i].textContent=name+(hdr?' (HDR)':' (SDR)');
   $('v7Quality').value=String(mode);
  }
  if($('kh50GraphicsHint'))$('kh50GraphicsHint').querySelector('.kh50ProfileText').textContent=label+' · Graphics';
  $('khSettings')?.kh21Sync?.();
 }
-function kh50MobileFormat(enabled){
- if(!kh47Mobile||hdr===enabled)return;
- renderer.setRenderTarget(null);frame.dispose();
- frame.texture.type=enabled?T.HalfFloatType:T.UnsignedByteType;
- frame.texture.internalFormat=null;hdr=enabled;
- // Keep mobile sky/shader and the lightweight world lighting; only the colour buffer precision changes.
- kh50RefreshGraphics();
-}
-function kh50TryMobileHDR(){
- if(!kh47Mobile||!kh50HDRCapable||kh50HDRRejected||mode===2||gl.isContextLost())return false;
- if(hdr)return true;
- try{
-  kh50MobileFormat(true);
-  renderer.setRenderTarget(frame);
-  const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
-  renderer.setRenderTarget(null);
-  const error=gl.getError();if(!complete||error!==gl.NO_ERROR)throw Error('HDR framebuffer: '+error);
-  window.kh49Boot?.mark('mobile-hdr-ready',frame.width+'×'+frame.height);
-  return true;
- }catch(error){
-  kh50HDRRejected=true;kh50RecordHDRHold();kh50MobileFormat(false);
-  window.kh49Boot?.mark('mobile-hdr-fallback',error.message);return false;
- }
-}
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- if(kh23Safe){const [dpr,pixels]=kh47Recovery?[.51,90000]:kh47Mobile?(kh50WarmBudget?[[.66,145000],[.78,176000],[.61,118000]][mode]:[.61,118000]):[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
+ if(kh23Safe){const [dpr,pixels]=(kh47Recovery||kh51BudgetRescue)?[.51,90000]:kh47Mobile?(kh50WarmBudget?[[.66,145000],[.78,176000],[.61,118000]][mode]:[.61,118000]):[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  const prior=window.kh24Graphics.renderSize;if(prior&&prior[0]===w&&prior[1]===h)return;
- window.kh24Graphics.renderSize=[w,h];window.kh49Boot?.mark('render-size',w+'×'+h);
+ window.kh24Graphics.renderSize=[w,h];
  renderer.setSize(w,h,false);canvas.style.width='100vw';canvas.style.height='100vh'
  camera.aspect=w/h;camera.updateProjectionMatrix();frame.setSize(w,h);
  const reflectScale=Math.min(.5,Math.sqrt(175000/(w*h)));
@@ -2912,7 +2887,6 @@ window.onresize=()=>{if(!kh47Mobile){resize();if(mapOpen)paintMap();return;}clea
 function kh20Quality(selection){
  mode=[0,1,2].includes(selection)?selection:0;
  scale=1;slow=fast=0;resize();
- if(kh47Mobile&&window.ready){if(mode===2)kh50MobileFormat(false);else kh50TryMobileHDR();}
  kh50RefreshGraphics();
 }
 kh20Quality(mode);$('quality').onclick=()=>kh20Quality((mode+1)%3);
@@ -3348,6 +3322,7 @@ const skyView=new T.Mesh(new T.SphereGeometry(565,46,24),new T.ShaderMaterial({
  vec3 d=normalize(dir);float y=max(d.y,0.);
  vec2 uv=vec2(atan(d.z,d.x)*.159155+.5,asin(d.y)*.31831+.5);
  vec3 prev=texture2D(sky,uv).rgb;
+ ${kh47Mobile?'prev=.028*(exp('+kh51SkyLogGLSL+'*prev)-1.);':''}
  float clouds=smoothstep(.015,.33,prev.r-prev.b*.24);
  vec3 sun=normalize(period<.5?vec3(-.62,.51,.65):vec3(.32,.95,.42));
  float shine=max(0.,dot(d,sun));
@@ -16978,7 +16953,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
   return 'Unknown cheat code';
  }
  function testURL(enabled,code){
-  const u=new URL(location.href);u.searchParams.set('v','V50-High-Graphics');
+  const u=new URL(location.href);u.searchParams.set('v','V51-High-SDR');
   u.searchParams.delete('cheat');u.searchParams.delete('test');
   if(enabled){u.searchParams.set('test','1');if(known.has(code))u.searchParams.set('cheat',code);}
   return u.href;
@@ -17074,7 +17049,9 @@ function kh25Optional(feature,action){
  }
 }
 function kh25UseLighterGraphics(){
- kh25LightGraphics=true;atmosphere.mirror.value=null;if(kh47Mobile){kh50HDRRejected=true;kh50MobileFormat(false);}kh20Quality(2);
+ kh25LightGraphics=true;atmosphere.mirror.value=null;
+ if(kh47Mobile){kh51BudgetRescue=true;kh50WarmBudget=false;resize();}
+ else kh20Quality(2);
 }
 function kh25Schedule(){
  if(!kh25FrameID&&!window.freeze&&!kh25ContextFreeze)kh25FrameID=requestAnimationFrame(kh25Frame);
@@ -17102,7 +17079,7 @@ window.kh25GraphicsLost=()=>{
   const status=document.createElement('div');status.id='kh25Recovering';status.className='kh20RuntimeError';status.setAttribute('role','status');
   const line=document.createElement('span');line.textContent='Graphics paused. Waiting for the browser to recover…';
   const low=document.createElement('button');low.textContent=kh47Mobile?'Open Mobile Safe mode':'Open Low Graphics';low.onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics',kh47Mobile?'mobile-safe':'low');location.assign(u.href);};
-  status.append(line,low);if(kh47Mobile){const debug=document.createElement('button');debug.textContent='Startup diagnostics';debug.onclick=()=>window.kh49Boot?.showReport();status.append(debug);}document.body.append(status);
+  status.append(line,low);document.body.append(status);
  }
 };
 window.kh25GraphicsRestored=()=>{
@@ -17127,7 +17104,7 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)k
  if(kh41FPOn&&window.kh41FP){avatar.r.visible=false;kh28Held.visible=false;kh29BareHand.visible=false;}
  kh25Optional("TPS muzzle flash",()=>window.kh42ShotFrame?.());
 
- if(kh47Mobile&&mode===1&&window.ready&&!kh47Recovery){
+ if(kh47Mobile&&mode===1&&window.ready&&!kh47Recovery&&!kh51BudgetRescue){
   slow=dt>.048?slow+1:Math.max(0,slow-1);fast=dt<.028?fast+1:0;
   if(!kh50WarmBudget&&fast>=26){kh50WarmBudget=true;fast=slow=0;resize();}
   else if(kh50WarmBudget&&slow>=18){kh50WarmBudget=false;fast=slow=0;resize();}
@@ -17198,25 +17175,18 @@ window.KHMobile.install({getKeys:()=>keys,look:(dx,dy)=>{yaw-=dx*.035*v7Sensitiv
 window.kh20InstallMenu?.(settings,{cue:villageSounds.menuCue,renderSize:()=>[frame.width,frame.height]});
 await kh20Phase(98,'Opening the road','Drawing the first playable frame.');
 if(kh47Mobile&&window.KHMobileLayout?.portrait()){
- window.kh49Boot?.mark('awaiting-landscape-before-first-frame','Rotated during download or world setup');
  while(window.KHMobileLayout.portrait())await new Promise(r=>setTimeout(r,180));
  resize();
 }
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;
-if(kh47Mobile&&mode!==2)kh50TryMobileHDR();
-function kh50FirstFrame(){
- window.kh49Boot?.mark('first-frame-start',window.kh24Graphics.renderSize?.join('×')+' '+(hdr?'HDR':'SDR'));
- draw(performance.now());window.kh49Boot?.mark('first-frame-returned','JavaScript draw returned');return gl.getError();
-}
-let kh34FirstError;
-try{kh34FirstError=kh50FirstFrame();}
-catch(error){if(!kh47Mobile||!hdr||gl.isContextLost())throw error;kh34FirstError=gl.INVALID_FRAMEBUFFER_OPERATION;}
+draw(performance.now());
 if(kh34Recovering)return;
-if(kh47Mobile&&hdr&&!gl.isContextLost()&&(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION)){
- window.kh49Boot?.mark('mobile-hdr-fallback','First HDR draw failed; retrying in SDR without reloading');
- kh50HDRRejected=true;kh50RecordHDRHold();kh50MobileFormat(false);renderer.resetState();
- kh34FirstError=kh50FirstFrame();
+let kh34FirstError=gl.getError();
+if(kh47Mobile&&!gl.isContextLost()&&!kh47Recovery&&(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION)){
+ // A recoverable allocation failure can retry on a smaller 8-bit target, without a page reload.
+ kh25UseLighterGraphics();renderer.resetState();
+ draw(performance.now());kh34FirstError=gl.getError();
 }
 if(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION){
  if(kh34RetryBoot('The first graphics frame could not be allocated.'))return;
@@ -17226,11 +17196,11 @@ window.v20FirstFrameMs=Math.round(performance.now());
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
 await new Promise(r=>setTimeout(r,kh47Mobile?0:180));
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
-clearTimeout(kh34BootTimer);window.ready=true;window.kh49Boot?.mark('ready','First frame accepted');v11Loading(100,'Ready to play','Welcome to Khakata.');$('loader').remove();window.freeze=requestedFreeze;if(!requestedFreeze)kh50GraphicsHint();window.kh45ApplyInitialCheat?.();
+clearTimeout(kh34BootTimer);window.ready=true;v11Loading(100,'Ready to play','Welcome to Khakata.');$('loader').remove();window.freeze=requestedFreeze;if(!requestedFreeze)kh50GraphicsHint();window.kh45ApplyInitialCheat?.();
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.
  setTimeout(kh24StartLights,700);
 }
-})().catch(e=>{window.kh49Boot?.mark('startup-error',e.message);console.error(e);window.kh24ShowError?.(e.message);})
+})().catch(e=>{console.error(e);window.kh24ShowError?.(e.message);})
 

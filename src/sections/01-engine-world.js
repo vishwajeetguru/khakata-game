@@ -116,25 +116,12 @@ function kh34FloatTarget(){
   return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  }catch{return false;}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);if(f)gl.deleteFramebuffer(f);if(t)gl.deleteTexture(t);}
 }
-window.kh49Boot?.mark(gl?'webgl2-created':'webgl2-unavailable',kh47Mobile?'mobile SDR':'desktop');
-const kh50HDRHoldKey='kh50HDRRetryAfter';
-function kh50RecordHDRHold(){
- if(kh47Mobile)try{localStorage.setItem(kh50HDRHoldKey,String(Date.now()+12*60*60*1000));}catch{}
-}
-let kh50PreviousHDRFailed=false;
-if(kh47Mobile){
- const prev=window.kh49Boot?.snapshot().previous;
- if(prev?.build==='V50-High-Graphics'&&prev.mobile&&!prev.complete&&Date.now()-Date.parse(prev.started)<12*60*60*1000&&prev.events?.some(e=>e.stage==='first-frame-start'&&e.detail?.endsWith(' HDR'))){
-  kh50PreviousHDRFailed=true;kh50RecordHDRHold();
- }
- try{kh50PreviousHDRFailed=kh50PreviousHDRFailed||Number(localStorage.getItem(kh50HDRHoldKey))>Date.now();}catch{}
- if(kh50PreviousHDRFailed)window.kh49Boot?.mark('mobile-hdr-on-hold','Starting High SDR after a previous HDR interruption');
-}
-const kh50HDRCapable=!kh34Forced&&!kh34Caveat&&kh34FloatTarget();
-const kh24HDR=!kh47Mobile&&kh50HDRCapable,kh23Safe=kh47Mobile||kh23Phone||kh34Forced||!kh24HDR;
+// Mobile must never probe or allocate an HDR colour buffer, even with an explicit URL flag.
+const kh24HDR=!kh47Mobile&&!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget();
+const kh23Safe=kh47Mobile||kh23Phone||kh34Forced||!kh24HDR;
 let kh34Recovering=false,kh34BootTimer;
 function kh34RetryBoot(reason){
- if(kh47Mobile){window.kh49Boot?.mark('graphics-startup-failed',reason);return false;}
+ if(kh47Mobile)return false;
  if(!gl||kh34Recovering||kh47Recovery||kh34Forced)return kh34Recovering;
  kh34Recovering=true;clearTimeout(kh34BootTimer);window.freeze=true;
  const u=new URL(location.href);u.searchParams.set('graphics',kh47Mobile?'mobile-safe':'recovery');
@@ -155,15 +142,15 @@ if(kh23Safe){
   },progress,error);
  };
 }
-window.kh24Graphics={webgl2:!!gl,hdrCapable:kh50HDRCapable,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
+window.kh24Graphics={webgl2:!!gl,hdrCapable:kh24HDR,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR graphics available';
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();if(window.kh24Graphics.hdr)kh50RecordHDRHold();window.kh49Boot?.mark('webgl-context-lost',window.ready?'during play':'during startup');
+ e.preventDefault();
  if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
  else if(!kh34RetryBoot('Graphics connection lost during startup.')){window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and reload.');}
 });
-canvas.addEventListener('webglcontextrestored',()=>{window.kh49Boot?.mark('webgl-context-restored','');if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
+canvas.addEventListener('webglcontextrestored',()=>{if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
 const tex=async url=>{let t=await new T.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 const solids=new Map,geos=new Map,lights=[],unit=new T.BoxGeometry()
@@ -195,7 +182,7 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
  window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
 }
 async function kh20Phase(p,label,hint){
- v11Loading(p,label,hint);window.kh49Boot?.mark('world-'+p,label);
+ v11Loading(p,label,hint);
  if(p===98&&!kh47Mobile&&!kh34Forced)kh34BootTimer=setTimeout(()=>{
   if(!window.ready&&!document.hidden&&$('loader')?.dataset.state!=='error')kh34RetryBoot('The first frame took too long.');
  },40000);
@@ -277,6 +264,9 @@ const stone=await tex(window.KHAssets["textures/payload-001"])
 const weather=await tex(window.KHAssets["textures/payload-002"])
 
 // Precomputed volumetric thunderheads. The panorama stores log-compressed radiance, not display colors.
+// The mobile sky keeps the existing log-encoded panorama in RGBA8; its shader decodes radiance.
+const kh51SkyLog=Math.log1p(23/.028),kh51SkyLogGLSL=kh51SkyLog.toFixed(9);
+const kh51SkyRadiance=value=>.028*Math.expm1(kh51SkyLog*value/255);
 const skyTexture=await (async()=>{
   const im=new Image();
   im.src=window.KHAssets["textures/payload-003"];
@@ -286,13 +276,17 @@ const skyTexture=await (async()=>{
   const ctx=c.getContext('2d');
   ctx.drawImage(im,0,0,w,h);
   const bytes=ctx.getImageData(0,0,w,h).data;
-  const hdr=new Uint16Array(bytes.length),table=new Uint16Array(256);
-  for(let i=0;i<256;i++)table[i]=T.DataUtils.toHalfFloat(.028*Math.expm1(Math.log1p(23/.028)*i/255));
-  for(let i=0;i<bytes.length;i+=4){
-    hdr[i]=table[bytes[i]];hdr[i+1]=table[bytes[i+1]];hdr[i+2]=table[bytes[i+2]];hdr[i+3]=15360;
+  let pixels;
+  if(kh47Mobile)pixels=new Uint8Array(bytes.buffer);
+  else{
+   pixels=new Uint16Array(bytes.length);const table=new Uint16Array(256);
+   for(let i=0;i<256;i++)table[i]=T.DataUtils.toHalfFloat(kh51SkyRadiance(i));
+   for(let i=0;i<bytes.length;i+=4){
+    pixels[i]=table[bytes[i]];pixels[i+1]=table[bytes[i+1]];pixels[i+2]=table[bytes[i+2]];pixels[i+3]=15360;
+   }
   }
   c.width=c.height=1;
-  const texture=new T.DataTexture(hdr,w,h,T.RGBAFormat,T.HalfFloatType);
+  const texture=new T.DataTexture(pixels,w,h,T.RGBAFormat,kh47Mobile?T.UnsignedByteType:T.HalfFloatType);
   texture.mapping=T.EquirectangularReflectionMapping;
   texture.wrapS=T.RepeatWrapping;
   texture.magFilter=texture.minFilter=T.LinearFilter;
