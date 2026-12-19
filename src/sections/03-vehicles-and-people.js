@@ -460,7 +460,9 @@ function crowdTick(dt){
  let alert=mounted&&ahead>-1.1&&ahead<(life-hornTime<2?12:Math.max(4,Math.abs(velocity)*.7))&&Math.abs(side)<1.67
  let chat=p===talkTarget&&life<chatEnd&&d<4,turn=chat||d<1.56||alert
  let vx=0,vz=0
- if(alert||d<.84){
+ const target=p.toward&&p.end?p.end:p.home,tx=target[0]-v.x,tz=target[1]-v.z,td=Math.hypot(tx,tz);
+ const pathHeld=!!(p.end&&!alert&&!chat&&!(p.pause>life)&&td>.11&&window.kh60RightOfWay?.(p,v,tx/td,tz/td));
+ if(pathHeld){face=Math.atan2(tx,tz);}else if(alert||d<.84){
  let away=side>=0?1:-1
  vx=alert?away*C(yaw):dx/(d||1);vz=alert?-away*S(yaw):dz/(d||1);speed=alert?2.42:1.36
  }else if(!chat){

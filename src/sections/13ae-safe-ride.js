@@ -7,7 +7,7 @@ function kh44ExitFeet(u,v,px,pz,heading,half,owner,avoid){
  const steps=Math.max(1,Math.ceil(Math.hypot(px-a,pz-b)/.17));let last=kh28WalkGround(a,b);
  for(let i=0;i<=steps;i++){
   const U=a+(px-a)*i/steps,V=b+(pz-b)*i/steps,h=kh28WalkGround(U,V);
-  if(Math.abs(h-last)>.25||avoid?.(U,V)||window.kh37DriverGroundNear?.(U,V,.55)||!clearAt(U,V,i===steps?.33:.24,owner))return false;
+  if(Math.abs(h-last)>.25||avoid?.(U,V)||window.kh37DriverGroundNear?.(U,V,.55)||window.kh58PedNear?.(U,V,.54)||!clearAt(U,V,i===steps?.33:.24,owner))return false;
   if(folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.49)||mintPeople.some(n=>n.route&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(U-n.root.position.x,V-n.root.position.z)<.49))return false;
   last=h;
  }

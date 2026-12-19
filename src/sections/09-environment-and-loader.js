@@ -22,7 +22,7 @@ const v8TreeLists=new Map(),kh56TreeDetail=[];let v8TreesCount=0,v8TreeVariantCo
 for(let [i,site] of v8TreeSlots.entries()){
  let [u,v,h,kind]=site;if(!inland(u,v))continue;
  // Same known tree footprints; choose broadleaf orchard & village trees and taller mixed woodland at distance.
- let opts=kind==='orchard'?[2,3,5,6,11]:kind==='grove'?[12,7,5]:kind==='gate'?[2,3,5]:u<-105?[0,2,3,5,6,7,8,9,11,12]:[2,3,4,5,6,7,10,11,13,14];
+ let opts=kind==='ghat'?[2,5,9,13,16]:kind==='orchard'?[2,3,5,6,11]:kind==='grove'?[12,7,5]:kind==='gate'?[2,3,5]:u<-105?[0,2,3,5,6,7,8,9,11,12]:[2,3,4,5,6,7,10,11,13,14];
  let id=opts[(i*17+Math.floor(Math.abs(u*3+v)))%opts.length],asset=v8AssetPack.trees[id],sz=h*(kind==='belt'?.96:1);
  let width=kind==='grove'?Math.min(1.75,1.05/asset.width):kind==='gate'?.78:kind==='orchard'?Math.min(1.5,1.02/asset.width):1.0;
  let mat=new T.Matrix4().compose(new T.Vector3(u,ridgeHeight(u,v)+.01,v),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),(i*2.39996)%(Math.PI*2)),new T.Vector3(sz*width,sz,sz*width));

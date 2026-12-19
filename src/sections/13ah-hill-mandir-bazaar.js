@@ -3,11 +3,11 @@
  const plaza=[-168,-65],junction=[-168,-62.4],entrance=[-168,-71.37],scope=group(street);
  scope.name='Hill Mandir bazaar';scope.visible=false;
  const stalls=[
-  {id:'marigold',at:[-172.65,-69.65],a:PI/2,half:[1.16,.76],name:'झेंडू · शेवंती',order:'झेंडू आणि शेवंतीचा हार',say:'ताजे झेंडू आणि शेवंतीचे हार!'},
-  {id:'rose',at:[-172.65,-66.63],a:PI/2,half:[1.16,.76],name:'गुलाब · मोगरा',order:'गुलाब आणि मोगऱ्याचा गजरा',say:'गुलाब, मोगरा आणि गजरे मिळतील!'},
-  {id:'puja',at:[-172.65,-63.62],a:PI/2,half:[1.16,.76],name:'पूजा साहित्य',order:'नारळ, गुलाल आणि कुंकू',say:'नारळ, गुलाल, कुंकू, उदबत्ती आणि दिवे!'},
-  {id:'snack',at:[-159.95,-69.4],a:-PI/2,half:[1.16,.82],name:'गरम नाश्ता',order:'वडापाव आणि भजी',say:'गरम भजी, वडापाव आणि भेळ!'},
-  {id:'pani',at:[-164.15,-70.03],a:-PI/2,half:[.81,1.76],name:'पाणीपुरी',order:'एक प्लेट पाणीपुरी',say:'एक प्लेट पाणीपुरी तयार आहे!'}
+  {id:'marigold',at:[-171.00,-69.62],a:PI/2,half:[1.16,.76],name:'झेंडू · शेवंती',order:'झेंडू आणि शेवंतीचा हार',say:'ताजे झेंडू आणि शेवंतीचे हार!'},
+  {id:'rose',at:[-171.00,-66.72],a:PI/2,half:[1.16,.76],name:'गुलाब · मोगरा',order:'गुलाब आणि मोगऱ्याचा गजरा',say:'गुलाब, मोगरा आणि गजरे मिळतील!'},
+  {id:'puja',at:[-171.00,-63.82],a:PI/2,half:[1.16,.76],name:'पूजा साहित्य',order:'नारळ, गुलाल आणि कुंकू',say:'नारळ, गुलाल, कुंकू, उदबत्ती आणि दिवे!'},
+  {id:'snack',at:[-164.45,-66.74],a:-PI/2,half:[1.16,.82],name:'गरम नाश्ता',order:'वडापाव आणि भजी',say:'गरम भजी, वडापाव आणि भेळ!'},
+  {id:'pani',at:[-164.71,-70.00],a:-PI/2,half:[.81,1.76],name:'पाणीपुरी',order:'एक प्लेट पाणीपुरी',say:'एक प्लेट पाणीपुरी तयार आहे!'}
  ];
  const service=(s,depth=1.75,side=0)=>[s.at[0]+Math.sin(s.a)*depth+Math.cos(s.a)*side,s.at[1]+Math.cos(s.a)*depth-Math.sin(s.a)*side];
  const planar=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -21,7 +21,7 @@
   const [u,w]=service(s);
   action(u,w,1.35,()=>states.built?s.name+' · घ्या':null,()=>{
    orders[s.id]=(orders[s.id]||0)+1;message(s.order+' मिळाले · '+orders[s.id]);
-   if(!window.kh59Voice?.('hill-'+s.id,...s.at,9,6))tone(s.id==='pani'?655:545,.13,.035);
+   tone(s.id==='pani'?655:545,.10,.026);
   });
  }
  function flowerStock(cart,colors){
@@ -103,8 +103,13 @@
    return [p[0]+dz/d*shift,p[1]-dx/d*shift];
   });
  }
- const approach=hillRoad.slice(-85),footPath=lane(approach,-3.20);
- const roadIn=lane(approach,1.12),roadOut=lane(approach,-1.12).reverse();
+ const approach=hillRoad.slice(-85),footPath=lane(approach,-4.38);
+ const roadIn=lane(approach,1.95),roadOut=lane(approach,-1.95).reverse(),southWalk=[[-165.68,-65.55],[-167.70,-65.08]];
+ // The tractor trailer swings wider than two opposing lanes at the tightest bends.
+ const hillTractorNear=(m)=>{
+  const near=(p)=>Math.hypot(p[0]-mountainTractor.u,p[1]-mountainTractor.v)<m;
+  return approach.some((p,i)=>i%2===0&&near(p))||toBay.some(near)||fromBay.some(near)||bays.some(b=>near(b.stop)||near(b.turn)||near(b.leave));
+ };
  const points=arr=>arr.map((p,i)=>({p,s:i===0?0:null}));
  function line(arr){
   const ps=points(arr);for(let i=1;i<ps.length;i++)ps[i].s=ps[i-1].s+planar(ps[i].p,ps[i-1].p);
@@ -117,10 +122,10 @@
  }
  // Vehicle pull-off north of the existing tractor's turnaround, not at the shrine entrance.
  const bays=[
-  {id:'auto',stop:[-166.5,-56.45],turn:[-166.25,-53.4],leave:[-164.3,-54.8],board:[-168.1,-56.45],wait:.8,speed:5.6},
-  {id:'taxi',stop:[-170.55,-55.2],turn:[-170.08,-51.3],leave:[-166.8,-51.9],board:[-172.05,-55.35],wait:12.5,speed:6.2}
+  {id:'auto',stop:[-169.72,-57.64],turn:[-170.4,-54.65],leave:[-168.7,-53.5],wait:.95,speed:4.8},
+  {id:'taxi',stop:[-169.72,-57.64],turn:[-170.25,-54.55],leave:[-168.15,-53.48],wait:11.5,speed:5.2}
  ];
- const toBay=[[-162.9,-60.9],[-164.1,-58.35]],fromBay=[[-162.4,-55.7],[-159.5,-57.4],[-160.85,-62.0]];
+ const toBay=[[-163.70,-63.18],[-165.55,-63.12],[-168.22,-60.38]],fromBay=[[-166.45,-54.24],[-164.55,-56.00],[-162.45,-60.40]];
  function surface(path,width,color,dy=.031){
   const pts=[],ids=[];
   for(let i=0;i<path.length;i++){
@@ -146,16 +151,15 @@
   const flower=stalls[i%2],eat=stalls[i%3===2?3:4],steps=[stepDef([plaza[0]+(i%2?.63:-.63),plaza[1]+(i%3-1)*.55]),stepDef(queue(flower,i),'shop',2.2+i%2*.8,flower.at)];
   if(i%2===1)steps.push(stepDef(queue(stalls[2],i),'shop',2.2,stalls[2].at));
   steps.push(stepDef([-168+(i%2?.65:-.65),-68.85]),stepDef(tem,'darshan',4.2+(i%4)*.9,peakTemple),stepDef([-168+(i%2?.8:-.8),-68.3]),
-    stepDef(queue(eat,i),eat.id==='pani'?'eat':'shop',eat.id==='pani'?5.7:3.2,eat.at),stepDef(junction),
+    stepDef(queue(eat,i),eat.id==='pani'?'eat':'shop',eat.id==='pani'?5.7:3.2,eat.at),...southWalk.slice().reverse().map(q=>stepDef(q)),
     ...footPath.slice(-51).reverse().map(q=>stepDef(q)));
   return steps;
  }
  function assign(p,start,steps){
   p.pos=[...start];p.path=steps.slice();p.stage='walk';p.wait=0;p.a.r.visible=true;
  }
- function crossFromBay(p,bay,idx){
-  const start=[bay.board[0]-.12, bay.board[1]+idx*.6];
-  assign(p,start,[stepDef([start[0],-59.0]),stepDef([junction[0]-.45+idx*.85,-61.1]),...marketSteps(p)]);
+ function crossFromBay(p,start,idx){
+  assign(p,start,[stepDef([-171.15-idx*.42,-59.35]),stepDef([-171.14-idx*.35,-61.18]),stepDef([-169.40-idx*.39,-62.55]),...marketSteps(p)]);
  }
  function newVehicle(bay,i){
   const model=bay.id==='auto'?group(scope):v14Assets?.taxi?v14TaxiModel():group(scope);
@@ -168,14 +172,16 @@
   }
   vehicleGroundShadow(model,bay.id==='auto'?1.7:2.01,bay.id==='auto'?2.85:4.3);
   const driver=rig(i+10);driver.r.scale.multiplyScalar(.82);const pax=Array.from({length:seatCount},(_,j)=>visitor(rig(i*4+j+15),i*2+j,bay.id));
-  const f={u:99999,v:99999,heading:0,solids:[]};
+  const f={u:99999,v:99999,heading:0,speed:0,solids:[]};
   for(let j=0;j<(bay.id==='taxi'?3:2);j++){const shape=[99999,99999,.77,.74];shape.kh38VehicleProxy=true;blocks.push(shape);f.solids.push(shape);}
   const approachPath=[...roadIn,...toBay,bay.stop],departPath=[bay.stop,bay.turn,bay.leave,...fromBay,...roadOut];
-  const o={bay,model,driver,pax,f,arrive:line(approachPath),depart:line(departPath),stage:'wait',remain:bay.wait,distance:0,t:0,ready:false};
+  const o={bay,model,driver,pax,f,arrive:line(approachPath),depart:line(departPath),stage:'wait',remain:bay.wait,distance:0,t:0,unload:null,nextUnload:0,blocked:null};
+  const half=bay.id==='taxi'?2.05:1.32,width=bay.id==='taxi'?.89:.78;
+  const body=kh27Body(f,bay.id,half,width,()=>scope.visible&&o.model.visible);body.kh38Rank=++kh38Order;kh38Bodies.set(f,body);o.body=body;
   vehicles.push(o);model.visible=false;ghost(driver);return o;
  }
  function clearVehicle(o){
-  o.model.visible=false;ghost(o.driver);o.f.u=o.f.v=99999;
+  o.model.visible=false;ghost(o.driver);o.f.u=o.f.v=99999;o.f.speed=0;
   for(const b of o.f.solids)b[0]=b[1]=99999;
  }
  function vehiclePose(o,p,a,dt){
@@ -184,35 +190,52 @@
   o.model.position.set(p[0],y,p[1]);o.model.rotation.set(-Math.atan2(ridgeHeight(p[0]+s*n,p[1]+c*n)-ridgeHeight(p[0]-s*n,p[1]-c*n),n*2),a,0,'YXZ');
   o.f.solids.forEach((b,i)=>{const d=(i-(o.f.solids.length-1)*.5)*n;b[0]=p[0]+s*d;b[1]=p[1]+c*d;});
   const auto=o.bay.id==='auto';o.driver.r.visible=true;v7Sit(o.driver,o.model,auto?[0,.77,.62]:[-.34,.62,.63],dt);
-  if(o.stage==='in')o.pax.forEach((p,i)=>{p.a.r.visible=true;v7Sit(p.a,o.model,[(i-.5)*(auto?.59:.65),auto?.73:.61,auto?-.52:-.76],dt);});
+  o.pax.forEach((p,i)=>{if(p.stage!=='riding')return;p.a.r.visible=true;v7Sit(p.a,o.model,[(i-.5)*(auto?.59:.65),auto?.73:.61,auto?-.52:-.76],dt);});
+ }
+ function tryUnload(o){
+  const idx=o.pax.findIndex(p=>p.stage==='riding'),f=o.f;if(idx<0)return;
+  const p=o.pax[idx],w=o.body.width;
+  const spot=kh26SafeVehicleExit(f.u,f.v,f.heading,w,f,(u,v)=>u>f.u-.21||(!flight&&Math.hypot(u-x,v-z)<.72)||walkers.some(q=>q!==p&&q.pos&&planar(q.pos,[u,v])<.64));
+  if(!spot)return;
+  const old=p.a.r.position;p.stage='unload';p.pos=[old.x,old.z];
+  o.unload={p,idx,start:[old.x,old.z],oldY:old.y,spot,at:0};
+ }
+ function unloadStep(o,dt){
+  const u=o.unload;if(!u)return;
+  const {p,idx,spot,start}=u;
+  if((!flight&&Math.hypot(x-spot[0],z-spot[1])<.59)||walkers.some(q=>q!==p&&q.pos&&planar(q.pos,spot)<.50))return;
+  u.at+=dt;const t=clamp(u.at/.84,0,1),s=t*t*(3-2*t),y=ridgeHeight(...spot)+.024;
+  p.pos=[start[0]+(spot[0]-start[0])*s,start[1]+(spot[1]-start[1])*s];
+  p.angle=Math.atan2(spot[0]-start[0],spot[1]-start[1]);pose(p.a,p.pos,u.oldY+(y-u.oldY)*s,p.angle,'Walk',dt);
+  if(t>=1){crossFromBay(p,spot,idx);o.unload=null;o.nextUnload=o.t+.25;states.arrivals[o.bay.id]++;}
  }
  function transport(o,dt){
+  const f=o.f;
   if(o.stage==='wait'){
    o.remain-=dt;clearVehicle(o);
-   if(o.remain>0||o.pax.some(p=>p.stage!=='hidden'))return;
-   o.stage='in';o.distance=0;for(const p of o.pax)p.stage='riding';
+   if(o.remain>0||o.pax.some(p=>p.stage!=='hidden')||vehicles.some(t=>t!==o&&t.stage!=='wait'))return;
+   if(hillTractorNear(11.4)){o.blocked='tractor';return;}
+   const at=onLine(o.arrive,0);
+   if(!kh38CanDrive(f,...at.p,at.a)||!flight&&Math.hypot(x-at.p[0],z-at.p[1])<4||walkers.some(p=>p.pos&&planar(p.pos,at.p)<2.1))return;
+   o.stage='in';o.distance=0;for(const p of o.pax)p.stage='riding';vehiclePose(o,at.p,at.a,0);
   }
-  const isIn=o.stage==='in',park=o.stage==='park',route=isIn?o.arrive:o.depart;
-  if(park){
-   const {p,a}=onLine(o.arrive,o.arrive.length);vehiclePose(o,p,a,dt);o.t+=dt;
-   if(!o.ready&&o.t>.70){o.ready=true;o.pax.forEach((r,j)=>crossFromBay(r,o.bay,j));states.arrivals[o.bay.id]+=o.pax.length;}
-   if(o.t>4.3){o.stage='out';o.distance=0;}return;
+  const isIn=o.stage==='in',route=isIn?o.arrive:o.depart;
+  if(o.stage==='park'){
+   const {p,a}=onLine(o.arrive,o.arrive.length);f.speed=0;vehiclePose(o,p,a,dt);o.t+=dt;unloadStep(o,dt);
+   if(!o.unload&&o.t>=o.nextUnload&&o.t<7.9){tryUnload(o);o.nextUnload=o.t+.30;}
+   if(!o.unload&&(o.t>4.75&&!o.pax.some(p=>p.stage==='riding')||o.t>=8.2)){o.stage='out';o.distance=0;}
+   return;
   }
-  let amount=dt*o.bay.speed;
-  const next=onLine(route,Math.min(route.length,o.distance+amount));
-  if(!flight&&Math.hypot(next.p[0]-x,next.p[1]-z)<2.35)amount=0;
-  const tr=mountainTractor;
-  if(Math.hypot(next.p[0]-tr.u,next.p[1]-tr.v)<3.1&&Math.hypot(o.f.u-tr.u,o.f.v-tr.v)>2.8)amount=0;
-  const other=vehicles.find(t=>t!==o&&t.stage!=='wait');
-  if(other){
-   const gap=Math.hypot(o.f.u-other.f.u,o.f.v-other.f.v),nextGap=Math.hypot(next.p[0]-other.f.u,next.p[1]-other.f.v);
-   if(nextGap<2.30&&nextGap+1e-4<gap&&(isIn||other.stage!=='in'))amount=0;
-  }
-  o.distance=Math.min(route.length,o.distance+amount);
-  const {p,a}=onLine(route,o.distance);vehiclePose(o,p,a,dt);
+  const left=route.length-o.distance,amount=Math.min(left,dt*Math.min(o.bay.speed,Math.max(1.15,Math.sqrt(left*4.5))));
+  const next=onLine(route,o.distance+amount),to={u:next.p[0],v:next.p[1],heading:next.a};
+  const hit=kh27HitsPlayer(o.body,f,to)||walkers.some(p=>p.pos&&p.stage!=='riding'&&kh27Distance(o.body,...p.pos,to)<.42&&kh27Distance(o.body,...p.pos,to)<kh27Distance(o.body,...p.pos,f)-.002);
+  const solid=kh38StaticRoadProbe(()=>[-.78,0,.78].every(k=>v7OwnClear(f,to.u+Math.sin(to.heading)*k,to.v+Math.cos(to.heading)*k,.51)));
+  const good=solid&&!hit&&kh38CanDrive(f,...next.p,next.a);o.blocked=good?null:!solid?'terrain':hit?'person':'vehicle';
+  if(good)o.distance+=amount;
+  const {p,a}=onLine(route,o.distance);f.speed=good?amount/Math.max(.001,dt):0;vehiclePose(o,p,a,dt);
   if(o.distance>=route.length-1e-5){
-   if(isIn){o.stage='park';o.t=0;o.ready=false;}
-   else{o.stage='wait';o.remain=12+o.bay.wait*.22;clearVehicle(o);}
+   if(isIn){o.stage='park';o.t=0;o.nextUnload=.70;o.unload=null;f.speed=0;}
+   else{for(const p of o.pax)if(p.stage==='riding'){p.stage='hidden';ghost(p.a);}o.stage='wait';o.remain=12+o.bay.wait*.22;clearVehicle(o);}
   }
  }
  // The village NPC grid stops below the mountain. Use a tiny local grid only
@@ -267,7 +290,7 @@
   return smooth;
  }
  function walkStep(p,dt){
-  if(p.stage==='hidden'||p.stage==='riding')return;
+  if(p.stage==='hidden'||p.stage==='riding'||p.stage==='unload')return;
   let s=p.path[0];
   if(!s){ghost(p.a);if(p.a.plate)p.a.plate.visible=false;p.stage='hidden';p.pos=null;states.departures++;return;}
   if(!s.checked){
@@ -298,6 +321,7 @@
    ground(p.a,p.pos,p.angle,s.k==='shop'?'Talk':'Idle',dt);anim(p.a,s.k,dt);
    p.wait+=dt;if(p.wait>=s.wait){p.path.shift();p.wait=0;}
   }else{
+   if(window.kh60RightOfWay?.(p,p.a.r.position,dx/d,dz/d)){p.stage='walk';ground(p.a,p.pos,Math.atan2(dx,dz),'Idle',dt);return;}
    let step=Math.min(d,p.speed*dt);
    const next=[p.pos[0]+dx/d*step,p.pos[1]+dz/d*step];
    const playerGap=Math.hypot(x-next[0],z-next[1]);
@@ -332,9 +356,11 @@
  const foot=[];
  function load(){
   states.built=true;indexTerrain();
-  surface([[-168,-63],[-168,-69],[-168,-71.6]],3.65,0x908373,.069);
-  surface([[-162.8,-60.9],[-164.8,-58],[-166.5,-56.45],[-168.5,-55.6],[-170.55,-55.2]],3.9,0x80786a,.071);
-  mark([-164.3,-60.55],2.58,'ऑटो · टॅक्सी थांबा');
+  surface([[-168,-62.9],[-168,-69.1],[-168,-71.7]],7.58,0xa18f72,.075);
+  surface(southWalk,2.18,0xa69a81,.083);
+  surface([[-171.13,-57.26],[-171.15,-60.0],[-170.80,-61.5],[-169.30,-62.83]],1.55,0xac9c80,.083);
+  surface([...toBay,bays[0].stop,bays[0].turn,bays[0].leave,...fromBay],3.44,0x80786a,.073);
+  mark([-170.95,-56.15],2.40,'ऑटो · टॅक्सी थांबा');
   mark([-170.1,-61.4],2.95,'महादेव मंदिर बाजार');
   for(const [i,s] of stalls.entries()){
    const root=stallArt(s),p=[[1.37,.24],[1.42,-.53],[1.50,.70],[1.67,-.2],[1.83,.3],[.63,-1.16],[.63,1.16],[.80,-1.22],[.80,1.22]]
@@ -343,11 +369,11 @@
    vendors.push({a,root,s,p});
   }
   for(const [i,b] of bays.entries())newVehicle(b,i);
-  for(let i=0;i<3;i++){
+  for(let i=0;i<(kh47Mobile?4:5);i++){
    const p=visitor(rig(27+i),4+i,'foot');p.next=7+i*13;foot.push(p);
-   const start=i===0?[-167.75,-69.4]:i===1?[-169.6,-65.6]:footPath.at(-12);
+   const start=i===0?[-167.75,-69.4]:i===1?[-169.6,-65.6]:footPath.at(-12-i*6);
    if(i<2){assign(p,start,i===0?marketSteps(p).slice(2):marketSteps(p));states.arrivals.foot++;}
-   else{assign(p,start,[...footPath.slice(-11).map(q=>stepDef(q)),stepDef(junction),...marketSteps(p)]);states.arrivals.foot++;}
+   else{assign(p,start,[...footPath.slice(-11-i*6).map(q=>stepDef(q)),...southWalk.map(q=>stepDef(q)),...marketSteps(p)]);states.arrivals.foot++;}
   }
  }
  let age=0,enabled=false;
@@ -356,14 +382,27 @@
   enabled=d<(flight?115:103)&&!inside;
   if(!states.built&&enabled&&window.ready)load();
   scope.visible=states.visible=enabled&&states.built;
-  if(!scope.visible){for(const o of vehicles){o.f.u=o.f.v=99999;for(const b of o.f.solids)b[0]=b[1]=99999;}return;}
+  if(!scope.visible){
+   for(const o of vehicles){
+    if(o.stage!=='wait'){
+     o.stage='wait';o.unload=null;o.remain=2;
+     for(const p of o.pax)if(p.stage==='riding'||p.stage==='unload'){p.stage='hidden';p.pos=null;ghost(p.a);}
+    }
+    clearVehicle(o);
+   }
+   return;
+  }
   age+=dt;
   for(const o of vehicles)transport(o,dt);
   for(const p of foot)if(p.stage==='hidden'&&age>p.next){
-   const tail=footPath.slice(10+(p.id%3)*6),start=tail[0];assign(p,start,[...tail.slice(1).map(q=>stepDef(q)),stepDef(junction),...marketSteps(p)]);p.next=age+31+p.id;states.arrivals.foot++;
+   const tail=footPath.slice(10+(p.id%3)*6),start=tail[0];assign(p,start,[...tail.slice(1).map(q=>stepDef(q)),...southWalk.map(q=>stepDef(q)),...marketSteps(p)]);p.next=age+31+p.id;states.arrivals.foot++;
   }
   for(const p of walkers)walkStep(p,dt);
+  let nearestVendor=null,best=Infinity;
+  for(const v of vendors){const d=Math.hypot(x-v.s.at[0],z-v.s.at[1]);if(d<best){best=d;nearestVendor=v;}}
   for(const [i,v] of vendors.entries()){
+   // Observe all zones so leaving and coming back rearms each stall; only the closest may speak.
+   window.kh60VoiceApproach?.('hill-'+v.s.id,v.s.at[0],v.s.at[1],5.0,v.s,null,v===nearestVendor);
    const active=walkers.some(p=>p.pos&&(p.stage==='eat'||p.stage==='shop')&&planar(p.pos,service(v.s))<1.7);
    setAvatarAction(v.a,active||((life+i*2.0)%11)<1.7?'Talk':'Idle',dt);
   }
@@ -371,7 +410,10 @@
  window.kh58PedNear=(u,w,r)=>scope.visible&&
   (vendors.some(n=>Math.hypot(n.p[0]-u,n.p[1]-w)<r)||
    walkers.some(n=>n.pos&&n.stage!=='hidden'&&n.stage!=='riding'&&Math.hypot(n.pos[0]-u,n.pos[1]-w)<r));
+ const previousTrafficCheck=window.v11BlockCheck;
+ window.v11BlockCheck=f=>(f===mountainTractor&&!f.manual&&scope.visible&&
+  vehicles.some(o=>o.stage!=='wait')&&hillTractorNear(11.4))||!!previousTrafficCheck?.(f);
  tick(tickHill);
  window.kh58HillState=()=>({...states,arrivals:{...states.arrivals},shops:{...states.shops},orders:{...orders},carts:stalls.map(s=>({id:s.id,at:s.at,atService:service(s)})),people:walkers.map(p=>({id:p.id,mode:p.mode,stage:p.stage,pos:p.pos})),
-   trips:vehicles.map(o=>({id:o.bay.id,stage:o.stage,visible:o.model.visible,distance:o.distance,pos:o.model.position.toArray()}))});
+   trips:vehicles.map(o=>({id:o.bay.id,stage:o.stage,visible:o.model.visible,distance:o.distance,blocked:o.blocked,speed:o.f.speed,pos:o.model.position.toArray()}))});
 })();

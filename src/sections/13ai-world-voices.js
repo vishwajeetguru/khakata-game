@@ -19,21 +19,21 @@
  }
  function available(u,v,range){return valid()&&Math.hypot(u-x,v-z)<range&&Math.abs(groundFor(u,v)-groundFor(x,z))<3;}
  function cue(id,u,v,range=9,gap=10,after=null){
-  if(!ids.has(id)||active||pending||v11VoiceSource||v11Pending||v11Native||vf.audio().playing||v10TeaSource||speaker||
+  if(!ids.has(id)||active||pending||v11VoiceSource||v11Pending||v11Native||vf.audio().playing||v10TeaSource||v10TeaPending||v10ImpactSource||v10ImpactPending||speaker||
      !available(u,v,range)||life<(downs.get(id)??-1))return false;
   const c=villageSounds.wake(),bus=villageSounds.bus;if(!c||!bus)return false;
-  const token={u,v,range,id};pending=token;downs.set(id,life+gap);lastSpot={...token,t:life};
+  const token={u,v,range,id};pending=token;
   const began=performance.now();
   decode(id,c).then(b=>{
    if(pending!==token)return;
    pending=null;
-   if(!b||performance.now()-began>1600||!available(u,v,range))return;
+   if(!b||performance.now()-began>1600||!available(u,v,range)||v11VoiceSource||v11Pending||v11Native||vf.audio().playing||v10TeaSource||v10ImpactSource||speaker)return;
    const src=c.createBufferSource(),amp=c.createGain(),pan=c.createStereoPanner();
    src.buffer=b;amp.gain.value=.79*Math.max(0,1-Math.hypot(u-x,v-z)/range);pan.pan.value=v10AudioPan(u,v);
    src.connect(amp).connect(pan).connect(bus);
    active={...token,src,amp,pan};
    src.onended=()=>{if(active?.src===src)active=null;src.disconnect();amp.disconnect();pan.disconnect();};
-   src.start();plays[id]=(plays[id]||0)+1;if(after)after(c,bus,u,v);
+   src.start();downs.set(id,life+gap);lastSpot={...token,t:life};plays[id]=(plays[id]||0)+1;if(after)after(c,bus,u,v);
   }).catch(()=>{if(pending===token)pending=null;});
   return true;
  }
@@ -60,32 +60,58 @@
   src.buffer=b;g.gain.value=.13;pan.pan.value=v10AudioPan(u,v);src.connect(g).connect(pan).connect(bus);
   src.onended=()=>{src.disconnect();g.disconnect();pan.disconnect();};src.start();
  }
- const towerActor=()=>v14People.find(p=>p.name==='घंटाघर आगंतुक'&&!p.khRainHidden&&!p.v8Fallen&&p.root.visible&&p.root.position.distanceToSquared(new T.Vector3(-30,p.root.position.y,282))<102);
- const resident=()=>folk.find(p=>!p.mintReplacement&&!p.v8Fallen&&!p.khRainHidden&&!p.cartVendor&&p.root.visible&&Math.hypot(p.root.position.x,p.root.position.z+14)<13);
- const positions=()=>towerActor()?.root.position;
- const localAction=(who,r,label,fn)=>action(()=>who()?.x??1000,()=>who()?.z??1000,r,()=>who()?label:null,()=>{const p=who();if(p)fn(p);});
- let towerNext=0,tapriNext=new WeakMap();
- localAction(positions,2.15,'घंटाघर · गप्पा',p=>{
-  const line=towerNext%2?'अरे! यह तो मेरी अपनी चाबी है।':'अरे बाप रे, याद आया! चाबी तो घर पर है।';
-  if(cue(towerNext%2?'surprise':'remember',p.x,p.z,8,9,towerNext%2?scratch:null)){towerNext++;message(line);}
- });
- const nearResident=()=>resident()?.root.position;
- localAction(nearResident,2.05,'चौक · गप्पा',p=>{
-  if(cue('boast',p.x,p.z,8,18))message('अपना धंधा चल पड़ा तो पैसे ही पैसे होंगे!');
- });
- for(const {u,v,shop} of kh33PaanShops)action(u,v,1.68,'पान टपरी · गप्पा',()=>{
-  const alternate=!!tapriNext.get(shop);
-  if(cue(alternate?'tapri-curious':'tapri-agree',shop.x,shop.z,8,8)){
-   message(alternate?'अच्छा जी? ऐसा है क्या?':'हाँ, बात तो सही है।');tapriNext.set(shop,!alternate);
+ const zones=new Map(),approachStats={},anchors=new WeakMap();let checkAt=0;
+ function pass(id,u,v,r=6,source=id,after=null,offer=true){
+  if(!ids.has(id)||![u,v,r].every(Number.isFinite)||r<=0)return false;
+  const key=source??id,d=Math.hypot(x-u,z-v);let s=zones.get(key);
+  if(!s){s={armed:true,seen:life,next:0};zones.set(key,s);}else if(life-s.seen>1||d>r+1.5)s.armed=true;
+  s.seen=life;
+  if(!offer||!s.armed||life<s.next||d>r*.79||!valid())return false;
+  s.next=life+.55;
+  // A rushed pass may leave before decoding finishes. Only a real audible start consumes the entry.
+  return cue(id,u,v,r+1.7,5.5,(...audio)=>{
+   s.armed=false;s.next=life+7;approachStats[id]=(approachStats[id]||0)+1;after?.(...audio);
+  });
+ }
+ window.kh60VoiceApproach=pass;
+ const approaching=(()=>{
+  let samples=[],sx=x,sz=z,checked=-1e6;
+  return ()=>{
+   if(x!==sx||z!==sz){if(Math.hypot(x-sx,z-sz)>1.4)samples=[];sx=x;sz=z;}
+   while(samples.length&&samples[0].at<life-.42)samples.shift();
+   if(life>=checked+.055){samples.push({x,z,at:life});checked=life;}
+   return samples.find(p=>life-p.at>.13&&Math.hypot(x-p.x,z-p.z)>.085)||null;
+  };
+ })();
+ function checkPath(actor,p,vx,vz){
+  if(!p||!actor||actor.v8Fallen||actor.khRainHidden||actor.khShelter||(actor.cartVendor&&!actor.v8Service)||actor===talkTarget&&life<chatEnd||Math.abs(p.x-x)>1.1||Math.abs(p.z-z)>1.1||!valid()||mounted||controlled)return false;
+  const dx=x-p.x,dz=z-p.z,f=dx*vx+dz*vz,s=Math.abs(dx*vz-dz*vx);
+  if(f<.17||f>.98||s>.40||Math.abs(groundFor(p.x,p.z)-groundFor(x,z))>.46){anchors.delete(actor);return false;}
+  // Reject parallel passers and blockers separated by a wall or fence.
+  if(!clearAt(p.x+vx*Math.min(.48,f*.72),p.z+vz*Math.min(.48,f*.72),.19,null)){anchors.delete(actor);return false;}
+  let state=anchors.get(actor);
+  if(!state||life-state.seen>.22||state.vx*vx+state.vz*vz<.82){
+   const old=approaching();let entered=false;
+   if(old){const u=old.x-p.x,v=old.z-p.z,priorAhead=u*vx+v*vz,priorSide=Math.abs(u*vz-v*vx);entered=priorSide>.425||priorAhead>1.04||priorAhead<.105;}
+   state={since:life,seen:life,vx,vz,entered,spoken:false,next:0};anchors.set(actor,state);
   }
- });
- // #08 use the implied reaction only if a nearby walking villager is blocked.
- let wayCheck=0;
+  state.seen=life;
+  if(state.entered&&!state.spoken&&life-state.since>=.31&&life-state.since<=1.8&&life>=state.next){state.next=life+.24;if(cue('excuse',p.x,p.z,5.6,15))state.spoken=true;}
+  return true;
+ }
+ window.kh60RightOfWay=checkPath;
+ const towerActor=()=>v14People.find(p=>p.name==='घंटाघर आगंतुक'&&!p.khRainHidden&&!p.v8Fallen&&p.root.visible&&Math.hypot(p.root.position.x+30,p.root.position.z-282)<10.1);
+ const resident=()=>folk.find(p=>!p.mintReplacement&&!p.v8Fallen&&!p.khRainHidden&&!p.cartVendor&&p.root.visible&&Math.hypot(p.root.position.x,p.root.position.z+14)<13);
+ let towerNext=0;const tapriNext=new WeakMap();
  tick(()=>{
-  if(life<wayCheck||!valid()||controlled||mounted||Math.abs(x)>21||Math.abs(z+14)>19)return;
-  wayCheck=life+.35;
-  const n=folk.find(p=>!p.v13City&&!p.v8Fallen&&!p.cartVendor&&!p.mintReplacement&&!p.khRainHidden&&p.root.visible&&Number.isFinite(p.angle)&&Math.hypot(p.root.position.x-x,p.root.position.z-z)<.97&&
-    (x-p.root.position.x)*Math.sin(p.angle)+(z-p.root.position.z)*Math.cos(p.angle)>.34);
-  if(n){const p=n.root.position;cue('excuse',p.x,p.z,7,24);}
+  approaching();if(life<checkAt)return;checkAt=life+.18;
+  for(const [k,d] of zones)if(life-d.seen>50)zones.delete(k);
+  if(!valid())return;
+  const clock=towerActor();if(clock){const p=clock.root.position,alt=!!(towerNext%2);if(pass(alt?'surprise':'remember',p.x,p.z,6,clock,alt?scratch:null))towerNext++;}
+  const who=resident();if(who){const p=who.root.position;pass('boast',p.x,p.z,5.7,who);}
+  for(const {u,v,shop} of kh33PaanShops){const alt=!!tapriNext.get(shop);if(pass(alt?'tapri-curious':'tapri-agree',shop.x??u,shop.z??v,6,shop))tapriNext.set(shop,!alt);}
+  pass('st-tea',snackX,snackZ,7,'village-snack');
  });
+ const voiceState=window.kh59VoiceState;
+ window.kh59VoiceState=()=>({...voiceState(),approach:{...approachStats}});
 })();

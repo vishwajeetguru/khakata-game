@@ -660,13 +660,15 @@ function ridgeHeight(x,z){return ridgeSample(x,z)}
  function path(a,b,h,c,dashed=false){
  let vert=[],ix=[]
  for(let i=0;i<=count;i++){
- for(let w of [a,b]){let [x,z]=across(i,w);vert.push(x,alt[i]+h,z)}
+ for(let w of [a,b]){let [x,z]=across(i,w);vert.push(x,ridgeHeight(x,z)+h,z)}
  let n=i*2;if(i&&(!dashed||i%7<3))ix.push(n-2,n-1,n,n,n-1,n+1)}
  surface(vert,ix,c)}
- path(-3.43,3.43,.028,0x555255)
- path(-.053,.053,.042,0xffefca,true)
+ // Ground-conforming, asphalt and gravel shoulders with worn road paint.
+ path(-3.81,3.81,.027,finish('block',0x8a806f))
+ path(-3.46,3.46,.038,mat(0x44484a,.94,6))
+ path(-.055,.055,.051,0xdfc17e,true)
  for(let s of [-1,1]){
- path(s*3.13-.053,s*3.13+.053,.043,0xf3ebd7)
+ path(s*3.13-.046,s*3.13+.046,.051,0xe4dfcb)
  for(let i=17;i<count-27;i+=6){
  if(i%72<15)continue
  let [x,z]=across(i,s*3.72)
@@ -674,27 +676,71 @@ function ridgeHeight(x,z){return ridgeSample(x,z)}
  box(scene,0x191c20,x,alt[i]+.49,z,.30,.176,.30)
  box(scene,0xff9621,x,alt[i]+.59,z,.31,.063,.31)
  }}
- // Water, stony shore and forest.
- const stones=new T.DodecahedronGeometry(1,0),pine=new T.ConeGeometry(1,1,9)
- function rock(m,x,y,z,w,h,d){let q=mesh(scene,stones,m,x,y,z,.08,rnd()*6,0);q.scale.set(w,h,d)}
- let pool=mesh(scene,new T.CircleGeometry(1,80),mat(0x29989f,.16),-184,52.87,-66,-PI/2);pool.scale.set(11.1,14.9,1)
- for(let i=0;i<78;i++){
- let a=rnd()*PI*2,r=Math.sqrt(rnd())
- rock(0x7dc4bc,-184+8.5*r*S(a),52.876,-66+12*r*C(a),.06,.012,.075+rnd()*.7)
- if(i%3===0){let x=-184+S(a)*9.93,z=-66+C(a)*13.26;rock(0x918171,x,52.98,z,.61,.43,.57)}
+ // Shore is a closed retaining wall with steel tube rails. Keep the temple/plaza side clear.
+ const [lakeX,lakeZ]=summitLake,waterY=52.87,shore=[];
+ for(let i=0;i<=112;i++){
+  const a=(i%112)*PI/56,dx=S(a)*11.1,dz=C(a)*14.9;
+  // Follow the visible shoreline rather than the outer (mostly buried) water mesh.
+  let wet=0;
+  for(let f=.25;f<=1;f+=.0125)if(ridgeHeight(lakeX+dx*f,lakeZ+dz*f)<waterY+.009)wet=f;
+  const f=Math.min(1.022,wet+.054),x=Math.min(-174.42,lakeX+dx*f),z=lakeZ+dz*f;
+  shore.push([x,Math.max(waterY+.08,ridgeHeight(x,z)),z]);
  }
- for(let i=-8;i<=8;i++)block(-184+i, -66,1.03,24*Math.sqrt(1-(i/9.55)**2))
+ let pool=mesh(scene,new T.CircleGeometry(1,80),mat(0x258a86,.27),lakeX,waterY,lakeZ,-PI/2);pool.scale.set(11.1,14.9,1);
+ function rim(offsetA,offsetB,raiseA,raiseB,material){
+  const verts=[],ix=[];
+  for(let i=0;i<shore.length;i++){
+   const [x,y,z]=shore[i],d=Math.hypot(x-lakeX,z-lakeZ),u=(x-lakeX)/d,v=(z-lakeZ)/d;
+   const grain=((i%112)*53%17-8)*.009;
+   for(const [offset,raise] of [[offsetA,raiseA],[offsetB,raiseB]])verts.push(x+offset*u,y+raise+grain,z+offset*v);
+   if(i){const n=i*2;ix.push(n-2,n-1,n,n,n-1,n+1)}
+  }
+  surface(verts,ix,material);
+ }
+ const stoneSide=mat(0x74665b,.94),stoneCap=mat(0xa99a86,.91),galvanized=mat(0x9da8a5,.66);
+ // Both faces need to render when observed from the ground or in Eagle View.
+ const double=m=>{const q=m.clone();q.side=T.DoubleSide;return q;};
+ rim(-.24,-.24,-.38,.40,double(stoneSide));
+ rim( .24, .24,-.31,.40,double(stoneSide));
+ rim(-.24, .24,.40,.40,double(stoneCap));
+ rim(.01,.01,.83,.94,double(galvanized));
+ rim(.01,.01,1.12,1.20,double(galvanized));
+ const posts=new T.InstancedMesh(new T.BoxGeometry(.092,.84,.092),galvanized,37),pm=new T.Matrix4();
+ let pi=0;
+ for(let i=0;i<shore.length-1;i++){
+  const [x,y,z]=shore[i],[u,v,w]=shore[i+1],d=Math.hypot(u-x,w-z),n=Math.ceil(d/.49);
+  for(let j=0;j<n;j++){
+   const f=(j+.5)/n;block(lerp(x,u,f),lerp(z,w,f),.53,.53);
+  }
+  if(i%4===0)posts.setMatrixAt(pi++,pm.makeTranslation(x,y+.81,z));
+ }
+ posts.count=pi;posts.computeBoundingSphere();posts.receiveShadow=true;posts.name='Summit lake safety rail';scene.add(posts);
+ // Keep a rear basin fallback for teleports/saved poses while the continuous rim protects live movement.
+ for(let i=-8;i<=8;i++)block(lakeX+i,lakeZ,1.03,24*Math.sqrt(1-(i/9.55)**2));
+ const stones=new T.DodecahedronGeometry(1,0),rockBatch=new T.InstancedMesh(stones,mat(0xffffff,.93),155),rockPose=new T.Object3D();
+ let rocks=0,trees=0;
+ function rock(m,x,y,z,w,h,d){
+  if(rocks>=rockBatch.instanceMatrix.count)return;
+  rockPose.position.set(x,y,z);rockPose.rotation.set(.08,rnd()*6,0);rockPose.scale.set(w,h,d);rockPose.updateMatrix();
+  rockBatch.setMatrixAt(rocks,rockPose.matrix);rockBatch.setColorAt(rocks++,new T.Color(m));
+ }
+ for(let i=0;i<29;i++){
+  const a=rnd()*PI*2,r=.997+rnd()*.04,x=lakeX+9.7*r*S(a),z=lakeZ+13*r*C(a);
+  rock(0x938779,x,ridgeHeight(x,z)-.14,z,.35+rnd()*.40,.30,.32+rnd()*.34);
+ }
+ // Use the existing, tiled village tree pack instead of hand-built cone pyramids.
+ const treeLimit=kh47Mobile?28:48;
  for(let i=0;i<720;i++){
- let x=-227+rnd()*119,z=-148+rnd()*168,y=ridgeHeight(x,z)
- if(!inland(x,z)||y<1||nearest(x,z)[0]<6||basin(x,z)<1.1||x>-176&&z>-82&&z<-45)continue
- if(i%3===0){rock(0x786a61,x,y-.45,z,1.8,1.26+rnd()*1.64,2);continue}
- let h=2.25+rnd()*5.38
- cyl(scene,0x4c331a,x,y+h*.154,z,.103,.228,h*.72,6)
- for(let j=0;j<3;j++){
- let q=mesh(scene,pine,[0x254930,0x315b34,0x447039][j],x,y+(.44+j*.226)*h,z,0,rnd(),0)
- let a=h*(.324-j*.055);q.scale.set(a,h*.602,a)}
- if(i%2)block(x,z,.34,.34)
+  const x=-227+rnd()*119,z=-148+rnd()*168,y=ridgeHeight(x,z);
+  if(!inland(x,z)||y<1||nearest(x,z)[0]<6.6||basin(x,z)<1.21||x>-176&&z>-83&&z<-45)continue;
+  if(i%3===0){
+   rock(0x756e62,x,y-.42,z,1.65,.93+rnd()*1.34,1.7);continue;
+  }
+  const h=2.8+rnd()*4.4;
+  if(trees>=treeLimit||Math.abs(ridgeHeight(x+1,z)-y)>.92||Math.abs(ridgeHeight(x,z+1)-y)>.92||v8TreeSlots.some(p=>p[3]==='ghat'&&Math.hypot(x-p[0],z-p[1])<5.2))continue;
+  v8TreeSlots.push([x,z,h,'ghat']);trees++;block(x,z,.38,.38);
  }
+ rockBatch.count=rocks;rockBatch.computeBoundingSphere();rockBatch.receiveShadow=true;rockBatch.name='Ghat rock clusters';scene.add(rockBatch);
  // Mandir with stepped shikhara.
  const temple=group(scene,-168,53,-75),rust=0xb64c21,cream=0xffd193,gold=0xf7a72d
  const B=(...a)=>box(temple,...a),Y=(...a)=>cyl(temple,...a)

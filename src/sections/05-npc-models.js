@@ -303,7 +303,7 @@ block(snackX,snackZ,1.50,2.28);
 const snackSeller=mintAt('realistic-young-indian-man','नाश्तेवाले भाऊ','गरम भजी, वडापाव, भेळ मिळेल.',1.72,PI/2,[[snackX+1.43,snackZ-.28],[snackX+1.29,snackZ+.25],[snackX,snackZ-1.7],[snackX-.99,snackZ-.65]]);
 villageTraffic.stall={location:[snackX,snackZ],vendor:snackSeller.root.position.toArray()};
 let sxView=snackX+3.1,szView=snackZ+2.3;iconTypes.push('shop');destination('नाश्ता · Outside gate',sxView,szView,Math.atan2(3.1,2.3),-.05);point(snackX,snackZ,'नाश्ता · Outside gate');
-action(snackX,snackZ,2.7,'गरम भजी · स्नॅक्स',()=>{message('नाश्तेवाले भाऊ • चहा घ्या, गरम चहा!');window.kh59Voice?.('st-tea',snackX,snackZ,11,12);});
+action(snackX,snackZ,2.7,'गरम भजी · स्नॅक्स',()=>{message('नाश्तेवाले भाऊ • चहा घ्या, गरम चहा!');});
 // Moving four-wheel wooden vegetable handcart.
 const vf=routeFollower(trafficRoutes.vendor,1.36,3.2);
 villageTraffic.vendor=vf;
@@ -348,8 +348,10 @@ async function loadVendorAudio(file){
 const attachVoice=document.createElement('input');attachVoice.type='file';attachVoice.accept='audio/*,.m4a,.mp3,.wav';attachVoice.hidden=true;document.body.append(attachVoice);attachVoice.onchange=()=>loadVendorAudio(attachVoice.files[0]);
 const attachBtn=document.createElement('button');attachBtn.textContent='सब्ज़ीवाले की रिकॉर्डिंग बदलें';attachBtn.style.cssText='margin:8px 0;padding:8px 11px;border-radius:8px;border:1px solid #98794b;color:#ffdea1;background:#21322c;cursor:pointer;font:12px system-ui';attachBtn.onclick=()=>attachVoice.click();$('placesList').append(attachBtn);
 function stopVendorVoice(){if(activeVoice){try{activeVoice.stop()}catch{}activeVoice=null}if(utterance&&window.speechSynthesis){speechSynthesis.cancel();utterance=null}}
+let kh60ProduceArmed=true;
 function vendorCall(dt){
  const d=audioDistance(),audible=d<15&&!inside&&!mapOpen&&villageSounds.audible;
+ if(d>17)kh60ProduceArmed=true;
  if(!audible){stopVendorVoice();return}
  if(!recordedVoice&&voiceStatus!=='decode-error'){
   if(!voiceDecode){let ctx=villageSounds.wake();if(ctx&&ctx.state==='running'){
@@ -359,8 +361,8 @@ function vendorCall(dt){
   return;
  }
  if(voiceGain&&activeVoice){voiceGain.gain.setTargetAtTime(.84*Math.max(0,1-d/16),voiceGain.context.currentTime,.12)}
- if(life<nextCall||activeVoice||utterance||window.kh59VoiceBusy?.()||window.v11VoiceBusy?.())return;
- nextCall=life+9;callCount++;if(window.v11VendorAlt?.(callCount))return;
+ if(!kh60ProduceArmed||d>11.5||life<nextCall||activeVoice||utterance||window.kh59VoiceBusy?.()||window.v11VoiceBusy?.())return;
+ nextCall=life+9;callCount++;kh60ProduceArmed=false;if(window.v11VendorAlt?.(callCount))return;
  if(recordedVoice){
   const ctx=villageSounds.wake();if(!ctx||ctx.state!=='running')return;
   let src=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner();src.buffer=recordedVoice;g.gain.value=.84*Math.max(0,1-d/16);pan.pan.value=Math.max(-.94,Math.min(.94,((vf.u-x)*Math.cos(yaw)-(vf.v-z)*Math.sin(yaw))/14));
@@ -694,6 +696,7 @@ function lifeWalkTick(dt){
    while(remain>0&&r.seg<r.path.length){
     let [a,b]=r.path[r.seg],dx=a-p.x,dz=b-p.z,d=Math.hypot(dx,dz);
     if(d<.035){r.seg++;continue}
+    if(window.kh60RightOfWay?.(n,p,dx/d,dz/d)){remain=0;break;}
     const step=Math.min(remain,d);
     faceNPC(n,Math.atan2(dx,dz),dt);
     p.x+=dx/d*step;p.z+=dz/d*step;remain-=step;motion=true;
