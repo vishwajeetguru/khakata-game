@@ -308,13 +308,17 @@ action(snackX,snackZ,2.7,'गरम भजी · स्नॅक्स',()=>mess
 const vf=routeFollower(trafficRoutes.vendor,1.36,3.2);
 villageTraffic.vendor=vf;
 const vegRoot=group(street,vf.u,ridgeHeight(vf.u,vf.v),vf.v);
-const vegWheels=[];for(let s of [-1,1])for(let z of [-.70,.70])vegWheels.push(pushWheel(vegRoot,s*.59,z,.41));
-box(vegRoot,stallWood,0,.78,0,1.33,.115,2.18);
-for(let s of [-1,1]){for(let z of [-1.02,1.02])box(vegRoot,stallWood,s*.63,.92,z,.065,.27,.065);
- box(vegRoot,stallWood,s*.64,.915,0,.062,.22,2.11);rod3(vegRoot,stallWood,s*.44,.83,-.98,s*.44,.88,-1.66,.036);}
-for(let z of [-1.05,1.05])box(vegRoot,stallWood,0,.915,z,1.33,.22,.055);
-rod3(vegRoot,stallSteel,-.60,.40,-.70,.60,.40,-.70,.026);rod3(vegRoot,stallSteel,-.60,.40,.70,.60,.40,.70,.026);
-for(let z of [-.36,.36])box(vegRoot,stallWood,0,.93,z,1.24,.18,.046);box(vegRoot,stallWood,0,.93,0,.046,.18,2.06);
+function makeVillageThelaFrame(root){
+const wheels=[];for(let s of [-1,1])for(let z of [-.70,.70])wheels.push(pushWheel(root,s*.59,z,.41));
+box(root,stallWood,0,.78,0,1.33,.115,2.18);
+for(let s of [-1,1]){for(let z of [-1.02,1.02])box(root,stallWood,s*.63,.92,z,.065,.27,.065);
+ box(root,stallWood,s*.64,.915,0,.062,.22,2.11);rod3(root,stallWood,s*.44,.83,-.98,s*.44,.88,-1.66,.036);}
+for(let z of [-1.05,1.05])box(root,stallWood,0,.915,z,1.33,.22,.055);
+rod3(root,stallSteel,-.60,.40,-.70,.60,.40,-.70,.026);rod3(root,stallSteel,-.60,.40,.70,.60,.40,.70,.026);
+for(let z of [-.36,.36])box(root,stallWood,0,.93,z,1.24,.18,.046);box(root,stallWood,0,.93,0,.046,.18,2.06);
+ return wheels;
+}
+const vegWheels=makeVillageThelaFrame(vegRoot);
 const produceTypes=[
  {c:[0xb98a4e,0xcba36c,0x967248],scale:[.075,.052,.055],x:-.31,z:-.69,kind:'आलू'},
  {c:[0x8c3e63,0xb2678b,0x9f497a],scale:[.061,.064,.061],x:.31,z:-.69,kind:'कांदा'},

@@ -332,7 +332,7 @@ function walk(dt){
   if(kh26Stride.height<=0&&kh26Stride.up<=0){kh26Stride.height=0;kh26Stride.air=false;
    kh26Stride.landKind=kh26Stride.airSprint&&sprint&&Math.hypot(kh26Stride.vx,kh26Stride.vz)>3.85?'run':'soft';kh26Stride.land=kh26Stride.landKind==='run'?.41:.29;}
  }else if(!kh26Stride.air)kh26Stride.land=Math.max(0,kh26Stride.land-dt);
- const free=(u,v)=>clearAt(u,v,.235,null)&&!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.47)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.53)
+ const free=(u,v)=>clearAt(u,v,.235,null)&&!window.kh58PedNear?.(u,v,.44)&&!folk.some(n=>!n.mintReplacement&&!n.v8Fallen&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.47)&&!mintPeople.some(n=>n.route&&!n.v8Fallen&&Math.hypot(u-n.root.position.x,v-n.root.position.z)<.53)
  let ox=x,oz=z;const bus=villageTraffic.bus;
  // A saved spawn or a debug teleport can start inside a stopped coach. Recover to
  // the nearest walkable edge rather than trapping the player in the collider.
