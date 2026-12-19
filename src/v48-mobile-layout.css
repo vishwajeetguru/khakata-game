@@ -1,0 +1,47 @@
+/* Safe-area landscape stage. Desktop never receives the kh48Mobile class. */
+#kh48Rotate[hidden],#kh48Layout[hidden],#kh48Layout [hidden]{display:none!important}
+#kh48Rotate{position:fixed;inset:0;z-index:9000;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:28px;display:grid;align-content:center;justify-items:center;text-align:center;color:#ddecf0;background:radial-gradient(ellipse at 50% 30%,#2a484b,#0e1b25 70%);font:500 15px/1.45 system-ui}
+#kh48Rotate h2{font-size:clamp(24px,8vw,36px);line-height:1.15;margin:9px 0}
+#kh48Rotate small,#kh48Layout header small{color:#edc889;font-size:10px;font-weight:800;letter-spacing:.15em}
+#kh48Rotate p{max-width:310px;color:#aebfc8}
+#kh48Rotate button{border:1px solid #e9bf7f;background:#3c392e;color:#ffe7b1;border-radius:8px;padding:10px 18px;font:700 14px system-ui}
+.kh48TurnArt svg{width:75px;stroke:#ecc388;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-15deg)}
+body.kh48Portrait #khTouch,body.kh48Portrait #kh29Kit{display:none!important}
+body.kh48Mobile #khTouch{inset:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));--kh48-key:clamp(46px,14dvh,59px)}
+body.kh48Mobile #khTouch :is(.kh22Actions,.kh28TouchExtras):not([hidden]){display:contents}
+body.kh48Mobile #khTouch [data-kh48-control]{
+ --kh48-d:calc(var(--kh48-key)*var(--kh48-scale));position:absolute;box-sizing:border-box;
+ left:clamp(calc(var(--kh48-d)/2),var(--kh48-x),calc(100% - var(--kh48-d)/2));right:auto;
+ top:clamp(calc(var(--kh48-d)/2),var(--kh48-y),calc(100% - var(--kh48-d)/2));bottom:auto;
+ width:var(--kh48-d);height:var(--kh48-d);transform:translate(-50%,-50%);
+ opacity:var(--kh48-alpha);touch-action:none
+}
+body.kh48Mobile #khTouch .kh22Move[data-kh48-control]{--kh48-d:calc(clamp(81px,28dvh,132px)*var(--kh48-scale))}
+body.kh48Mobile #khTouch .kh22Look[data-kh48-control]{--kh48-d:calc(clamp(73px,24dvh,115px)*var(--kh48-scale))}
+body.kh48Mobile #khTouch [data-kh48-control].kh48Off,body.kh48Mobile #khTouch [data-kh48-control][hidden]{display:none!important}
+body.kh48Mobile #khTouch .kh22Action span{font-size:clamp(7px,2.2dvh,9px)}
+body.kh48Mobile #kh29Kit.kh41Dock{position:fixed;left:50%;bottom:max(5px,env(safe-area-inset-bottom));top:auto;transform:translateX(-50%);max-width:min(54vw,390px);--kit-w:clamp(36px,6vw,52px);--kit-h:44px}
+body.kh48Mobile #kh29Kit.kh41Dock .kh29Belt{display:flex;flex-wrap:wrap;justify-content:center}
+body.kh48Mobile #kh29Kit.kh41Dock .kh29Slot[data-kind=empty],body.kh48Mobile #kh29Kit.kh41Dock .kh32Quick button:disabled{display:none}
+body.kh48Mobile #kh29Kit.kh41Dock :is(.kh32Quick,.kh29Tools):not([hidden]){align-self:center}
+.kh48SettingsRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e7c58a4d}
+#khSettings.kh48Editing .v7setting{visibility:hidden}
+#kh48Layout{position:fixed;inset:0;z-index:5;box-sizing:border-box;display:flex;flex-direction:column;gap:9px;padding:max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));color:#dce9eb;background:#111d27;font:600 12px/1.25 system-ui;overflow:auto;text-align:left}
+#kh48Layout header{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:7px}
+#kh48Layout h2{color:#f1e9d9;margin:2px 0 0;font-size:clamp(16px,3.2vw,24px)}
+#khSettings #kh48Layout button{margin:0;min-height:34px}
+#khSettings #kh48Layout [data-do=save]{background:#edc589;color:#241e16;border-color:#ffe7b2}
+.kh48EditorBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,26%);gap:9px;flex:1;min-height:190px}
+.kh48Preview{position:relative;min-width:0;min-height:150px;overflow:hidden;touch-action:none;border:1px solid #52717d;border-radius:9px;background:linear-gradient(160deg,#314950,#182d34)}
+.kh48Preview::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 19px,#9cb8c215 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,#9cb8c215 19px 20px);pointer-events:none}
+.kh48PreviewLegend,.kh48PreviewDock{position:absolute;padding:4px 7px;background:#102029d9;color:#9bb8c6;border-radius:4px;pointer-events:none}
+.kh48PreviewLegend{left:6px;top:6px}.kh48PreviewDock{left:50%;bottom:3px;transform:translateX(-50%);font-size:9px}
+#khSettings #kh48Layout .kh48Chip{position:absolute;z-index:1;left:clamp(26px,var(--kh48-x),calc(100% - 26px));top:clamp(16px,var(--kh48-y),calc(100% - 16px));transform:translate(-50%,-50%) scale(var(--kh48-scale));width:52px;min-height:29px;line-height:1.02;box-sizing:border-box;padding:2px;color:#dceff5;border-radius:16px;background:#253c4c;opacity:var(--kh48-alpha);touch-action:none;font:700 8px/1.03 system-ui;white-space:normal}
+#khSettings #kh48Layout .kh48Chip[aria-pressed=true]{z-index:2;border-color:#f3c37f;background:#59503f;color:#fff1cc;opacity:1}
+.kh48EditorTools{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;overflow:auto}
+#khSettings #kh48Layout label{margin:0;display:block}
+#khSettings #kh48Layout select{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:5px}
+#khSettings #kh48Layout input[type=range]{width:100%;height:19px;margin:0;accent-color:#e9ba7b}
+#khSettings #kh48Layout .kh48Switch{display:flex;align-items:center;gap:5px}
+.kh48EditorTools p{margin:0;font-size:10px;color:#afc0c7}
+@media(max-height:330px){#kh48Layout{gap:5px}.kh48EditorBody{min-height:152px}.kh48EditorTools{gap:2px}#khSettings #kh48Layout button{min-height:29px}}
