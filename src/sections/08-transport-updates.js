@@ -3,7 +3,7 @@ const v7Geo={};
 function v7Material(color,rough=.66,metal=.12,opts={}){return new T.MeshStandardMaterial({color,roughness:rough,metalness:metal,side:T.DoubleSide,...opts})}
 // V14: compact quantized meshes from the supplied GLBs, decoded once and shared.
 const v14Assets=window.akolaModels||null,v14Cache=new Map();
-function v14Decode(s,C){let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new C(a.buffer)}
+function v14Decode(s,C){if(Uint8Array.fromBase64)return new C(Uint8Array.fromBase64(s).buffer);let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new C(a.buffer)}
 function v14Geometry(key,a){if(v14Cache.has(key))return v14Cache.get(key);let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(Float32Array.from(v14Decode(a[0],Int16Array),n=>n/1000),3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(v14Decode(a[1],Int8Array),n=>n/127),3));g.setAttribute('color',new T.BufferAttribute(v14Decode(a[2],Uint8Array),3,true));g.setIndex(new T.BufferAttribute(v14Decode(a[3],a[4]<65536?Uint16Array:Uint32Array),1));g.computeBoundingSphere();v14Cache.set(key,g);return g}
 const v14Paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.71,metalness:.08,side:T.DoubleSide}),v14Glazing=new T.MeshStandardMaterial({vertexColors:true,metalness:.05,roughness:.18,transparent:true,opacity:.29,depthWrite:false,side:T.DoubleSide});
 function v14Part(parent,key,a,glass=false){let m=new T.Mesh(v14Geometry(key,a),glass?v14Glazing:v14Paint);m.castShadow=!glass;m.receiveShadow=!glass;parent.add(m);return m}

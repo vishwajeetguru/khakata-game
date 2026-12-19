@@ -4,10 +4,11 @@ if(typeof MeshoptDecoder!=='undefined'&&v9Loader.setMeshoptDecoder)v9Loader.setM
 async function kh23ParseAnimal(key){
  const data=v9Assets64[key];delete v9Assets64[key];
  if(kh23Safe)delete window.KHAssets['animals/'+key];
- const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+ const bytes=v14Decode(data,Uint8Array);
  v9Assets[key]=await v9Loader.parseAsync(bytes.buffer,'');
 }
-if(kh23Safe){for(const key of Object.keys(v9Assets64))await kh23ParseAnimal(key);}
+if(kh47Mobile){/* wait until the player reaches the relevant area */}
+else if(kh23Safe){for(const key of Object.keys(v9Assets64))await kh23ParseAnimal(key);}
 else await Promise.all(Object.keys(v9Assets64).map(kh23ParseAnimal));
 function v9Clone(source){const lookup=new Map(),original=new Map(),copy=source.clone(true);function walk(a,b){lookup.set(a,b);original.set(b,a);for(let i=0;i<a.children.length;i++)walk(a.children[i],b.children[i]);}walk(source,copy);copy.traverse(o=>{if(!o.isSkinnedMesh)return;const a=original.get(o);o.skeleton=a.skeleton.clone();o.skeleton.bones=a.skeleton.bones.map(b=>lookup.get(b));o.bind(o.skeleton,a.bindMatrix);});return copy;}
 const v9ColorCache=new Map();
@@ -58,7 +59,7 @@ const v9WomenPalette=[0xa52f50,0x126e67,0xbd842d,0x5a397e,0x9b4530,0x295b89,0x78
 const v9WomanBones=[[0,0,0],[0,1.0,0],[0,1.52,0],[-.105,.91,0],[.105,.91,0],[-.105,.49,0],[.105,.49,0],[-.205,1.445,0],[.205,1.445,0],[-.49,1.445,0],[.49,1.445,0]];
 const v9WomanParents=[-1,0,1,0,0,3,4,1,1,7,8];
 const v9WomanGeo=[];
-v9Assets.woman.scene.traverse(o=>{if(!o.isMesh||o.name.includes('TONGUE'))return;let g=o.geometry.clone(),p=g.attributes.position,idx=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4),saree=/SAREE/.test(o.name),name=o.name;
+function kh47PrepareWomen(){v9Assets.woman.scene.traverse(o=>{if(!o.isMesh||o.name.includes('TONGUE'))return;let g=o.geometry.clone(),p=g.attributes.position,idx=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4),saree=/SAREE/.test(o.name),name=o.name;
  for(let i=0;i<p.count;i++){let xx=p.getX(i),yy=p.getY(i),ax=Math.abs(xx),side=xx>0?1:0;
  let arm=T.MathUtils.smoothstep(ax,.14,.34)*T.MathUtils.smoothstep(yy,1.16,1.35),elbow=T.MathUtils.smoothstep(ax,.41,.57),head=T.MathUtils.smoothstep(yy,1.49,1.58),leg=1-T.MathUtils.smoothstep(yy,.83,1.02),right=T.MathUtils.smoothstep(xx,-.06,.06),knee=1-T.MathUtils.smoothstep(yy,.42,.59);
  let influences=[[7+side,arm*(1-elbow)],[9+side,arm*elbow],[2,head*(1-arm)],[1,(1-head)*(1-leg)*(1-arm)],[3,leg*(1-right)*(1-knee)*(1-arm)],[4,leg*right*(1-knee)*(1-arm)],[5,leg*(1-right)*knee*(1-arm)],[6,leg*right*knee*(1-arm)]].sort((a,b)=>b[1]-a[1]).slice(0,4);
@@ -67,7 +68,7 @@ v9Assets.woman.scene.traverse(o=>{if(!o.isMesh||o.name.includes('TONGUE'))return
  g.setAttribute('skinIndex',new T.BufferAttribute(idx,4));g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
  if(saree){let colors=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){let y=p.getY(i),xx=p.getX(i),border=(name.startsWith('SAREE')&&(y<.16||Math.abs(Math.sin(xx*83+y*2))>.99));let c=new T.Color(border?0xffd089:0xffffff);if(!border)c.multiplyScalar(.85+.15*Math.sin(y*14+xx*39)**2);c.toArray(colors,3*i);}g.setAttribute('color',new T.BufferAttribute(colors,3));}
  v9WomanGeo.push({g,name,saree});
-});
+});}
 function v9Woman(i){
  let root=group(street),model=group(root),bones=v9WomanBones.map((p,i)=>{let b=new T.Bone();b.name='WomanJoint'+i;return b;});for(let i=0;i<bones.length;i++){const parent=v9WomanParents[i],p=v9WomanBones[i],q=parent<0?[0,0,0]:v9WomanBones[parent];bones[i].position.set(p[0]-q[0],p[1]-q[1],p[2]-q[2]);(parent<0?model:bones[parent]).add(bones[i]);}
  model.updateMatrixWorld(true);const sk=new T.Skeleton(bones),skin=[0xc98b64,0xb97753,0x9e6040,0xd49b73][i%4],sari=v9WomenPalette[i%7];
@@ -87,9 +88,10 @@ function v9WomanPose(a,dt,moving,fallen,talking){
 }
 // Labrador archive contains three distinct static poses. Use its sitting and standing meshes,
 // reconstruct material colours, and rig the standing mesh for a small gait/head motion.
-const v9LabMeshes={};v9Assets.labrador.scene.traverse(o=>{if(o.isMesh){let k=o.name.includes('_E_')?'sit':o.name.includes('_C_')?'walk':'lie';v9LabMeshes[k]=o.geometry;}});
+const v9LabMeshes={};let v9LabSit,v9LabWalk;
+function kh47PrepareLabrador(){v9Assets.labrador.scene.traverse(o=>{if(o.isMesh){let k=o.name.includes('_E_')?'sit':o.name.includes('_C_')?'walk':'lie';v9LabMeshes[k]=o.geometry;}});
 function v9LabGeometry(state){const g=v9LabMeshes[state].clone();g.computeBoundingBox();const b=g.boundingBox,center=b.getCenter(new T.Vector3());g.translate(-center.x,-b.min.y,-center.z);g.rotateY(state==='walk'?-2.43:state==='sit'?-1.78:-.87);g.computeBoundingBox();let b2=g.boundingBox,cc=b2.getCenter(new T.Vector3());g.translate(-cc.x,-b2.min.y,-cc.z);g.scale(.78/(b2.max.y-b2.min.y),.78/(b2.max.y-b2.min.y),.78/(b2.max.y-b2.min.y));let p=g.attributes.position,c=new Float32Array(p.count*3),gold=new T.Color(0xd9a34d);for(let i=0;i<p.count;i++)gold.toArray(c,i*3);g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();g.computeBoundingSphere();return g;}
-const v9LabSit=v9LabGeometry('sit'),v9LabWalk=v9LabGeometry('walk');
+v9LabSit=v9LabGeometry('sit');v9LabWalk=v9LabGeometry('walk');}
 function v9Labrador(parent=street){
  const root=group(parent),sit=new T.Mesh(v9LabSit,v9MeshMat()),g=v9LabWalk.clone();g.computeBoundingBox();let box=g.boundingBox,size=box.getSize(new T.Vector3()),p=g.attributes.position,idx=new Uint16Array(p.count*4),w=new Float32Array(p.count*4);
  const joints=[[0,0,0],[0,.53,.32],[-.14,.37,.30],[.14,.37,.30],[-.15,.38,-.32],[.15,.38,-.32]],bones=joints.map((q,i)=>{let b=new T.Bone();b.position.set(...q);if(i)b.name='LabJoint'+i;return b;});
@@ -111,24 +113,68 @@ function v9AddAnimal(key,u,v,index,range,region,old=null){let [a,b]=v9Safe(u,v),
  if(!old)action(()=>p.x,()=>p.z,1.5,key==='basenji'?'Pet • Dog':key==='cat'?'Pet • Cat':'Observe animal',()=>{v9Call(source,.55);n.wait=2;message(source.name+' • Village NPC');});
  return n;
 }
+const kh47AnimalJobs=new Map(),kh47AnimalReady=new Set(),kh47AnimalRetry=new Map();
+function kh47AddPets(key){
+ let i=v9Animals.length;
+ for(const a of v9Pack){
+  if(a.kh28Defeated||a.v9Managed)continue;
+  if(key==='basenji'&&a.name==='Dog'&&Math.abs(a.h-HX)>=10)v9AddAnimal('basenji',a.h,a.k,i++,7,'Village',a);
+  else if(a.name.toLowerCase()===key||(key==='hen'&&a.name==='Chick'))v9AddAnimal(a.name.toLowerCase(),a.h,a.k,i++,a.name==='Cat'?7:a.name==='Chick'?1.4:2.3,'Village',a);
+ }
+}
+function kh47Enhance(key){
+ if(kh47AnimalReady.has(key)||kh47AnimalJobs.has(key)||performance.now()<(kh47AnimalRetry.get(key)||0))return;
+ const job=window.kh47Stream.load('animals/'+key).then(data=>{
+  v9Assets64[key]=data;return kh23ParseAnimal(key);
+ }).then(()=>{
+  if(key==='woman'){kh47PrepareWomen();kh47ExtraWomen();}
+  else if(key==='labrador'){kh47PrepareLabrador();kh47StartGuard();}
+  else kh47AddPets(key);
+  kh47AnimalReady.add(key);
+ }).catch(error=>{kh47AnimalRetry.set(key,performance.now()+60000);console.warn('Keeping lightweight animal/NPC',key,error);})
+ .finally(()=>kh47AnimalJobs.delete(key));
+ kh47AnimalJobs.set(key,job);
+}
+let kh47AnimalCheckAt=0;
+function kh47StreamAnimals(){
+ if(!kh47Mobile||kh47Recovery||!window.ready||document.hidden||flight||kh47AnimalJobs.size||performance.now()<kh47AnimalCheckAt)return;
+ kh47AnimalCheckAt=performance.now()+2400;
+ if(inside||Math.hypot(x-HX,z-HZ)<20){kh47Enhance('labrador');return;}
+ if(Math.hypot(x-14.4,z+15.93)<22){
+  for(const key of ['hen','rooster','cat'])if(!kh47AnimalReady.has(key)&&performance.now()>=(kh47AnimalRetry.get(key)||0)){kh47Enhance(key);return;}
+ }
+ if(z>90||z< -85||Math.abs(x)>230)return;
+ if(!kh47AnimalReady.has('woman')&&performance.now()>=(kh47AnimalRetry.get('woman')||0)){kh47Enhance('woman');return;}
+ if(v9Pack.some(a=>a.name==='Dog'&&!a.v9Managed&&Math.hypot(x-a.h,z-a.k)<25))kh47Enhance('basenji');
+}
+if(!kh47Mobile){
 let petIdx=0,dogs=0;
 for(const a of v9Pack){if(a.name==='Dog'){if(Math.abs(a.h-HX)<10){a.v9Managed=true;a.parts.length=0;continue;}v9AddAnimal('basenji',a.h,a.k,dogs++,7,'Village',a);}
  else if(['Cat','Hen','Rooster','Chick'].includes(a.name)){v9AddAnimal(a.name.toLowerCase(),a.h,a.k,petIdx++,a.name==='Cat'?7:a.name==='Chick'?1.4:2.3,a.h>60?'Home lane':'Animal yard',a);}}
 for(const [u,v,range,region] of [[-31,-47,9,'Lanes'],[45,13,8,'School / chowk'],[-44,-58,8,'Temple'],[135,-25,15,'Farm'],[158,-36,13,'Orchard'],[hillRoad[Math.floor(hillRoad.length*.35)][0],hillRoad[Math.floor(hillRoad.length*.35)][1],10,'Mountain road'],[hillRoad[Math.floor(hillRoad.length*.77)][0],hillRoad[Math.floor(hillRoad.length*.77)][1],8,'Mountain summit'],[0,112,9,'Village gate'],[78,-14,6,'Home lane']])v9AddAnimal('basenji',u,v,dogs++,range,region);
 v9AddAnimal('cat',-6,-7,petIdx++,7,'Market');v9AddAnimal('cat',139,-24,petIdx++,8,'Farm');
+}
+function kh47ExtraWomen(){
 // Woman NPCs occupy pedestrian routes already used by the original crowd, plus three new routes.
 for(const p of folk.filter(p=>p.female&&p!==anjali&&!p.mintReplacement&&!p.cartVendor).filter((p,i)=>i%3===0).slice(0,6))p.v9Woman=true;
 for(const [u,v,gu,gv,name] of [[9.4,-14.7,20,-14.7,'Savita'],[-27,-50,-15,-50,'Sunita'],[57,-13,46,-13,'Lata']]){
  let a=v9Safe(u,v,.27),b=v9Safe(gu,gv,.27);for(let radius of [0,1.1,2.2,3.3,4.4]){let best=null;for(let j=0;j<12;j++){let q=[u+radius*Math.cos(j*PI/6),v+radius*Math.sin(j*PI/6)],r=[gu+q[0]-u,gv+q[1]-v];if(clearAt(...q,.28,null)&&clearAt(...r,.28,null)&&!folk.some(p=>Math.hypot(p.root.position.x-q[0],p.root.position.z-q[1])<1.35)){best=[q,r];break;}}if(best){[a,b]=best;break;}}person(a[0],a[1],Math.atan2(b[0]-a[0],b[1]-a[1]),b[0],b[1],'नमस्ते! आज गाँव में फिर से रौनक है।');const p=folk.at(-1);p.female=true;p.sari=true;p.v9Woman=true;p.name=name;
 }
+}
+if(!kh47Mobile){kh47PrepareWomen();kh47ExtraWomen();}
 // Guard dog uses the same supplied Labrador in world and house interior (one behaviour state).
-const v9Guard=v9Labrador(),v9GuardHome=[HX+1.30,HZ-.82],v9GuardGate=[HX+1.30,HZ+1.8],v9GateTrigger=[HX+1.25,HZ+1.2];
-const v9GuardSource={name:'Dog',alarm:-100,root:v9Guard.root},v9GuardSM={state:'rest',time:0,visits:0,cooldown:0,inside:null,trigger:false};
+let v9Guard=null,oldHomeDog=null;const v9GuardHome=[HX+1.30,HZ-.82],v9GuardGate=[HX+1.30,HZ+1.8],v9GateTrigger=[HX+1.25,HZ+1.2];
+const v9GuardSource={name:'Dog',alarm:-100,root:null},v9GuardSM={state:'rest',time:0,visits:0,cooldown:0,inside:null,trigger:false};
+function kh47StartGuard(){
+v9Guard=v9Labrador();v9GuardSource.root=v9Guard.root;
 v9Guard.root.position.set(v9GuardHome[0],ridgeHeight(...v9GuardHome)+.69,v9GuardHome[1]);v9Guard.root.rotation.y=0;
-let oldHomeDog=v9Pack.find(a=>a.name==='Dog'&&Math.abs(a.h-HX)<10);if(oldHomeDog){oldHomeDog.root.position.copy(v9Guard.root.position);oldHomeDog.targetAction.label=()=> 'Pet • Home dog';}
+oldHomeDog=v9Pack.find(a=>a.name==='Dog'&&Math.abs(a.h-HX)<10);if(oldHomeDog){oldHomeDog.v9Managed=true;oldHomeDog.parts.length=0;oldHomeDog.root.position.copy(v9Guard.root.position);oldHomeDog.targetAction.label=()=> 'Pet • Home dog';}
+}
+if(!kh47Mobile){kh47PrepareLabrador();kh47StartGuard();}
 function v9GuardBark(){v9GuardSource.alarm=life-2;v9Call(v9GuardSource,.8).catch(()=>{});v11DogReaction(v9Guard.root.position.x,v9Guard.root.position.z);}
 function v9GuardMove(goal,dt,speed){let p=v9Guard.root.position,dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);if(d<.065){p.x=goal[0];p.z=goal[1];p.y=ridgeHeight(p.x,p.z)+.025+.68*(1-T.MathUtils.clamp((p.z-HZ)/1.29,0,1));return true;}let step=Math.min(d,dt*speed);p.x+=dx/d*step;p.z+=dz/d*step;p.y=ridgeHeight(p.x,p.z)+.025+.68*(1-T.MathUtils.clamp((p.z-HZ)/1.29,0,1));let a=Math.atan2(dx,dz);v9Guard.root.rotation.y+=Math.atan2(Math.sin(a-v9Guard.root.rotation.y),Math.cos(a-v9Guard.root.rotation.y))*Math.min(1,dt*7);return d<.075;}
 function v9GuardTick(dt,force=false){
+ if(!v9Guard)return;
  let s=v9GuardSM,p=v9Guard.root.position;s.time+=dt;s.cooldown=Math.max(0,s.cooldown-dt);
  let [u,v]=v9GateTrigger,player=!flight&&!inside&&Math.hypot(x-u,z-v)<3.1,npc=[...folk,...mintPeople].some(n=>n!==anjali&&!n.v8Fallen&&!n.khRainHidden&&Math.hypot(n.root.position.x-u,n.root.position.z-v)<2.6),near=force||player||npc;
  if(s.state==='rest'&&near&&!s.cooldown&&(!s.trigger||force)){s.state='bark';s.time=0;s.visits++;v9GuardBark();}
@@ -142,7 +188,7 @@ function v9GuardTick(dt,force=false){
  v9Animate(v9Guard,s.state==='rest'?'rest':s.state==='bark'||s.state==='watch'?'bark':'walk',dt);
  if(oldHomeDog)oldHomeDog.root.position.copy(p);v9Guard.root.visible=!inside;
 }
-function v9IndoorTick(dt){if(!v9GuardSM.inside){v9GuardSM.inside=v9Labrador(hall);v9GuardSM.inside.root.position.set(.90,.015,4.62);v9GuardSM.inside.root.rotation.y=.20;}v9GuardTick(dt);let a=v9GuardSM.inside;a.root.visible=true;v9Animate(a,'rest',dt);}
+function v9IndoorTick(dt){if(!v9Guard)return;if(!v9GuardSM.inside){v9GuardSM.inside=v9Labrador(hall);v9GuardSM.inside.root.position.set(.90,.015,4.62);v9GuardSM.inside.root.rotation.y=.20;}v9GuardTick(dt);let a=v9GuardSM.inside;a.root.visible=true;v9Animate(a,'rest',dt);}
 let v9CrowStart=-100;
 function v9AnimalTick(dt){
  for(const n of v9Animals){if(n.kh28Defeated)continue;const a=n.actor,p=a.root.position,dist=Math.hypot(p.x-(flight?camera.position.x:x),p.z-(flight?camera.position.z:z));a.root.visible=flight?kh21NearAerial(p.x,p.y,p.z,63):dist<73;
@@ -192,9 +238,9 @@ function v9LightingTick(){
  beams.sort((a,b)=>a.d-b.d);if(v9Night&&beams[0]&&beams[0].d<210){const b=beams[0],l=v9PointPool.at(-1);l.position.copy(b.p).addScaledVector(b.dir,2.8);l.color.setHex(0xfff3d7);l.intensity=18*v9Night;}else v9PointPool.at(-1).color.setHex(0xffdb9a);
  for(let i=0;i<8;i++){let p=atmosphere.v9BeamPos.value[i],d=atmosphere.v9BeamDir.value[i],b=beams[i];if(b){p.set(b.p.x,b.p.y,b.p.z,b.r);d.set(b.dir.x,b.dir.y,b.dir.z,1.0);}else{p.set(0,0,0,0);d.set(0,0,1,0);}}
 }
-function v9Tick(dt){v9AnimalTick(dt);v9LightingTick();}
+function v9Tick(dt){kh47StreamAnimals();v9AnimalTick(dt);v9LightingTick();}
 v9LightingTick();
-window.v9Test={state(){return {assets:Object.entries(v9Assets).map(([id,a])=>({id,clips:a.animations.map(c=>c.name)})),women:folk.filter(p=>p.v9Woman).length,womenVisible:[...khNPCs.values()].filter(a=>a.v9Woman&&a.root.visible).length,poles:v9Lamps.length,mountainLamps:v9Lamps.filter(q=>q.mountain).length,night:v9Night,vehicles:v9Vehicles.length,litVehicles:v9LitVehicles,beamCount:atmosphere.v9BeamPos.value.filter(q=>q.w>0).length,guard:{state:v9GuardSM.state,visits:v9GuardSM.visits,position:v9Guard.root.position.toArray(),inside:!!v9GuardSM.inside},animals:v9Animals.map(n=>({key:n.key,region:n.region,pos:n.actor.root.position.toArray(),state:n.actor.state,clip:n.actor.clip?.name,bounds:n.actor.rawBounds,visible:n.actor.root.visible,sit:n.key==='basenji'?n.actor.model.children.length&&(()=>{let v=0;n.actor.model.traverse(o=>{if(o.morphTargetInfluences?.length)v=o.morphTargetInfluences[0]});return v})():0})),animalControlActions:actions.filter(a=>typeof a.label==='function'&&String(a.label()).startsWith('Play •')).length};},time(h){autoClock=false;gameMinutes=[420,780,1080,1320][h];setClock(h);v9LightingTick();return this.state();},step(secs){for(let i=0;i<secs*10;i++){life+=.1;v9AnimalTick(.1);}return this.state();},guard(secs){for(let i=0;i<secs*10;i++){life+=.1;v9GuardTick(.1,true);}return this.state().guard;},pet(){let a=v9Pack.find(a=>a.name==='Dog');a.targetAction.fn();return {controlled:controlled?.name||null,label:a.targetAction.label()};},go(key,region){let n=v9Animals.find(n=>n.key===key&&(!region||n.region===region));if(!n)return null;let p=n.actor.root.position;let [u,v]=v9Safe(p.x+2.1,p.z+2.1,.3);x=u;z=v;yaw=Math.atan2(u-p.x,v-p.z);pitch=-.4;thirdPerson=false;v9Tick(.05);return p.toArray();},inside(){indoors(true);v9IndoorTick(.1);return this.state().guard;}};
+window.v9Test={state(){return {assets:Object.entries(v9Assets).map(([id,a])=>({id,clips:a.animations.map(c=>c.name)})),women:folk.filter(p=>p.v9Woman).length,womenVisible:[...khNPCs.values()].filter(a=>a.v9Woman&&a.root.visible).length,poles:v9Lamps.length,mountainLamps:v9Lamps.filter(q=>q.mountain).length,night:v9Night,vehicles:v9Vehicles.length,litVehicles:v9LitVehicles,beamCount:atmosphere.v9BeamPos.value.filter(q=>q.w>0).length,guard:{state:v9GuardSM.state,visits:v9GuardSM.visits,position:v9Guard?.root.position.toArray()??null,inside:!!v9GuardSM.inside},animals:v9Animals.map(n=>({key:n.key,region:n.region,pos:n.actor.root.position.toArray(),state:n.actor.state,clip:n.actor.clip?.name,bounds:n.actor.rawBounds,visible:n.actor.root.visible,sit:n.key==='basenji'?n.actor.model.children.length&&(()=>{let v=0;n.actor.model.traverse(o=>{if(o.morphTargetInfluences?.length)v=o.morphTargetInfluences[0]});return v})():0})),animalControlActions:actions.filter(a=>typeof a.label==='function'&&String(a.label()).startsWith('Play •')).length};},time(h){autoClock=false;gameMinutes=[420,780,1080,1320][h];setClock(h);v9LightingTick();return this.state();},step(secs){for(let i=0;i<secs*10;i++){life+=.1;v9AnimalTick(.1);}return this.state();},guard(secs){for(let i=0;i<secs*10;i++){life+=.1;v9GuardTick(.1,true);}return this.state().guard;},pet(){let a=v9Pack.find(a=>a.name==='Dog');a.targetAction.fn();return {controlled:controlled?.name||null,label:a.targetAction.label()};},go(key,region){let n=v9Animals.find(n=>n.key===key&&(!region||n.region===region));if(!n)return null;let p=n.actor.root.position;let [u,v]=v9Safe(p.x+2.1,p.z+2.1,.3);x=u;z=v;yaw=Math.atan2(u-p.x,v-p.z);pitch=-.4;thirdPerson=false;v9Tick(.05);return p.toArray();},inside(){indoors(true);v9IndoorTick(.1);return this.state().guard;}};
 
 // V10: localized user-supplied audio, guard visibility correction, and lightweight windblown litter.
 // Audio files are embedded in this standalone HTML; no downloads or internet are required in play.

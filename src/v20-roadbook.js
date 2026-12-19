@@ -23,9 +23,10 @@
  }
  document.addEventListener('load',worldProgress,true);document.addEventListener('error',worldProgress,true);
  document.addEventListener('DOMContentLoaded',()=>{document.removeEventListener('load',worldProgress,true);document.removeEventListener('error',worldProgress,true);},{once:true});
- const lowRequested=['low','recovery'].includes(new URLSearchParams(location.search).get('graphics'));
- const retryLabel=lowRequested?'Reload Khakata':'Try Low Graphics';
- const retry=()=>{if(lowRequested||window.kh24BootError==='NO_WEBGL2'){location.reload();return;}const next=new URL(location.href);next.searchParams.set('graphics','low');location.replace(next.href);};
+ const lowRequested=['recovery','mobile-safe'].includes(new URLSearchParams(location.search).get('graphics'))||(!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&new URLSearchParams(location.search).get('graphics')==='low');
+ const phone=()=>window.kh47Stream?.mobile||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ const retryLabel=()=>lowRequested?'Reload Khakata':phone()?'Try Mobile Safe mode':'Try Low Graphics';
+ const retry=()=>{if(lowRequested||window.kh24BootError==='NO_WEBGL2'){location.reload();return;}const next=new URL(location.href);next.searchParams.set('graphics',phone()?'mobile-safe':'low');location.replace(next.href);};
  $('kh20Reload')?.addEventListener('click',retry);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>shift(1),5600);
  window.kh24ShowError=message=>{
@@ -33,7 +34,7 @@
   const l=$('loader');if(!l){if(document.querySelector('.kh20RuntimeError'))return;const a=document.createElement('div');a.className='kh20RuntimeError';a.setAttribute('role','alert');const s=document.createElement('span');s.textContent=message;const b=document.createElement('button');b.textContent=retryLabel;b.onclick=retry;a.append(s,b);document.body.append(a);return;}
   const msg=$('step'),hint=$('v11Hint');l.dataset.state='error';msg.textContent='Unable to load game: '+message;
   hint.textContent='Open in your system browser and close other heavy tabs. WebGL 2 is required.';
-  $('kh20Reload').textContent=window.kh24BootError==='NO_WEBGL2'?'Reload game':retryLabel;$('kh20Reload').hidden=false;
+  $('kh20Reload').textContent=window.kh24BootError==='NO_WEBGL2'?'Reload game':retryLabel();$('kh20Reload').hidden=false;
  };
  const icons={
   eagle:'<path fill="currentColor" stroke="none" d="M1 5c3 2 6 3 9 5l1-3 2-1 2 2-1 1 0 1c3-2 6-3 9-5l-1 4-3 3-4 2 2 4-5-2-5 2 2-4-4-2-3-3Z"/>',
@@ -59,7 +60,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V46 / PROP ART');
+  const stamp=el('div','kh20MenuStamp','V47 / MOBILE START');
   const profile=el('div','kh26PauseProfile');profile.append(el('span','','PLAYER'));
   const pname=el('strong','',window.kh26GetPlayerName?.()||'VISHWAJWET');pname.dataset.kh26PlayerName='';profile.append(pname);
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));

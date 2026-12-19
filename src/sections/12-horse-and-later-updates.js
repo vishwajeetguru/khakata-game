@@ -199,15 +199,22 @@ function v15Building(x,z,w,d,h,style,name='',face=1,forced=null){
   else if(z>=325&&h>16)key='moscow';
   else key=['nadezhin0','residential','nadezhin1','stylized','nadezhin2','nadezhin3','residential','nadezhin4','stylized','nadezhin5','residential','moscow'][serial%12]
  }
- let a=v15Assets.buildings[key],dim=a.size,fit=Math.min(w/dim[0],d/dim[2]),sx=fit,sz=fit;
+ let a=v15Assets.buildings[key]||window.kh47Stream.buildingMeta[key],dim=a.size,fit=Math.min(w/dim[0],d/dim[2]),sx=fit,sz=fit;
  // Long residential slab is deliberately fitted into full-width plots; all footprints fit on their original city lots.
  let sy=T.MathUtils.clamp(h/dim[1],fit*.8,fit*(key==='multi'?1.52:1.32));if(key.startsWith('mall'))sy=fit*(key==='mall1'?1.16:1.03);
  if(key.startsWith('nadezhin')||key==='moscow')sy=T.MathUtils.clamp(h/dim[1],fit*.76,fit*1.13);
  let width=dim[0]*sx,depth=dim[2]*sz,height=dim[1]*sy;
  let g=group(v13CityRoot,x,.145,z);g.rotation.y=face===1?0:PI;g.scale.set(sx,sy,sz);
  let mat=key.startsWith('mall')||key==='multi'?v15Solid:v15Tint((style+serial)%6);
- let fine=v15Mesh(g,key+'-near',a.near,mat),low=v15Mesh(g,key+'-far',a.far,mat);fine.castShadow=true;low.visible=true;fine.visible=false;
- v15Buildings.push({root:g,fine,low,key,source:a.source,x,z,w:width,d:depth,h:height,name});g.userData.v15Source=key;
+ let fine,low;
+ if(a.near){
+  fine=v15Mesh(g,key+'-near',a.near,mat);low=v15Mesh(g,key+'-far',a.far,mat);fine.castShadow=true;
+ }else{
+  fine=group(g);
+  low=box(g,v13Mat([0xaf9e85,0xc4baa7,0x8d9ca6][style%3]||0xaf9e85),0,dim[1]*.5,0,...dim);
+ }
+ low.visible=true;fine.visible=false;
+ v15Buildings.push({root:g,fine,low,key,mat,detailed:!!a.near,source:a.source,x,z,w:width,d:depth,h:height,name});g.userData.v15Source=key;
  v13B(v13Concrete,x,.065,z,width+.5,.13,depth+.5);
  // Use the true fitted footprint for the collision and live map, not the old cube's lot.
  v13BoxBlock(x,z,width+.1,depth+.1);v13City.footprints.push({x,z,w:width,d:depth,h:height,type:name?'shop':'building',name,source:key});v13City.buildings++;
@@ -216,9 +223,33 @@ function v15Building(x,z,w,d,h,style,name='',face=1,forced=null){
   v13Sign(name,x,signY,fz,signW,isMall?.76:.43,face===1?0:PI,isMall?'#234c61':style%2?'#315562':'#754d38','#fff3cc');
  }
 }
+let kh47CityPending=false,kh47CityCheckAt=0;
+const kh47CityRetry=new Map();
+function kh47CityDetail(u,v){
+ if(!kh47Mobile||kh47Recovery||!window.ready||document.hidden||kh47CityPending||v<145||performance.now()<kh47CityCheckAt)return;
+ kh47CityCheckAt=performance.now()+1600;
+ let nearest=null,range=155;
+ for(const o of v15Buildings){
+  if(o.detailed||performance.now()<(kh47CityRetry.get(o.key)||0))continue;
+  const d=Math.hypot(u-o.x,v-o.z);if(d<range){nearest=o;range=d;}
+ }
+ if(!nearest)return;
+ const key=nearest.key;kh47CityPending=true;
+ window.kh47Stream.load('city-buildings/'+key).then(a=>{
+  for(const o of v15Buildings){
+   if(o.key!==key||o.detailed)continue;
+   const fine=v15Mesh(o.root,key+'-near',a.near,o.mat),low=v15Mesh(o.root,key+'-far',a.far,o.mat);
+   o.fine.removeFromParent();o.low.removeFromParent();o.fine=fine;o.low=low;o.detailed=true;
+   fine.castShadow=true;fine.visible=false;
+  }
+  delete window.KHAssets['city-buildings/'+key];
+ }).catch(error=>{kh47CityRetry.set(key,performance.now()+60000);console.warn('Keeping Akola skyline LOD',key,error);})
+ .finally(()=>{kh47CityPending=false;});
+}
 function v15CityObjects(dt){
  const u=flight?camera.position.x:x,v=flight?camera.position.z:z;
- if(v>55||flight){for(let o of v15Buildings){let range=Math.hypot(u-o.x,v-o.z);o.root.visible=range<(flight?550:235);let near=range<35; o.fine.visible=near;o.low.visible=!near;}}
+ kh47CityDetail(u,v);
+ if(v>55||flight){for(let o of v15Buildings){let range=Math.hypot(u-o.x,v-o.z);o.root.visible=range<(flight?550:235);let near=o.detailed&&range<35; o.fine.visible=near;o.low.visible=!near;}}
  street16.roughness=v15RoadMat.roughness=.88-wetLevel*.58;
 }
 
@@ -943,7 +974,7 @@ window.v14Test={
  snap(u,v,a=0){return v13Test.at(u,v,a)},
 };
 window.v16QA=()=>links16.map(p=>p.filter(([a,b])=>!clearAt(a,b,.34,null)).slice(0,6));window.v15Test={
- state(){return {assetStats:v15Assets.stats,buildingCount:v15Buildings.length,buildingModels:[...new Set(v15Buildings.map(o=>o.key))],buildingSources:[...new Set(v15Buildings.map(o=>o.source))],malls:v15Buildings.filter(o=>o.key.startsWith('mall')).map(o=>[o.key,o.x,o.z,o.w,o.d]),roadMeshes:v15RoadMeshes.length,bridge:v15BridgeRoot.userData.v15Source,vehicles:v15VehicleSet.map(o=>({id:o.data.id,name:o.data.name,x:o.f.u,z:o.f.v,length:o.data.size[2],speed:o.f.speed,wheels:o.wheels.length,driver:!!o.rig,distance:o.distance,parked:o.parked})),signals:v14Junctions.length,cityNPCs:v14People.length,busStops:busLife.data.stops.length};},
+ state(){return {assetStats:v15Assets.stats,buildingCount:v15Buildings.length,detailedCount:v15Buildings.filter(o=>o.detailed).length,buildingModels:[...new Set(v15Buildings.map(o=>o.key))],buildingSources:[...new Set(v15Buildings.map(o=>o.source))],malls:v15Buildings.filter(o=>o.key.startsWith('mall')).map(o=>[o.key,o.x,o.z,o.w,o.d]),roadMeshes:v15RoadMeshes.length,bridge:v15BridgeRoot.userData.v15Source,vehicles:v15VehicleSet.map(o=>({id:o.data.id,name:o.data.name,x:o.f.u,z:o.f.v,length:o.data.size[2],speed:o.f.speed,wheels:o.wheels.length,driver:!!o.rig,distance:o.distance,parked:o.parked})),signals:v14Junctions.length,cityNPCs:v14People.length,busStops:busLife.data.stops.length};},
  move(n=300){for(let i=0;i<n;i++){life+=.10;v13Update(.1)}return this.state().vehicles},
  locate(i){let o=v15VehicleSet[i];review.pose(o.f.u+3,o.f.v+3,0,0);v15TickVehicle(o,.03,true);return [o.f.u,o.f.v,o.f.heading,!!o.rig]},
  view(pos,target){v13CityRoot.visible=true;camera.position.set(...pos);camera.lookAt(...target);camera.updateMatrixWorld(true);renderer.setRenderTarget(frame);renderer.render(street,camera);renderer.setRenderTarget(null);renderer.render(screen,ortho);return {pos:pos}},

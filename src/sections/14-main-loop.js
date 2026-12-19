@@ -49,7 +49,7 @@ window.kh25GraphicsLost=()=>{
  if(!document.querySelector('.kh20RuntimeError')){
   const status=document.createElement('div');status.id='kh25Recovering';status.className='kh20RuntimeError';status.setAttribute('role','status');
   const line=document.createElement('span');line.textContent='Graphics paused. Waiting for the browser to recover…';
-  const low=document.createElement('button');low.textContent='Open Low Graphics';low.onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics','low');location.assign(u.href);};
+  const low=document.createElement('button');low.textContent=kh47Mobile?'Open Mobile Safe mode':'Open Low Graphics';low.onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics',kh47Mobile?'mobile-safe':'low');location.assign(u.href);};
   status.append(line,low);document.body.append(status);
  }
 };
@@ -152,10 +152,9 @@ if(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OP
 }
 window.v20FirstFrameMs=Math.round(performance.now());
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
-v11Loading(100,'Ready to play','Welcome to Khakata.');
-await new Promise(r=>setTimeout(r,180));
+await new Promise(r=>setTimeout(r,kh47Mobile?0:180));
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
-clearTimeout(kh34BootTimer);$('loader').remove();window.ready=true;window.freeze=requestedFreeze;window.kh45ApplyInitialCheat?.();
+clearTimeout(kh34BootTimer);window.ready=true;v11Loading(100,'Ready to play','Welcome to Khakata.');$('loader').remove();window.freeze=requestedFreeze;window.kh45ApplyInitialCheat?.();
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.

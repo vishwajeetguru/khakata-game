@@ -98,7 +98,8 @@ const T=THREE,$=x=>document.getElementById(x),scene=new T.Scene(),camera=new T.P
 let seed=6717;const rng=()=> (seed=seed*16807%2147483647)/2147483647
 const kh23Phone=window.KHMobile?.isMobile?.()===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const kh34Request=new URLSearchParams(location.search).get('graphics');
-const kh34Forced=['low','recovery'].includes(kh34Request),kh34Attrs={antialias:false,alpha:false,preserveDrawingBuffer:false};
+const kh47Mobile=window.kh47Stream?.mobile===true,kh47Recovery=window.kh47Stream?.recovery===true;
+const kh34Forced=['low','recovery','mobile-safe'].includes(kh34Request),kh34Attrs={antialias:false,alpha:false,preserveDrawingBuffer:false};
 let canvas=document.createElement('canvas'),gl=null,kh34Caveat=false;
 if(!kh23Phone&&!kh34Forced)try{gl=canvas.getContext('webgl2',{...kh34Attrs,powerPreference:'default',failIfMajorPerformanceCaveat:true});}catch{}
 if(!gl){
@@ -118,9 +119,9 @@ function kh34FloatTarget(){
 const kh24HDR=!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget(),kh23Safe=kh23Phone||kh34Forced||!kh24HDR;
 let kh34Recovering=false,kh34BootTimer;
 function kh34RetryBoot(reason){
- if(!gl||kh23Phone||kh34Forced||kh34Recovering)return kh34Recovering;
+ if(!gl||kh34Recovering||kh47Recovery||(!kh47Mobile&&kh34Forced))return kh34Recovering;
  kh34Recovering=true;clearTimeout(kh34BootTimer);window.freeze=true;
- const u=new URL(location.href);u.searchParams.set('graphics','recovery');
+ const u=new URL(location.href);u.searchParams.set('graphics',kh47Mobile?'mobile-safe':'recovery');
  if($('step'))$('step').textContent='Switching to compatible graphics';
  if($('v11Hint'))$('v11Hint').textContent=reason;
  setTimeout(()=>location.replace(u.href),80);return true;
@@ -179,7 +180,7 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
 }
 async function kh20Phase(p,label,hint){
  v11Loading(p,label,hint);
- if(p===98&&!kh34Forced&&!kh23Phone)kh34BootTimer=setTimeout(()=>{
+ if(p===98&&!kh47Recovery&&(kh47Mobile||!kh34Forced))kh34BootTimer=setTimeout(()=>{
   if(!window.ready&&!document.hidden&&$('loader')?.dataset.state!=='error')kh34RetryBoot('The first frame took too long.');
  },40000);
  await new Promise(resolve=>setTimeout(resolve,18));
