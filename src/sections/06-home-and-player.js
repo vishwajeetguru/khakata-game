@@ -243,10 +243,39 @@ if(!e.repeat&&e.code==='KeyJ'&&(inside||atHouse())){indoors(!inside);return}
 if(inside){if(e.code==='Escape'){if(!$('photos').hidden)$('photos').hidden=true;else indoors(false)}return}
 if(e.repeat||controls(e))return;if(e.code==='KeyN'){setClock(hour+1);return}if(e.code==='KeyF'){if(atHouse())bellPress();else useHapsi();return}if(e.code==='KeyT'){talk();return}if(e.code==='KeyB'){toot();return}if(e.code==='KeyE'){interactBike();return}if(e.code==="KeyM")toggleMap();if(e.code==="Escape"&&mapOpen)toggleMap();if(e.code==='KeyH')document.body.classList.toggle('clean');if(e.code==='KeyR'&&!window.kh41ReloadKey?.())reset();if(e.code==='Escape')document.body.classList.remove('clean')}
 window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>keys={}
-let pointer=null
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer=[e.clientX,e.clientY]}
-canvas.onpointermove=e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.004*v7Sensitivity;pitch=clamp(pitch-e.movementY*.0036*v7Sensitivity,-1.37,1.45);return;}if(!pointer)return;yaw-=(e.clientX-pointer[0])*.004*v7Sensitivity;pitch-=(e.clientY-pointer[1])*.0036*v7Sensitivity;pointer=[e.clientX,e.clientY]}
-canvas.onlostpointercapture=()=>pointer=null
+let pointer=null,kh57GroundTilt=0;
+function kh57Look(dx,dy){
+ yaw-=dx;pitch=clamp(pitch-dy,flight?-PI/2:-1.37,flight?.42:1.45);
+ // V17 framing starts level with the original chase angle; manual vertical look is bounded.
+ if(thirdPerson&&kh28CameraGround()&&!window.kh44FrontView?.()&&!(window.kh37ShoulderMix?.()>.08)){
+  kh57GroundTilt=clamp(kh57GroundTilt-dy,-.18,.22);
+ }
+}
+function kh57LookBlocked(){
+ return !window.ready||settings.open||mapOpen||!v12Panel.hidden||v18PhotoOn||prayerActive||
+  !kh27Picker.hidden||window.kh28WheelOpen?.()||window.kh29LoadoutOpen?.()||window.kh26PoseLocked?.();
+}
+// Register drag before later canvas handlers can consume the same click.
+canvas.addEventListener('pointerdown',e=>{
+ if(kh57LookBlocked()||e.pointerType==='touch'&&window.KHMobileLayout||![0,1,2].includes(e.button))return;
+ pointer=[e.clientX,e.clientY,e.pointerId];try{canvas.setPointerCapture(e.pointerId);}catch{}
+},true);
+canvas.addEventListener('pointermove',e=>{
+ if(kh57LookBlocked()){pointer=null;return;}
+ if(document.pointerLockElement===canvas)return;
+ if(!pointer||(pointer[2]!==undefined&&pointer[2]!==e.pointerId))return;
+ kh57Look((e.clientX-pointer[0])*.004*v7Sensitivity,(e.clientY-pointer[1])*.0036*v7Sensitivity);
+ pointer=[e.clientX,e.clientY,e.pointerId];
+});
+// Pointer Lock guarantees relative mousemove deltas; pointermove is the unlocked drag path.
+document.addEventListener('mousemove',e=>{
+ if(document.pointerLockElement===canvas&&!kh57LookBlocked()){
+  kh57Look(e.movementX*.004*v7Sensitivity,e.movementY*.0036*v7Sensitivity);
+ }
+});
+const kh57StopDrag=()=>{pointer=null;};
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,kh57StopDrag);
+window.addEventListener('blur',kh57StopDrag);
 const clamp=T.MathUtils.clamp
 let kh26JumpTap=false;
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!inside&&!mounted&&!controlled&&!mapOpen&&!settings.open&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))kh26JumpTap=true;});
@@ -279,7 +308,7 @@ function walk(dt){
  let front=touch?.active?touch.front:f('KeyW')-f('KeyS'),side=touch?.active?touch.side:f('KeyD')-f('KeyA');
  const raw=Math.hypot(front,side),amount=Math.min(1,raw);
  if(raw>1){front/=raw;side/=raw;}
- yaw+=(f('ArrowLeft')-f('ArrowRight'))*dt*1.4;pitch=clamp(pitch+(f('ArrowUp')-f('ArrowDown'))*dt,-1.37,1.45)
+ kh57Look((f('ArrowRight')-f('ArrowLeft'))*dt*1.4,(f('ArrowDown')-f('ArrowUp'))*dt);
  const aiming=window.kh31AimWalk?.()===true;
  const run=!aiming&&amount>.1&&(f('ShiftLeft')||f('ShiftRight'));
  kh26Stride.hold=run?Math.min(.75,kh26Stride.hold+dt):0;

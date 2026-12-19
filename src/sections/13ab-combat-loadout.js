@@ -111,14 +111,14 @@ window.kh41ShotState=()=>{
   reload:s&&s.id===kh28Selected?clamp((life-s.at)/(s.end-s.at),.001,.999):0,
   swap:clamp((life-kh41SwapAt)/.30,0,1)};
 };
-// Real mouse gestures can lock the pointer in first person; browser refusal leaves drag-look available.
+// Real mouse gestures can lock the pointer in both on-foot camera views; browser refusal leaves drag-look available.
 window.kh41CaptureLook=e=>{
- if(!e?.isTrusted||thirdPerson||document.pointerLockElement||e.pointerType==='touch'||!kh28Allowed()||!canvas.requestPointerLock)return;
+ if(!e?.isTrusted||document.pointerLockElement||e.pointerType==='touch'||!kh28Allowed()||!canvas.requestPointerLock)return;
  try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{}
 };
 document.addEventListener('pointerlockchange',()=>{pointer=null;});
 function kh41ReleaseLook(){
- if(document.pointerLockElement===canvas&&(!kh28Allowed()||thirdPerson))document.exitPointerLock?.();
+ if(document.pointerLockElement===canvas&&(!kh28Allowed()||kh57LookBlocked()))document.exitPointerLock?.();
 }
 const kh41AmmoFrame=window.kh28CombatFrame;
 window.kh28CombatFrame=(dt)=>{

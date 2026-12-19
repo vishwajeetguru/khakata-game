@@ -1,7 +1,7 @@
 (() => {
  const $=id=>document.getElementById(id);
  const tip=[
-  ['ON FOOT','WASD to move · Drag to look · Shift to run.'],
+  ['ON FOOT','WASD to move · Click to capture mouse or drag to look · Shift to run.'],
   ['TAKE A RIDE','E to drive or exit · U to ride as a passenger.'],
   ['FIND YOUR WAY','Press Shift+M to open the map and pin a destination.'],
   ['STOP AT THE TEMPLE','When the prayer prompt appears, press P to start or stop.'],

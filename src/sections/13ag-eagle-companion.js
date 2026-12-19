@@ -10,7 +10,7 @@ function kh56RigEagle(T,scene){
  ].map(side=>side.map(get));
  if(!head||!tail||wings.some(side=>side.some(n=>!n)))throw new Error('Eagle rig is missing required bones.');
  const actor=new T.Group(),frame=new T.Group(),eyes=new T.Object3D();
- actor.name='Asim3d animated EAGLE'; actor.scale.setScalar(.0068);
+ actor.name='Asim3d animated EAGLE'; actor.scale.setScalar(.00545); // About 20% smaller than V56; keep the talon anchor.
  frame.position.set(100,-69,-70);actor.add(frame);frame.add(scene);
  // Native axes are already Y-up / +Z-forward. Anchor at the planted feet.
  actor.updateMatrixWorld(true);
@@ -39,7 +39,7 @@ function kh56RigEagle(T,scene){
   time=(time+Math.max(0,Math.min(.075,dt)))%60;
   const tuck=1-spread,flap=Math.sin(time*12.8),lag=Math.sin(time*12.8-.85);
   actor.rotation.x=-.83*tuck+.035*flap*spread;
-  actor.position.y=.019*tuck;actor.position.z=-.035*tuck;
+  actor.position.y=.0152*tuck;actor.position.z=-.028*tuck;
   for(let i=0;i<2;i++){
    const side=i===0?1:-1, p=parts[i];
    rotate(p[0],0,0,side*(.61+.43*flap));

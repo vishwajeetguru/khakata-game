@@ -1,6 +1,6 @@
-# Khakata GTA • V56 Classic Camera and Eagle
+# Khakata GTA • V57 V17 Camera and Smaller Eagle
 
-[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V56 playtest](V56-PLAYTEST.md) · [V55 playtest](V55-PLAYTEST.md) · [V54 playtest](V54-PLAYTEST.md) · [V53 mobile notes](V53-PLAYTEST.md)
+[Play Khakata](https://vishwajeetguru.github.io/khakata-game/) · [V57 playtest](V57-PLAYTEST.md) · [V56 playtest](V56-PLAYTEST.md) · [V55 playtest](V55-PLAYTEST.md) · [V54 playtest](V54-PLAYTEST.md) · [V53 mobile notes](V53-PLAYTEST.md)
 
 **V20 Roadbook** continues directly from the owner-supplied V19 Prayer Update. The current build continues that same release line. The V19 world, original models, lighting and player behavior remain the baseline for future changes. This public copy omits private imagery, private recordings and the jukebox music, as in the previous public editions.
 

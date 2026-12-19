@@ -154,7 +154,7 @@ window.kh28Shoulder=side=>{
 };
 window.kh28CameraRecenter=()=>{
  if(!kh28CameraGround())return false;
- const h=kh28TravelHeading??avatar.heading;yaw=Number.isFinite(h)?h-Math.PI:yaw;pitch=-.065;kh27FootCamera.delete(camera);return true;
+ const h=kh28TravelHeading??avatar.heading;yaw=Number.isFinite(h)?h-Math.PI:yaw;pitch=-.065;kh57GroundTilt=0;kh27FootCamera.delete(camera);return true;
 };
 window.kh28CameraOptions=()=>({shoulder:kh28ShoulderPreference,look:v7Sensitivity});
 window.addEventListener('keydown',e=>{
@@ -189,7 +189,11 @@ function kh27FootArm(u,y,v,dx,dy,dz,near,bus){
 }
 function kh27GroundChase(cam,u,v,h,dt){
  const view=kh44VisualCamera(dt),aYaw=view.yaw,front=view.front;
- const ads=window.kh37ShoulderMix?.()||0,pivot=h+1.02+.17*ads+.31*front,d=4.2-2.20*ads-1.50*front,raise=1.33-.96*ads-.91*front,near=[];
+ const ads=window.kh37ShoulderMix?.()||0;
+ // Reference: the original V17 chase uses 4.2 m back, 2.35 m above ground and a .95 m target.
+ // Interpolate into the existing close/face views without replacing their camera behavior.
+ const classic=(1-ads)*(1-front),pivot=h+1.02-.07*classic+.17*ads+.31*front;
+ const d=4.2-2.20*ads-1.50*front,raise=1.33+.07*classic-.96*ads-.91*front-classic*d*Math.tan(kh57GroundTilt),near=[];
  for(const source of [blocks,kh27Overhead])for(const b of source){if(b.kh23BusProxy||window.v13SkipBlock?.(b,u,v)||Math.abs(b[0]-u)>b[2]+d+.4||Math.abs(b[1]-v)>b[3]+d+.4)continue;near.push(b);}
  const bus=villageTraffic.bus,old=kh27FootCamera.get(cam);
  let chosen=null;
@@ -197,7 +201,10 @@ function kh27GroundChase(cam,u,v,h,dt){
  const shoulder=normalSide*(1-ads)+(kh28ShoulderPreference==='left'?-1:1)*.82*ads,c=Math.cos(aYaw),s=Math.sin(aYaw);
  for(const offset of shoulder?[shoulder,0]:[0]){
   for(let i=0;i<kh27FootOptions.length;i++){
-   const [turn,lift]=kh27FootOptions[i],dx=Math.sin(aYaw+turn)*d+c*offset,dz=Math.cos(aYaw+turn)*d-s*offset,dy=raise+lift;
+   const [turn,lift]=kh27FootOptions[i];
+   // In Classic, walls shorten the arm rather than steering the view away from the mouse.
+   if(classic>.995&&turn!==0)continue;
+   const dx=Math.sin(aYaw+turn)*d+c*offset,dz=Math.cos(aYaw+turn)*d-s*offset,dy=raise+lift;
    const clear=kh27FootArm(u,pivot,v,dx,dy,dz,near,bus);
    const score=d*clear-.57*Math.abs(turn)-.36*Math.abs(lift)-(offset===shoulder?0:.24)+(i===old?.option? .09:0);
    if(!chosen||score>chosen.score)chosen={dx:dx*clear,dy:dy*clear,dz:dz*clear,score,option:i,aim:offset*.35*clear};
@@ -206,14 +213,19 @@ function kh27GroundChase(cam,u,v,h,dt){
   if(chosen.score>=d-.09)break;
  }
  let {dx,dy,dz}=chosen;
- if(!view.orbit&&old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
+ if(classic>.995&&Math.hypot(dx,dz)<1.1){
+  // Match the original tight-space lift when the overhead path is clear.
+  const lift=Math.max(raise,3.3-(pivot-h));
+  if(kh27FootArm(u,pivot,v,dx,lift,dz,near,bus)>.99)dy=lift;
+ }
+ if(classic<.995&&!view.orbit&&old&&Math.hypot(old.u-u,old.v-v)<2.4&&Math.abs(old.h-h)<1.12){
   const a=1-Math.exp(-Math.min(.125,Math.max(0,dt))*11),X=old.dx+(dx-old.dx)*a,Y=old.dy+(dy-old.dy)*a,Z=old.dz+(dz-old.dz)*a;
   const clear=kh27FootArm(u,pivot,v,X,Y,Z,near,bus);
   if(Math.hypot(X,Y,Z)*clear>Math.min(1.17,Math.hypot(dx,dy,dz)*.72)){dx=X*clear;dy=Y*clear;dz=Z*clear;}
  }
  const aim=old&&Math.hypot(old.u-u,old.v-v)<2.4?(old.aim||0)+(chosen.aim-(old.aim||0))*(1-Math.exp(-Math.min(.125,Math.max(0,dt))*12)):chosen.aim;
  kh27FootCamera.set(cam,{u,v,h,dx,dy,dz,aim,option:chosen.option});
- cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(view.pitch);window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
+ cam.position.set(u+dx,pivot+dy,v+dz);cam.lookAt(u+c*aim,pivot,v-s*aim);cam.rotateX(view.pitch*(1-classic));window.kh37AlignShoulder?.(cam,ads);cam.updateMatrixWorld(true);
  return Math.hypot(dx,dy,dz)>1.04;
 }
 function walkingCamera(dt){let active=!flight&&!controlled&&!mounted&&!inside;avatar.r.visible=active;if(active){const h=kh28WalkGround(x,z);avatarPose(avatar,x,z,h,dt,Math.hypot(x-lastPX,z-lastPZ)>.002);if(!kh26Locomotion.air&&!kh26Locomotion.landing&&!window.kh26PoseLocked?.())kh26SlopeFeet(h,dt);else{kh28FootOffsets.Left=0;kh28FootOffsets.Right=0;}
