@@ -103,6 +103,6 @@
       const pressed=String(boxing?!!window.kh41BoxingState?.()?.guarding:!!status.aiming);if(aim.getAttribute('aria-pressed')!==pressed)aim.setAttribute('aria-pressed',pressed);
       if(!gestureOwnsUI&&(look[0]||look[1]))api.look(look[0]*dt,look[1]*dt);
     }requestAnimationFrame(frame)}
-   window.KHMobileLayout?.mount(root);requestAnimationFrame(frame);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+   window.KHMobile.releaseControls=clear;window.KHMobileLayout?.mount(root);requestAnimationFrame(frame);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
  }};
 })();

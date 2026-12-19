@@ -1,0 +1,9 @@
+# KHAKATA V61 · YouTube phone
+
+1. On desktop, open the phone with **Tab**, **O**, or the **phone icon** next to the camera icon. At Ganesh Salon, **K** opens the same phone. The game stays visible to the left. On a phone, rotate to landscape and tap the HUD phone icon.
+2. Press the native **▶** on the first YouTube video. It is cued, not autoplayed merely by opening the phone. Try pause and drag its native timeline. Use the row below the video to change volume or mute the whole game. On iPhone, use the device volume buttons if the browser leaves media volume at hardware level.
+3. In **Up next**, try the 90s Hindi, Marathi Folk and Bollywood filters, and choose another track. Use Search for a title such as `Chand Sifarish`, or paste `https://youtu.be/2gcsgfzqN8k`, `https://www.youtube.com/watch?v=2gcsgfzqN8k`, or `2gcsgfzqN8k`. Searching by title only searches the curated list. Playlist durations are shown where verified and updated when the player reports the length of a loaded track.
+4. While typing, game shortcuts should not run. Close with **X**, **Tab**, or **Esc**. If a native YouTube control has keyboard focus, click **X** to close (the embedded frame receives its own keyboard events). The video stops, and WASD, camera drag, and touch movement come back. If pointer lock is not restored by the browser, press the canvas again or use mouse drag.
+5. If a video is private, blocked for embedding, or restricted in your region, choose another title or use **Watch on YouTube**. The game does not bypass uploader/browser restrictions and does not play YouTube audio in the background. No music files or API keys are included.
+
+[YouTube IFrame Player documentation](https://developers.google.com/youtube/iframe_api_reference) · [YouTube developer policies](https://developers.google.com/youtube/terms/developer-policies)

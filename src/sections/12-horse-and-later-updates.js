@@ -26,106 +26,82 @@ window.v11Test={
 
 window.v11BlockCheck=v11Blocking;
 await stage("KHAKATA / Finalizing world");
-// One supplied MP3, external relative URL; one shared playhead, no embedded audio or duplicate playback.
-const v12TrackStarts=[0,329.07,804.88,1163.68,1451.58,1776.36,2249.04,2606.60,2967.24,3302.69,3677.20,4040.78,4339.18,4699.30,5032.48,5437.20,5871.42,6243.60,6585.13,6988.01];
-const v12MusicFile=null,v12Duration=7305.456327;
-const v12Audio=document.createElement('audio');v12Audio.id='v12ExternalAudio';v12Audio.preload='metadata';if(v12MusicFile)v12Audio.src=v12MusicFile;v12Audio.loop=true;v12Audio.volume=.65;document.body.append(v12Audio);
-const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';v12Hud.innerHTML='<button type="button" id="v12PhoneButton" class="kh21Icon" aria-label="Mobile phone" aria-controls="v12MusicPanel" aria-expanded="false" aria-keyshortcuts="O" title="Mobile phone · O">'+window.kh21Icon('phone')+'</button><button id="v12RadioButton" title="Control salon radio · K" hidden>♫ Salon radio · K</button><span id="v12MusicHint" hidden></span>';document.body.append(v12Hud);
-const v12Panel=document.createElement('section');v12Panel.id='v12MusicPanel';v12Panel.hidden=true;v12Panel.setAttribute('aria-label','Music controls');
-v12Panel.innerHTML='<div class="v12top"><span id="v12PhoneClock">07:00</span><span id="v12Device">KHAKATA PHONE</span></div><div class="v12app"><div><h2 id="v12PanelTitle">Music</h2><p id="v12PanelSubtitle">Local jukebox</p></div><button id="v12Close" aria-label="Close music controls">×</button></div><div class="v12art"><strong>90s<br>HINDI HITS<small>RETRO JUKEBOX</small></strong></div><div class="v12trackhead"><strong id="v12TrackTitle">Track 01</strong><small id="v12TrackCount">01 / 20</small></div><div id="v12Output" class="v12out">Choose Play to connect earphones</div><label id="v12Carry" hidden style="font-size:11px;display:flex;align-items:center;gap:5px;color:#ded4b6"><input id="v12CarryCheck" type="checkbox"> Continue on earphones when leaving salon</label><input id="v12Seek" type="range" min="0" max="1000" value="0" aria-label="Seek current track"><div class="v12times"><span id="v12Elapsed">0:00</span><span id="v12TrackLength">0:00</span></div><div class="v12controls"><button id="v12Prev" aria-label="Previous track">◀◀</button><button id="v12Play" aria-label="Play or pause">▶ Play</button><button id="v12Next" aria-label="Next track">▶▶</button></div><div class="v12vol"><span>Volume</span><input id="v12Volume" type="range" min="0" max="100" value="65" aria-label="Music volume"><output id="v12VolLabel">65%</output></div><div class="v12playlist-label"><span>PLAYLIST</span><span>Approx. track markers</span></div><div id="v12TrackList"></div><div id="v12MusicError" role="status" hidden></div><div class="v12foot"><span id="v12MusicFileText">External MP3 · shared playback</span><button id="v12ChooseFile">Choose MP3</button><input id="v12File" type="file" accept="audio/*,.mp3" hidden></div>';
+// V61 uses one visible video player for both the salon shortcut and HUD phone.
+const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';
+v12Hud.innerHTML='<button type="button" id="v12PhoneButton" class="kh21Icon" aria-label="YouTube phone" aria-controls="v12MusicPanel" aria-expanded="false" aria-keyshortcuts="Tab O" title="YouTube phone · Tab">'+window.kh21Icon('phone')+'</button><button type="button" id="v12RadioButton" title="Open YouTube at the salon · K" hidden>♫ Salon · K</button>';
+document.body.append(v12Hud);
+const v12Panel=document.createElement('section');v12Panel.id='v12MusicPanel';v12Panel.hidden=true;v12Panel.inert=true;v12Panel.tabIndex=-1;v12Panel.setAttribute('aria-label','YouTube phone');
 document.body.append(v12Panel);
-let v12Mode=null,v12Near=false,v12Personal=false,v12SalonPaused=false,v12Source='off',v12Vol=.65,v12PlayPending=false,v12Blocked=false,v12MediaError=false,v12SeekPending=null,v12UIAt=0,v12EarPoseAt=-100,v12WasEar=false,v12BlobUrl=null;
-let v12PreviousTrack=-1,v12PlayerStartCount=0,v12Transitions=[],v12LastTime=0;
-const v12Fmt=t=>{t=Math.max(0,Math.floor(t||0));let h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
-function v12DurationNow(){return Number.isFinite(v12Audio.duration)&&v12Audio.duration>0?v12Audio.duration:v12Duration}
-function v12Tracks(){return v12TrackStarts.filter(t=>t<v12DurationNow()-.1)}
-function v12TrackIndex(time=v12Audio.currentTime){let l=v12Tracks(),i=l.findIndex(t=>t>time+.06);return i<0?l.length-1:Math.max(0,i-1)}
-function v12TrackEnd(i){return v12Tracks()[i+1]??v12DurationNow()}
-function v12Name(i){return 'Track '+String(i+1).padStart(2,'0')}
-function v12NearDistance(){return Math.hypot(x-v12Salon.u,z-v12Salon.v)}
-function v12SetOutput(source){if(v12Source===source)return;v12Transitions.push({from:v12Source,to:source,time:v12Audio.currentTime});if(v12Transitions.length>30)v12Transitions.shift();v12Source=source;}
-function v12SetError(msg){let q=$('v12MusicError');q.hidden=!msg;q.textContent=msg||''}
-function v12UseAudio(){return villageSounds.audible&&!settings.open&&!mapOpen&&!document.hidden;}
-function v12Wanted(){return v12Source==='salon'?!v12SalonPaused:v12Source==='earphones'&&v12Personal;}
-function v12EarActive(){return v12Source==='earphones'&&v12Personal&&!v12Audio.paused&&v12UseAudio()}
-function v12ApplyAudio(gesture=false){
- if(gesture){v12Blocked=false;villageSounds.wake();}
- let distance=v12NearDistance(),near=!inside&&!flight&&(v12Near?distance<15.5:distance<=11.5);
- if(near!==v12Near){v12Near=near;if(near){v12SalonPaused=false;v12SetOutput('salon')}else if(v12Mode==='radio')v12ClosePanel();}
- v12SetOutput(v12Near?'salon':v12Personal?'earphones':'off');
- let wanted=!!(v12MusicFile||v12BlobUrl)&&!window.yt16active&&v12Wanted()&&v12UseAudio()&&!v12MediaError;
- let volume=v12Source==='salon'?v12Vol*Math.max(.04,1-distance/16.5):v12Source==='earphones'?v12Vol:0;
- v12Audio.volume=Math.max(0,Math.min(1,volume));
- if(wanted){if(v12Audio.paused&&!v12PlayPending&&!v12Blocked){v12PlayPending=true;let promise=v12Audio.play();if(promise?.then)promise.then(()=>{v12PlayPending=false;v12PlayerStartCount++;if(!v12Wanted()||!v12UseAudio())v12Audio.pause();v12SetError('')}).catch(e=>{v12PlayPending=false;if(e.name==='NotAllowedError'){v12Blocked=true;v12SetError('Press Play or click the game to enable music.')}else if(e.name!=='AbortError'){v12MediaError=true;v12SetError('Audio unavailable. Choose the original MP3 file.')}});else v12PlayPending=false}}
- else if(!v12Audio.paused)v12Audio.pause();
- let ear=v12EarActive();if(ear&&!v12WasEar)v12EarPoseAt=performance.now();v12WasEar=ear;
- $('v12RadioButton').hidden=!v12Near;let hint=$('v12MusicHint');hint.hidden=v12Source==='off';hint.textContent=v12Source==='salon'?(v12Audio.paused?'Salon radio · paused':'♫ Salon speaker · earphones off'):(v12Audio.paused?'Headphones · paused':'♫ Earphones · '+v12Name(v12TrackIndex()));
+let v12Mode=null,v12CloseDelay=0,v12RestoreFocus=null,v12HadLock=false;
+window.kh61PhoneOpen=()=>!!v12Mode;
+const v12NearSalon=()=>!inside&&!flight&&Math.hypot(x-v12Salon.u,z-v12Salon.v)<12;
+const v12Phone=window.kh61CreatePhone({panel:v12Panel,close:()=>v12ClosePanel(true),muted:()=>villageSounds.muted,toggleMute:()=>$('khSound').click()});
+function v12ResetInput(){
+ keys={};pointer=null;kh26JumpTap=false;window.kh42InputCancel?.();window.KHMobile.releaseControls?.();
 }
-function v12RefreshTracks(){let list=$('v12TrackList');list.innerHTML='';for(let [i,t] of v12Tracks().entries()){let b=document.createElement('button');b.textContent=v12Name(i);let small=document.createElement('small');small.textContent=v12Fmt(t)+' · '+v12Fmt(v12TrackEnd(i)-t);b.append(small);b.onclick=()=>{v12Select(i,true)};list.append(b)}v12PreviousTrack=-1;}
-function v12UI(force=false){let now=performance.now();if(!force&&now-v12UIAt<180)return;v12UIAt=now;if(v12Panel.hidden)return;
- let time=v12Audio.currentTime||0,i=v12TrackIndex(time),list=v12Tracks(),start=list[i],end=v12TrackEnd(i),len=Math.max(.01,end-start);
- $('v12PhoneClock').textContent=String(Math.floor(gameMinutes/60)%24).padStart(2,'0')+':'+String(Math.floor(gameMinutes%60)).padStart(2,'0');
- $('v12TrackTitle').textContent=v12Name(i);$('v12TrackCount').textContent=String(i+1).padStart(2,'0')+' / '+list.length;$('v12Elapsed').textContent=v12Fmt(Math.max(0,time-start));$('v12TrackLength').textContent=v12Fmt(len);
- if(document.activeElement!==$('v12Seek'))$('v12Seek').value=String(Math.round(Math.min(1,Math.max(0,(time-start)/len))*1000));
- let out=!v12MusicFile&&!v12BlobUrl?'No music bundled. Choose a local MP3.':v12MediaError?'MP3 file not connected':v12Source==='salon'?'Salon speaker · earphones disconnected':v12Source==='earphones'?(v12Audio.paused?'Earphones · paused':'Earphones connected'):'Personal music · ready';if(v12Source==='salon'&&v12Mode==='phone'&&v12Personal)out+=' · resumes on exit';
- $('v12Output').textContent=out;$('v12Carry').hidden=!(v12Mode==='phone'&&v12Near);$('v12CarryCheck').checked=v12Personal;$('v12Play').textContent=v12Audio.paused?'▶ Play':'Ⅱ Pause';$('v12Play').setAttribute('aria-label',v12Audio.paused?'Play':'Pause');
- if(v12PreviousTrack!==i){v12PreviousTrack=i;[...$('v12TrackList').children].forEach((b,j)=>b.classList.toggle('active',j===i));}
+function v12Open(mode){
+ if(!window.ready||settings.open||mapOpen||flight||v18PhotoOn||prayerActive||!kh27Picker.hidden||window.kh30PhotoActive?.()||window.kh29LoadoutOpen?.()||window.kh28WheelOpen?.())return false;
+ if(mode==='radio'&&!v12NearSalon())return false;
+ clearTimeout(v12CloseDelay);v12Mode='phone';v12RestoreFocus=document.activeElement;v12HadLock=document.pointerLockElement===canvas;
+ if(v12HadLock)document.exitPointerLock?.();
+ v12ResetInput();villageSounds.wake();v12Panel.hidden=false;v12Panel.inert=false;document.body.classList.add("kh61-phone-open");
+ v12Panel.getBoundingClientRect();v12Panel.classList.add('kh61-open');
+ $('v12PhoneButton').setAttribute('aria-expanded','true');
+ v12Phone.clock(gameMinutes);v12Phone.open();v12Panel.focus({preventScroll:true});return true;
 }
-function v12PlayIntent(){if(v12Mode==='phone')v12Personal=true;if(v12Near)v12SalonPaused=false;else v12Personal=true;v12ApplyAudio(true);v12UI(true)}
-function v12Toggle(){if(v12Audio.paused){v12PlayIntent()}else{if(v12Near)v12SalonPaused=true;else v12Personal=false;v12ApplyAudio(true);v12UI(true)}}
-function v12SeekTo(t){let target=Math.max(0,Math.min(v12DurationNow()-.10,t));try{if(v12Audio.readyState===0){v12SeekPending=target;}else{v12Audio.currentTime=target;v12SeekPending=null}}catch{v12SeekPending=target;}}
-function v12Select(i,play=false){let list=v12Tracks();i=(i%list.length+list.length)%list.length;v12SeekTo(list[i]+.07);if(play)v12PlayIntent();else{v12ApplyAudio();v12UI(true)}}
-function v12Open(mode){if(settings.open||mapOpen||flight)return false;if(mode==='radio'&&!v12Near){message('Move closer to the hair salon');return false}
- window.endYT16?.();v12Mode=mode;v12Panel.hidden=false;$('v12PhoneButton').setAttribute('aria-expanded',String(mode==='phone'));keys={};v12Panel.classList.toggle('radio',mode==='radio');$('v12Device').textContent=mode==='radio'?'GANESH SALON':'KHAKATA PHONE';$('v12PanelTitle').textContent=mode==='radio'?'Salon radio':'Music';$('v12PanelSubtitle').textContent=mode==='radio'?'Village jukebox · local speaker':'Personal MP3 player';v12ApplyAudio(true);v12UI(true);return true}
-function v12ClosePanel(){window.endYT16?.();v12Mode=null;v12Panel.hidden=true;$('v12PhoneButton').setAttribute('aria-expanded','false');keys={};}
+function v12ClosePanel(gesture=false){
+ if(!v12Mode)return;
+ const hadLock=v12HadLock;v12HadLock=false;
+ v12Mode=null;v12Panel.classList.remove('kh61-open');v12Phone.close();v12ResetInput();document.body.classList.remove("kh61-phone-open");
+ $('v12PhoneButton').setAttribute('aria-expanded','false');v12Panel.inert=true;
+ v12CloseDelay=setTimeout(()=>{if(!v12Mode)v12Panel.hidden=true;},200);
+ if(gesture){
+  // Use the close click/key gesture when permitted. Drag look still works if the browser refuses.
+  if(hadLock){try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}}
+  if(v12RestoreFocus instanceof HTMLElement&&v12RestoreFocus!==document.body)v12RestoreFocus.focus({preventScroll:true});
+ }
+ v12RestoreFocus=null;
+}
 window.v12OpenSalon=()=>v12Open('radio');
-$('v12PhoneButton').onclick=()=>v12Mode==='phone'?v12ClosePanel():v12Open('phone');$('v12RadioButton').onclick=()=>v12Mode==='radio'?v12ClosePanel():v12Open('radio');$('v12Close').onclick=v12ClosePanel;
-$('v12CarryCheck').onchange=e=>{v12Personal=e.target.checked;v12ApplyAudio(true);v12UI(true)};$('v12Play').onclick=v12Toggle;$('v12Prev').onclick=()=>{let i=v12TrackIndex();v12Select(i-1,true)};$('v12Next').onclick=()=>v12Select(v12TrackIndex()+1,true);
-$('v12Seek').addEventListener('input',e=>{let i=v12TrackIndex(),a=v12Tracks()[i];v12SeekTo(a+Math.min(.999,Number(e.target.value)/1000)*(v12TrackEnd(i)-a));v12UI(true)});$('v12Seek').addEventListener('change',()=>{$('v12Seek').blur();v12UI(true)});
-$('v12Volume').oninput=e=>{v12Vol=Number(e.target.value)/100;$('v12VolLabel').value=Math.round(v12Vol*100)+'%';v12ApplyAudio(true)};
-$('v12ChooseFile').onclick=()=>$('v12File').click();
-$('v12File').onchange=e=>{let f=e.target.files?.[0];if(!f)return;if(v12BlobUrl)URL.revokeObjectURL(v12BlobUrl);let old=v12Audio.currentTime;v12Audio.pause();v12BlobUrl=URL.createObjectURL(f);v12Audio.src=v12BlobUrl;v12MediaError=false;v12Blocked=false;v12SeekPending=old;v12Audio.load();v12SetError('');$('v12MusicFileText').textContent='Local MP3 selected';v12ApplyAudio(true)};
-v12Audio.addEventListener('loadedmetadata',()=>{v12MediaError=false;v12RefreshTracks();if(v12SeekPending!==null)v12SeekTo(v12SeekPending);v12UI(true);v12ApplyAudio()});
-v12Audio.addEventListener('error',()=>{v12MediaError=true;v12PlayPending=false;v12SetError('MP3 missing. Extract the game with the assets folder, or Choose MP3.');v12UI(true)});
-v12Audio.addEventListener('play',()=>v12UI(true));v12Audio.addEventListener('pause',()=>v12UI(true));v12Audio.addEventListener('seeked',()=>v12UI(true));
-document.addEventListener('visibilitychange',()=>v12ApplyAudio());document.addEventListener('pointerdown',()=>{if(v12Blocked||v12Wanted())v12ApplyAudio(true)},true);
-// Window capture precedes existing document capture for Escape. Prevent game keys while controlling the phone.
+for(const [id,mode] of [['v12PhoneButton','phone'],['v12RadioButton','radio']])$(id).onclick=()=>v12Mode?v12ClosePanel(true):v12Open(mode);
+window.kh21AudioChanged=muted=>{if($('v7Sound'))$('v7Sound').textContent=muted?'Unmute sound':'Mute sound';v12Phone.audio(true);};
 window.addEventListener('keydown',e=>{
- if(settings.open||mapOpen)return;
- if(e.target.id==='url16'&&e.code!=='Escape')return;if(e.code==='KeyO'||e.code==='KeyK'){if(e.repeat)return;e.preventDefault();e.stopImmediatePropagation();let mode=e.code==='KeyO'?'phone':'radio';if(v12Mode===mode)v12ClosePanel();else v12Open(mode);return}
- if(v12Mode){if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();v12ClosePanel();return}if(e.code==='KeyV'){setTimeout(()=>v12ApplyAudio(),30);return}if(e.target.closest?.('#v12MusicPanel')){e.stopPropagation();return}if(e.code==='Space'){e.preventDefault();e.stopImmediatePropagation();v12Toggle();return}if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();e.stopImmediatePropagation();v12Select(v12TrackIndex()+(e.code==='ArrowRight'?1:-1),true);return}e.preventDefault();e.stopImmediatePropagation()}
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const editing=e.target?.closest?.('input,textarea,select,[contenteditable]');
+ const toggle=(e.code==='Tab'&&!e.shiftKey)||(!editing&&(e.code==='KeyO'||e.code==='KeyK'));
+ if(v12Mode){
+  e.stopImmediatePropagation();
+  if(e.code==='Escape'||toggle){e.preventDefault();if(!e.repeat)v12ClosePanel(e.code!=='Escape');}
+  else if(!v12Panel.contains(e.target))e.preventDefault();
+  return;
+ }
+ if(editing||!toggle||e.repeat||e.defaultPrevented)return;
+ if(v12Open(e.code==='KeyK'?'radio':'phone')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
-v12Panel.addEventListener('pointerdown',e=>e.stopPropagation());v12Panel.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
-v12RefreshTracks();if(v12Audio.error){v12MediaError=true;v12SetError('MP3 missing. Extract both files, or Choose MP3.')}
-function v12MusicTick(dt){v12Salon.poleCore.rotation.y+=dt*.65;if(settings.open||mapOpen){if(v12Mode)v12ClosePanel();}v12ApplyAudio();v12UI();}
+for(const event of ['pointerdown','mousedown','wheel','click','contextmenu'])v12Panel.addEventListener(event,e=>e.stopPropagation());
+function v12MusicTick(dt){
+ v12Salon.poleCore.rotation.y+=dt*.65;
+ const near=!settings.open&&!mapOpen&&v12NearSalon();if($('v12RadioButton').hidden===near)$('v12RadioButton').hidden=!near;
+ if(v12Mode){if(settings.open||mapOpen||flight||window.kh29LoadoutOpen?.())v12ClosePanel();else v12Phone.clock(gameMinutes);}
+}
 
-// Worn-in white in-ear earbuds and a handheld phone: actual game meshes, not only HUD icons.
-const v12Accessories=new WeakMap(),v12PhoneWorld=group(street),v12PhoneBody=new T.MeshStandardMaterial({color:0x202627,roughness:.56,metalness:.33}),v12ScreenMaterial=new T.MeshStandardMaterial({color:0x41615d,emissive:0x253b34,emissiveIntensity:.9,roughness:.24});
-box(v12PhoneWorld,v12PhoneBody,0,0,0,.077,.151,.012);box(v12PhoneWorld,v12ScreenMaterial,0,0,-.007,.068,.137,.003);box(v12PhoneWorld,0xceb887,0,-.014,-.009,.049,.003,.001);box(v12PhoneWorld,0xdee0cc,0,.042,-.009,.046,.034,.001);box(v12PhoneWorld,0x242c2e,.020,.056,.008,.017,.021,.005);
+// Keep the held phone and shared right/left-hand IK for existing gameplay poses.
+const v12PhoneWorld=group(street),v12PhoneBody=new T.MeshStandardMaterial({color:0x202627,roughness:.56,metalness:.33}),v12ScreenMaterial=new T.MeshStandardMaterial({color:0x41615d,emissive:0x253b34,emissiveIntensity:.9,roughness:.24});
+box(v12PhoneWorld,v12PhoneBody,0,0,0,.077,.151,.012);box(v12PhoneWorld,v12ScreenMaterial,0,0,-.007,.068,.137,.003);box(v12PhoneWorld,0x242c2e,0,.052,-.009,.035,.008,.002);
 v12PhoneWorld.visible=false;
-function v12Accessory(a){let got=v12Accessories.get(a);if(got)return got;let head=a.nodes.find(n=>n.name==='Head'),ear=group(head);let white=new T.MeshStandardMaterial({color:0xf4f1dc,roughness:.34});for(let q of [-1,1]){ell(ear,white,q*.095,.107,-.008,.017,.022,.015);box(ear,white,q*.105,.079,-.002,.012,.043,.013,0,0,q*.12);box(ear,0x292d25,q*.105,.065,-.001,.009,.006,.008)}ear.visible=false;got={ear,head};v12Accessories.set(a,got);return got}
 function v12Reach(a,ids,target){let chain=ids.map(name=>a.nodes.find(n=>n.name===name));if(chain.some(b=>!b))return;for(let k=0;k<6;k++)for(let i=chain.length-2;i>=0;i--){let b=chain[i],end=chain.at(-1);a.r.updateMatrixWorld(true);let o=b.getWorldPosition(new T.Vector3()),d=end.getWorldPosition(new T.Vector3()).sub(o),g=target.clone().sub(o);if(d.lengthSq()<1e-8||g.lengthSq()<1e-8)continue;let q=new T.Quaternion().setFromUnitVectors(d.normalize(),g.normalize()),parent=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));}}
 function v12PlayerProps(a,dt,indoor=false){
- if(!a)return;let p=v12Accessory(a),ear=v12EarActive(),elapsed=performance.now()-v12EarPoseAt;let phone=v12Mode==='phone'&&!mounted&&!controlled&&!flight;
- p.ear.visible=ear&&(elapsed>380||!thirdPerson);let parent=indoor?hall:street;if(v12PhoneWorld.parent!==parent)parent.add(v12PhoneWorld);
- let playingEquip=ear&&elapsed<780&&thirdPerson&&!mounted&&!controlled&&!flight;
- if((phone||playingEquip)&&a.r.visible&&!flight&&!mounted&&!controlled){
-  a.r.updateMatrixWorld(true);let at=(u,v,w)=>a.r.localToWorld(new T.Vector3(u,v,w));
-  if(playingEquip){for(let [side,sign] of [['Right',-1],['Left',1]]){v12Reach(a,[side+'Arm',side+'ForeArm',side+'Hand'],at(sign*.11,1.59,.04));}}
-  else{v12Reach(a,['RightArm','RightForeArm','RightHand'],at(-.15,1.24,.35));v12Reach(a,['LeftArm','LeftForeArm','LeftHand'],at(.04,1.19,.34));}
-  a.r.updateMatrixWorld(true);
-  if(phone&&!playingEquip){let h=a.nodes.find(n=>n.name==='RightHand').getWorldPosition(new T.Vector3());v12PhoneWorld.position.copy(h).add(new T.Vector3(.012,.06,.008).applyAxisAngle(new T.Vector3(0,1,0),a.r.rotation.y));v12PhoneWorld.rotation.set(-.47,a.r.rotation.y,0,'YXZ');v12PhoneWorld.visible=true}
-  else v12PhoneWorld.visible=false;
- }else v12PhoneWorld.visible=false;
+ const phone=v12Mode==='phone'&&a?.r.visible&&!flight&&!mounted&&!controlled;
+ v12PhoneWorld.visible=!!phone;if(!phone)return;
+ const hand=a.nodes.find(n=>n.name==='RightHand');if(!hand){v12PhoneWorld.visible=false;return;}
+ const parent=indoor?hall:street;if(v12PhoneWorld.parent!==parent)parent.add(v12PhoneWorld);
+ a.r.updateMatrixWorld(true);
+ const at=(u,v,w)=>a.r.localToWorld(new T.Vector3(u,v,w));
+ v12Reach(a,['RightArm','RightForeArm','RightHand'],at(-.15,1.24,.35));v12Reach(a,['LeftArm','LeftForeArm','LeftHand'],at(.04,1.19,.34));
+ a.r.updateMatrixWorld(true);
+ v12PhoneWorld.position.copy(hand.getWorldPosition(new T.Vector3())).add(new T.Vector3(.012,.06,.008).applyAxisAngle(new T.Vector3(0,1,0),a.r.rotation.y));
+ v12PhoneWorld.rotation.set(-.47,a.r.rotation.y,0,'YXZ');
 }
-window.v12Test={
- state(){let props=v12Accessories.get(avatar);return {salon:{position:[v12Salon.u,v12Salon.v],front:v12Salon.front,angle:v12Salon.a,asset:v12Salon.root.userData.asset,npc:v12Salon.barber.name,objects:v12Salon.root.children.length},source:v12Source,near:v12Near,personal:v12Personal,paused:v12Audio.paused,volume:v12Audio.volume,time:v12Audio.currentTime,duration:v12Audio.duration,track:v12TrackIndex(),tracks:v12Tracks().length,mediaError:v12MediaError,ready:v12Audio.readyState,panel:v12Mode,earphones:v12EarActive(),meshEar:props?.ear.visible,phoneMesh:v12PhoneWorld.visible,starts:v12PlayerStartCount,transitions:v12Transitions,src:v12Audio.getAttribute('src')}},
- async ready(){v12Audio.load();if(v12Audio.readyState>0)return this.state();await new Promise((resolve,reject)=>{v12Audio.addEventListener('loadedmetadata',resolve,{once:true});v12Audio.addEventListener('error',reject,{once:true})});return this.state()},
- atSalon(){let [px,pz]=v12Salon.front;review.pose(px,pz,v12Salon.a,0);v12MusicTick(.1);return this.state()},
- nearSalon(){let [px,pz]=v12Salon.world(0,5.1);review.pose(px,pz,v12Salon.a,0);v12MusicTick(.1);return this.state()},
- away(){let [px,pz]=v12Salon.world(0,25);review.pose(px,pz,0,0);v12MusicTick(.1);return this.state()},
- open(mode){return v12Open(mode)},select(i){v12Select(i,true);return this.state()},toggle(){v12Toggle();return this.state()},close(){v12ClosePanel();return this.state()}
-};
 
 // V13: separate original city district, reached by the existing south-gate road.
 const v13City={roads:[],footprints:[],parks:[],rail:[],lamps:[],traffic:[],signals:[],train:null,region:[-111,111,190,390],bridge:[0,143,188],buildings:0};
@@ -948,7 +924,7 @@ const v13Guide=[
  ['नक्शा और यात्रा',[['M','सटीक विश्व नक्शा खोलें। गाँव, शहर, वास्तविक सड़कें, रेलवे, खिलाड़ी, वाहन और प्रमुख जगहें दिखती हैं।'],['नक्शे पर ड्रैग / स्क्रोल','नक्शा खिसकाएँ और ज़ूम करें। Village / City से क्षेत्र चुनें।'],['स्थान चुनें','Set waypoint से लक्ष्य बनता है; Visit place से वहाँ जाएँ। मिनीमैप पर गुलाबी बिंदु लक्ष्य दिखाता है।'],['गाँव का गेट','मुख्य सड़क पर गाँव से बाहर सीधे पुल पार करें। नया अकोला शहर सड़क से जुड़ा है।']]],
  ['वाहन और ट्रैफिक',[['E','पास खड़ी बाइक, स्कूटी या साइकिल पर बैठें / उतरें।'],['I','पास खड़े या रुके ऑटो, कार अथवा बस को चलाएँ।'],['U','ऑटो / बस / शहर के वाहन में यात्री बनकर बैठें।'],['W / S / A / D','गति बढ़ाएँ, ब्रेक / पीछे जाएँ, मोड़ें। Space वाहन रोकता है।'],['B','हॉर्न या साइकिल की घंटी बजाएँ।'],['बस स्टैंड','बस स्टेशन और मार्ग के स्टॉप पर रुकती है; गाँव में यात्री चढ़ते और उतरते हैं।'],['शहर और रेलवे','शहर की कारें, ऑटो और बस सड़क के मार्ग पर चलती हैं। रेलवे स्टेशन पर ट्रेन रुकती है, फ्लाईओवर से रेल के ऊपर जाएँ।'],['ट्रैक्टर, घोड़ा, नाव','इनके पास स्क्रीन पर दिखने वाला interaction key दबाएँ; अलग वाहन/सवारी उपलब्ध होने पर उसका नियंत्रण लें।'],['सड़क पर NPC','लोग रास्ते से हटने की कोशिश करते हैं; वाहन की टक्कर पर गिरने की प्रतिक्रिया होती है।']]],
  ['गाँव के लोग और जगहें',[['T','पास वाले NPC से बात करें; उसकी स्थानीय प्रतिक्रिया सुनें/देखें।'],['F','स्क्रीन पर दिखने वाले काम से संपर्क करें: दुकानदार, पानी, फसल, मंदिर और अन्य स्थान।'],['बाजार','फल, सब्जी, पान, चाय, किराना, दर्जी और रिपेयर दुकान पर जाएँ; संकेत मिलने पर F दबाएँ।'],['घर','घर के पास F से घंटी दबाएँ; J से उपलब्ध होने पर अंदर/बाहर जाएँ।'],['घर का कुत्ता','गेट पर कोई आए तो भौंकता है, बाहर देखकर वापस जाता है।'],['जानवर','गाँव में कुत्ते, बिल्ली, मुर्गी व दूसरे जानवर अपने व्यवहार में घूमते हैं। आप केवल अपने खिलाड़ी को नियंत्रित करते हैं।'],['खेती और पहाड़','Gawarguru Farms, नदी घाट, पहाड़ी मंदिर और झील तक सड़क से जाएँ।']]],
- ['संगीत और मोबाइल',[['K','सलून के पास रेडियो खोलें। पास आते ही बाहरी MP3 अपने आप बजती है।'],['O','अपना इन-गेम मोबाइल खोलें। Play दबाने से earphones पर संगीत चलता है।'],['Space / ← / →','Music panel खुला हो तो Play/Pause या पिछला/अगला track।'],['Playlist / Volume / Seek','गाना चुनें, आवाज कम/ज्यादा करें, समय बदलें। Track markers अनुमानित हैं।'],['सलून के पास जाएँ','Earphones बंद होते हैं, वही गाना सलून के speaker पर जारी रहता है। व्यक्तिगत mode चालू हो तो बाहर फिर earphones से चलता है।'],['V','पूरे गेम का sound चालू/बंद करें; यदि MP3 नहीं मिली तो Choose MP3 से file चुनें।']]],
+ ['संगीत और मोबाइल',[['Tab / O / फ़ोन आइकन','YouTube फोन खोलें या बंद करें।'],['K','सलून के पास वही फोन खोलें।'],['Search','तैयार लिस्ट में गाना खोजें, या YouTube का लिंक या वीडियो ID डालें।'],['V / Mute game','गेम और फोन की आवाज़ चालू या बंद करें।'],['X / Esc','फोन बंद करें। वीडियो भी बंद होगा।']]],
  ['मौसम और समय',[['N / घड़ी','सुबह, दोपहर, शाम और रात का समय बदलें।'],['Y','बारिश चालू या बंद करें; बारिश में सड़कें गीली और NPC छाते/आश्रय का उपयोग करते हैं।'],['Settings → Game','Automatic clock, automatic weather, बारिश तथा गीली सड़क के विकल्प बदलें।'],['रात','गली, पहाड़ और शहर में लैंप जलते हैं; वाहनों के head और tail lights दिखाई देते हैं।']]],
  ['वाहन और फोटो',[['E / U','रुके वाहन के पास E से ड्राइवर, U से सवारी बनें। मोबाइल में सीट चुनें।'],['E · Get out','गाड़ी रुकी हो तो उतरें। रास्ता बंद हो तो दूसरी जगह रुकें।'],['Shift','आगे चलाते समय मोटर वाहन की गति बढ़ाएँ।'],['📷 · Photo Mode','फ़ोन के पास कैमरा दबाएँ; फोटो मोड में माउस व्हील से ज़ूम करें।']]],
  ['सेटिंग और अवतार',[['Esc / ⚙','गेम का pause और settings menu खोलें; Esc से खेल में लौटें।'],['Graphics','Quality और first/third-person camera समायोजित करें।'],['Controls','माउस की sensitivity और स्क्रीन पर controls बदलें।'],['Avatar','खिलाड़ी का skin tone, shirt, jeans, shoes, hair color और style चुनें। लाइव preview घुमाएँ और Apply & Save करें।'],['Audio','गेम की आवाज चालू या बंद करें।'],['Features / फीचर्स','इस हिंदी सूची से किसी भी उपलब्ध सुविधा को समझें।']]]
@@ -1005,32 +981,4 @@ window.v16QA=()=>links16.map(p=>p.filter(([a,b])=>!clearAt(a,b,.34,null)).slice(
  drive(i,passenger=false){const o=v15VehicleSet[i];review.pose(o.f.u+3,o.f.v,0,0);v15Drive(o,passenger);playerCamera(.1);return {name:controlled?.name,seat:controlled?.vehicle?.v15Seat,model:controlled?.vehicle?.model?.userData?.v15Vehicle}},
  exit(){if(controlled)land();return !!controlled},
 };
-const phoneStyle16=document.createElement('style');phoneStyle16.textContent=`
-#v12MusicPanel.yt16{width:min(418px,calc(100vw - 18px));overflow-y:auto}
-#v12MusicPanel.yt16>:not(.v12top):not(.v12app):not(#yt16){display:none!important}
-#v12MusicPanel.radio #switch16{display:none}
-#v12MusicPanel #switch16{color:#fff;background:#a83437;margin-left:auto;margin-right:7px;padding:7px 10px}
-#yt16 input,#yt16 select{box-sizing:border-box;display:block;margin:8px 0;width:100%;padding:10px;background:#203745;color:white;border:1px solid #63808b;border-radius:9px}
-#yt16 iframe{display:block;width:100%;height:210px;border:none;background:black;margin:10px 0}
-#yt16 a{color:#ffd888}#yt16 p{line-height:1.5;color:#c9dce3}
-`;document.head.append(phoneStyle16)
-$('v12Close').insertAdjacentHTML('beforebegin','<button id="switch16">YouTube</button>')
-v12Panel.insertAdjacentHTML('beforeend','<div id="yt16" hidden><form id="add16"><input autocomplete="off" type="url" id="url16" placeholder="Paste a YouTube video link" required><button>＋ Add &amp; play</button></form><select id="list16" aria-label="Saved YouTube videos"></select><div id="screen16"></div><button id="play16">Play</button> <button id="del16">Remove</button> <a id="web16" target="_blank" rel="noopener noreferrer" hidden>Open YouTube ↗</a><p id="note16" role="status"></p></div>')
-let ids16=[]
-try{ids16=JSON.parse(localStorage.getItem('khYT16')||'[]').filter(t=>typeof t==='string'&&/^[\w-]{11}$/.test(t))}catch{}
-function refresh16(){let list=$('list16');list.replaceChildren();ids16.forEach((id,i)=>list.add(new Option('Video '+(i+1)+'  ·  '+id,id)));for(let k of ['list16','play16','del16'])$(k).hidden=!ids16.length;try{localStorage.setItem('khYT16',JSON.stringify(ids16))}catch{}}
-window.kh21AudioChanged=muted=>{if($('v7Sound'))$('v7Sound').textContent=muted?'Unmute sound':'Mute sound';v12ApplyAudio();if(muted&&window.yt16active){end16();$('note16').textContent='Game muted. Unmute and press Play to restart the video.';}};
-function end16(){window.yt16active=false;$('screen16').replaceChildren();$('web16').hidden=true}
-window.endYT16=()=>{end16();v12Panel.classList.remove('yt16');$('yt16').hidden=true;$('switch16').textContent='YouTube'}
-$('switch16').onclick=()=>{if(!$('yt16').hidden){window.endYT16();v12ApplyAudio(true);return}v12Panel.classList.add('yt16');$('yt16').hidden=false;$('switch16').textContent='MP3';refresh16();$('note16').textContent='Paste a video URL or select a saved video. Closing the phone stops YouTube.'}
-function play16(){
- if(villageSounds.muted){$('note16').textContent='Turn game sound on before playing a video.';return;}let id=$('list16').value;if(!ids16.includes(id))return;end16();window.yt16active=true;v12Audio.pause()
- let f=document.createElement('iframe');f.title='YouTube player';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube.com/embed/'+id+'?playsinline=1&autoplay=1&rel=0';$('screen16').append(f);$('web16').href='https://www.youtube.com/watch?v='+id;$('web16').hidden=false
- $('note16').textContent=location.protocol==='file:'?'For embedded playback launch with Start-Game.cmd or use Open YouTube.':'Tap ▶ if needed. If playback is restricted, use Open YouTube.'
-}
-$('add16').onsubmit=e=>{e.preventDefault();let u;try{u=new URL($('url16').value.trim())}catch{}let id='',host=u?.hostname.replace(/^(www\.|m\.|music\.)/,'');if(host==='youtu.be')id=u.pathname.split('/')[1];else if(host==='youtube.com')id=u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1]
- if(!id||!/^[\w-]{11}$/.test(id)||!/^https?:$/.test(u.protocol)){$('note16').textContent='Enter a valid YouTube video link.';return}
- ids16=[id,...ids16.filter(t=>t!==id)];refresh16();$('url16').value='';play16()}
-$('play16').onclick=play16;$('list16').onchange=play16;$('del16').onclick=()=>{end16();ids16=ids16.filter(t=>t!==$('list16').value);refresh16();$('note16').textContent='Removed from phone.'}
-window.addEventListener('keydown',e=>{if(e.target.id==='url16'&&e.key!=='Escape')e.stopImmediatePropagation()},true)
 

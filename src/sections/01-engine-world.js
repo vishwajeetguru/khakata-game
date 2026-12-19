@@ -89,7 +89,7 @@ const villageSounds=(()=>{
  function toggle(){muted=!muted;try{localStorage.setItem('khakataQuiet',muted?'yes':'no')}catch{}wake();refresh();gain();window.kh21AudioChanged?.(muted)}
  button.onclick=toggle
  window.addEventListener('pointerdown',wake,true)
- window.addEventListener('keydown',e=>{if(window.kh30PhotoActive?.()||e.target?.closest?.('input,textarea,[contenteditable]')||e.repeat)return;wake();if(e.code==='KeyG')whistle();if(e.code==='KeyV')toggle()},true)
+ window.addEventListener('keydown',e=>{if(window.kh61PhoneOpen?.()||window.kh30PhotoActive?.()||e.target?.closest?.('input,textarea,[contenteditable]')||e.repeat)return;wake();if(e.code==='KeyG')whistle();if(e.code==='KeyV')toggle()},true)
  document.addEventListener('visibilitychange',gain)
  return {step,wake,menuCue,get bus(){return bus},get muted(){return muted},get audible(){return !!ctx&&ctx.state==='running'&&!muted&&active&&!document.hidden},pause(v){active=!v;gain()}}
 })()

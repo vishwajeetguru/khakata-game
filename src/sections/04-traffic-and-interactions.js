@@ -125,7 +125,7 @@ function travel(o){
 }
 function fly(){
  if(flight){land();return}
- if(inside||settings.open||mapOpen||!v12Panel.hidden||!unseat())return
+ if(inside||settings.open||mapOpen||v12Mode||!unseat())return
  const origin=camera.position.clone(),oldAngle=camera.quaternion.clone();
  const birdAngle=new T.Quaternion(),birdEuler=new T.Euler(0,0,0,'YXZ');
  let a=z>155?0:-10,b=z>155?290:-12,h=Math.max(258,339/camera.aspect),bank=0,overview=true,lastLabel='';
