@@ -26,8 +26,8 @@
  try{if(new URLSearchParams(location.search).get('test')!=='1')raw=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
  let layout=normalize(raw);
  const portrait=()=>{
-  // When the keyboard or a floating window changes size, use the real viewport orientation.
-  return rotate.matches;
+  // Embedded WebKit can update viewport geometry before its orientation media query.
+  return innerWidth>0&&innerHeight>0?innerHeight>=innerWidth:rotate.matches;
  };
  document.body.classList.add('kh48Mobile');
  const gate=document.createElement('dialog');
@@ -44,6 +44,7 @@
   }catch{/* iPhone and embedded browsers can require physical rotation. */}
  });
  function orientation(){
+  if(new URLSearchParams(location.search).get('debug')==='1')return;
   const isPortrait=portrait();gate.hidden=!isPortrait;
   if(isPortrait&&!gate.open&&gate.showModal)gate.showModal();
   if(!isPortrait&&gate.open)gate.close();

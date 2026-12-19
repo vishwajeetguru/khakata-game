@@ -116,10 +116,12 @@ function kh34FloatTarget(){
   return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  }catch{return false;}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);if(f)gl.deleteFramebuffer(f);if(t)gl.deleteTexture(t);}
 }
+window.kh49Boot?.mark(gl?'webgl2-created':'webgl2-unavailable',kh47Mobile?'mobile SDR':'desktop');
 const kh24HDR=!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget(),kh23Safe=kh23Phone||kh34Forced||!kh24HDR;
 let kh34Recovering=false,kh34BootTimer;
 function kh34RetryBoot(reason){
- if(!gl||kh34Recovering||kh47Recovery||(!kh47Mobile&&kh34Forced))return kh34Recovering;
+ if(kh47Mobile){window.kh49Boot?.mark('graphics-startup-failed',reason);return false;}
+ if(!gl||kh34Recovering||kh47Recovery||kh34Forced)return kh34Recovering;
  kh34Recovering=true;clearTimeout(kh34BootTimer);window.freeze=true;
  const u=new URL(location.href);u.searchParams.set('graphics',kh47Mobile?'mobile-safe':'recovery');
  if($('step'))$('step').textContent='Switching to compatible graphics';
@@ -143,11 +145,11 @@ window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compa
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR graphics available';
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();
+ e.preventDefault();window.kh49Boot?.mark('webgl-context-lost',window.ready?'during play':'during startup');
  if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
  else if(!kh34RetryBoot('Graphics connection lost during startup.')){window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and reload.');}
 });
-canvas.addEventListener('webglcontextrestored',()=>{if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
+canvas.addEventListener('webglcontextrestored',()=>{window.kh49Boot?.mark('webgl-context-restored','');if(window.ready)requestAnimationFrame(()=>window.kh25GraphicsRestored?.());});
 const renderer=new T.WebGLRenderer({canvas,context:gl});document.body.append(canvas)
 const tex=async url=>{let t=await new T.TextureLoader().loadAsync(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 const solids=new Map,geos=new Map,lights=[],unit=new T.BoxGeometry()
@@ -179,8 +181,8 @@ function v11Loading(p,label,hint){if(!$('loader'))return;
  window.v20Stages??=[];window.v20Stages.push({progress:p,label,ms:Math.round(performance.now())});
 }
 async function kh20Phase(p,label,hint){
- v11Loading(p,label,hint);
- if(p===98&&!kh47Recovery&&(kh47Mobile||!kh34Forced))kh34BootTimer=setTimeout(()=>{
+ v11Loading(p,label,hint);window.kh49Boot?.mark('world-'+p,label);
+ if(p===98&&!kh47Mobile&&!kh34Forced)kh34BootTimer=setTimeout(()=>{
   if(!window.ready&&!document.hidden&&$('loader')?.dataset.state!=='error')kh34RetryBoot('The first frame took too long.');
  },40000);
  await new Promise(resolve=>setTimeout(resolve,18));

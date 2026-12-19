@@ -30,7 +30,7 @@
  $('kh20Reload')?.addEventListener('click',retry);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>shift(1),5600);
  window.kh24ShowError=message=>{
-  stop();
+  stop();window.kh49Boot?.mark('loader-error',message);
   const l=$('loader');if(!l){if(document.querySelector('.kh20RuntimeError'))return;const a=document.createElement('div');a.className='kh20RuntimeError';a.setAttribute('role','alert');const s=document.createElement('span');s.textContent=message;const b=document.createElement('button');b.textContent=retryLabel;b.onclick=retry;a.append(s,b);document.body.append(a);return;}
   const msg=$('step'),hint=$('v11Hint');l.dataset.state='error';msg.textContent='Unable to load game: '+message;
   hint.textContent='Open in your system browser and close other heavy tabs. WebGL 2 is required.';
@@ -54,13 +54,18 @@
   const root=menu.querySelector('.v7setting'),nav=$('v7Tabs'),resume=$('khClose');
   if(!root||!nav||!resume||root.classList.contains('kh20Desk'))return;
   const panels=[...root.querySelectorAll('[data-panel]')];
+  if(window.kh49Boot?.mobile){
+   const diagnostics=el('button','kh49MenuDebug','Startup diagnostics');diagnostics.type='button';
+   diagnostics.addEventListener('click',()=>window.kh49Boot.showReport());
+   panels.find(p=>p.dataset.panel==='controls')?.append(diagnostics);
+  }
   menu.classList.add('kh22AtlasMenu');root.classList.add('kh20Desk','kh22Desk');menu.setAttribute('aria-labelledby','kh20MenuTitle');
   const hero=el('aside','kh20MenuHero');
   const mast=el('div','kh20MenuMast','MAHARASHTRA  /  MH 30');
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V48 / MOBILE CONTROLS');
+  const stamp=el('div','kh20MenuStamp','V49 / STABLE START');
   const profile=el('div','kh26PauseProfile');profile.append(el('span','','PLAYER'));
   const pname=el('strong','',window.kh26GetPlayerName?.()||'VISHWAJWET');pname.dataset.kh26PlayerName='';profile.append(pname);
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));

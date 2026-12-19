@@ -51,7 +51,7 @@ window.kh25GraphicsLost=()=>{
   const status=document.createElement('div');status.id='kh25Recovering';status.className='kh20RuntimeError';status.setAttribute('role','status');
   const line=document.createElement('span');line.textContent='Graphics paused. Waiting for the browser to recover…';
   const low=document.createElement('button');low.textContent=kh47Mobile?'Open Mobile Safe mode':'Open Low Graphics';low.onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics',kh47Mobile?'mobile-safe':'low');location.assign(u.href);};
-  status.append(line,low);document.body.append(status);
+  status.append(line,low);if(kh47Mobile){const debug=document.createElement('button');debug.textContent='Startup diagnostics';debug.onclick=()=>window.kh49Boot?.showReport();status.append(debug);}document.body.append(status);
  }
 };
 window.kh25GraphicsRestored=()=>{
@@ -142,9 +142,16 @@ window.review={get tractors(){return tractorStatus()},tractorStep(seconds){for(l
 window.KHMobile.install({getKeys:()=>keys,look:(dx,dy)=>{yaw-=dx*.035*v7Sensitivity;pitch=clamp(pitch-dy*.025*v7Sensitivity,flight?-PI/2:-1.37,flight?.42:1.45)},blocked:()=>settings.open||mapOpen||!kh27Picker.hidden||!v12Panel.hidden||window.kh28WheelOpen?.()||document.body.classList.contains('kh26TakingPhoto'),hasAction:()=>!!nearestAct(),rideNear:()=>!inside&&!controlled&&!mounted&&!!nearby(),flight:()=>flight,vehicle:()=>!!mounted||!!controlled&&!flight,enabled:()=>!document.body.classList.contains('kh21PadOff')});
 window.kh20InstallMenu?.(settings,{cue:villageSounds.menuCue,renderSize:()=>[frame.width,frame.height]});
 await kh20Phase(98,'Opening the road','Drawing the first playable frame.');
+if(kh47Mobile&&window.KHMobileLayout?.portrait()){
+ window.kh49Boot?.mark('awaiting-landscape-before-first-frame','Rotated during download or world setup');
+ while(window.KHMobileLayout.portrait())await new Promise(r=>setTimeout(r,180));
+ resize();
+}
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;
+window.kh49Boot?.mark('first-frame-start',window.kh24Graphics.renderSize?.join('×'));
 draw(performance.now());
+window.kh49Boot?.mark('first-frame-returned','JavaScript draw returned');
 if(kh34Recovering)return;
 const kh34FirstError=gl.getError();
 if(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION){
@@ -155,11 +162,11 @@ window.v20FirstFrameMs=Math.round(performance.now());
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
 await new Promise(r=>setTimeout(r,kh47Mobile?0:180));
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
-clearTimeout(kh34BootTimer);window.ready=true;v11Loading(100,'Ready to play','Welcome to Khakata.');$('loader').remove();window.freeze=requestedFreeze;window.kh45ApplyInitialCheat?.();
+clearTimeout(kh34BootTimer);window.ready=true;window.kh49Boot?.mark('ready','First frame accepted');v11Loading(100,'Ready to play','Welcome to Khakata.');$('loader').remove();window.freeze=requestedFreeze;window.kh45ApplyInitialCheat?.();
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.
  setTimeout(kh24StartLights,700);
 }
-})().catch(e=>{console.error(e);window.kh24ShowError?.(e.message);})
+})().catch(e=>{window.kh49Boot?.mark('startup-error',e.message);console.error(e);window.kh24ShowError?.(e.message);})
 

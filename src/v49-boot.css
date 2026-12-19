@@ -1,0 +1,8 @@
+#kh49Debug{width:min(580px,92vw);max-height:88dvh;box-sizing:border-box;margin:auto;padding:14px;background:#152530;color:#e3eef1;border:1px solid #688391;border-radius:12px;font:500 13px system-ui}
+#kh49Debug::backdrop{background:#09131bd9}
+#kh49Debug h2{margin:0 0 6px;font-size:18px}#kh49Debug p{margin:6px 0}
+#kh49Report{width:100%;box-sizing:border-box;height:min(42dvh,230px);resize:vertical;background:#0f1c25;color:#d5e6ec;border:1px solid #577384;border-radius:6px;font:11px/1.25 ui-monospace,monospace}
+#kh49Debug div{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+#kh49Debug :is(a,button),#kh49DebugOpen{display:inline-block;padding:7px 10px;border:1px solid #87a7b5;border-radius:7px;background:#203c4b;color:#f4e6c5;font:700 12px system-ui;text-decoration:none}
+#kh49DebugOpen{margin:7px 0 0}#kh49Debug button[hidden],#kh49Report[hidden]{display:none}
+body.kh49DiagOnly #kh48Rotate{display:none!important}
