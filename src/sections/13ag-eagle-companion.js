@@ -1,4 +1,4 @@
-// V54: one procedural eagle. The shoulder pose follows the original skeleton; the
+// V55 preview: one licensed Animundo eagle. The shoulder pose follows the original skeleton; the
 // bird-eye rig uses the established Eagle View controller and bounds unchanged.
 (()=>{
  const KEY='kh54EagleCompanion',area=settings.querySelector('[data-panel="game"]');
@@ -9,37 +9,37 @@
  const at=new T.Vector3(),aim=new T.Vector3(),offset=new T.Vector3(),origin=new T.Vector3(),eyeWorld=new T.Vector3(),cameraPoint=new T.Vector3();
  const bodyQ=new T.Quaternion(),headQ=new T.Quaternion(),eyeQ=new T.Quaternion(),up=new T.Vector3(0,1,0);
  const shoulder=avatar.nodes.find(n=>n.name==='RightShoulder'),arm=avatar.nodes.find(n=>n.name==='RightArm');
+ const MODEL='assets/models/animals/harpy-eagle-animundo.glb';
+ let modelState='unrequested',modelError=null;
  function sculpt(){
   if(bird)return bird;
-  const root=new T.Group(),torso=new T.Group(),neck=new T.Group(),eyes=new T.Object3D();
-  root.name='kh54-companion-eagle';root.visible=false;root.add(torso);torso.add(neck);neck.position.set(0,.205,.128);neck.add(eyes);eyes.position.set(0,.046,.113);
-  const palette=[0x664734,0x34302a,0xa5845f,0xd9a24c,0xf5c779,0x1e1a16].map(color=>new T.MeshStandardMaterial({color,roughness:.84,flatShading:true}));
-  const glob=new T.IcosahedronGeometry(1,1),small=new T.IcosahedronGeometry(1,0),cone=new T.ConeGeometry(1,1,5);
-  function mesh(parent,geo,m,x,y,z,a,b,c){const o=new T.Mesh(geo,palette[m]);o.position.set(x,y,z);o.scale.set(a,b,c);parent.add(o);return o;}
-  mesh(torso,glob,0,0,.136,-.005,.113,.161,.172);
-  mesh(torso,glob,2,0,.166,.062,.090,.119,.121);
-  mesh(neck,glob,2,0,.027,.013,.076,.075,.093);
-  const beak=mesh(neck,cone,3,0,.005,.105,.039,.115,.043);beak.rotation.x=Math.PI/2.5;
-  mesh(neck,small,1,0,-.021,.150,.019,.018,.025);
-  for(const s of [-1,1]){
-   mesh(neck,small,5,s*.061,.049,.055,.018,.016,.018);
-   mesh(neck,small,4,s*.070,.054,.058,.0095,.009,.009);
-   const foot=mesh(root,glob,3,s*.055,.020,.039,.026,.022,.058);
-   foot.rotation.y=s*.19;
-   for(let j=-1;j<=1;j++)mesh(root,small,5,s*.055+j*.014,.008,.078-Math.abs(j)*.008,.007,.009,.021);
-  }
-  const tail=new T.Group();tail.position.set(0,.074,-.15);torso.add(tail);
-  for(let i=-2;i<=2;i++){const f=mesh(tail,small,Math.abs(i)===2?0:1,i*.024,0,-.064,.029,.023,.145-Math.abs(i)*.012);f.rotation.y=-i*.125;}
-  const wings=[-1,1].map(s=>{
-   const w=new T.Group();w.position.set(s*.070,.168,-.015);torso.add(w);
-   const cover=mesh(w,glob,0,s*.086,-.006,0,.132,.040,.111);cover.rotation.y=s*.07;
-   for(let i=0;i<5;i++){
-    const ob=mesh(w,small,i<2?0:1,s*(.162+i*.038),-.012,-.034-i*.014,.115+i*.012,.023,.043);ob.rotation.y=s*(.37+i*.12);
-   }
-   return {w,s};
-  });
-  street.add(root);
-  return bird={root,torso,neck,eyes,eyesQ:eyeQ,wings,tail};
+  const root=new T.Group(),torso=new T.Group(),eyes=new T.Object3D();
+  root.name='kh54-companion-eagle';root.visible=false;root.add(torso);torso.add(eyes);
+  eyes.position.set(0,.282,.165);street.add(root);
+  return bird={root,torso,eyes,actor:null,mixer:null,clips:null,action:null};
+ }
+ function requestModel(){
+  if(modelState!=='unrequested')return;
+  modelState='loading';
+  const b=sculpt();
+  // Never await this from the launch path. The existing camera remains usable
+  // while the real model downloads, or if the preview asset is unavailable.
+  void v9Loader.loadAsync(MODEL).then(({scene,animations})=>{
+   const head=scene.getObjectByName('head'),idle=animations.find(a=>a.name.toLowerCase()==='idle'),fly=animations.find(a=>a.name.toLowerCase()==='fly');
+   if(!head||!idle||!fly)throw new Error('The eagle is missing head, idle or flight data.');
+   const actor=new T.Group();actor.name='Animundo harpy-eagle';actor.scale.setScalar(.45);actor.add(scene);
+   const mixer=new T.AnimationMixer(scene),a=mixer.clipAction(idle),f=mixer.clipAction(fly);a.play();mixer.update(0);
+   actor.updateMatrixWorld(true);
+   scene.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();o.frustumCulled=false;}});
+   const bounds=new T.Box3().setFromObject(actor);
+   if(Number.isFinite(bounds.min.y))actor.position.y=-bounds.min.y;
+   b.actor=actor;b.mixer=mixer;b.clips={idle:a,fly:f};b.action='idle';b.torso.add(actor);
+   head.add(b.eyes);
+   // Midpoint between the eye meshes in the animated head bone frame.
+   b.eyes.position.set(0,.195,.080);
+   b.eyes.quaternion.identity();
+   modelState='ready';
+  }).catch(error=>{modelState='unavailable';modelError=String(error?.message||error);});
  }
  function isGround(){return !flight&&!inside&&!mounted&&!controlled&&!prayerActive&&!v18PhotoOn;}
  function canCall(){return window.ready&&isGround()&&!mapOpen&&!settings.open&&v12Panel.hidden&&!window.kh29LoadoutOpen?.()&&!window.kh28WheelOpen?.();}
@@ -62,7 +62,7 @@
  }
  function activate(){if(!enabled||!canCall())return false;
   summoned=!summoned;
-  const b=sculpt(),heading=target();
+  requestModel();const b=sculpt(),heading=target();
   if(summoned){
    b.root.position.copy(at).add(offset.set(Math.cos(heading)*3,2,-3*Math.sin(heading)));
    begin('approach');message('Eagle called');
@@ -81,13 +81,15 @@
  window.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))activate();},true);
  window.kh54EagleTouch=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyG',key:'g',bubbles:true}));
  window.kh54EagleControlState=()=>({enabled,called:summoned,ground:isGround()});
- function animate(t,spread){
-  for(const {w,s} of bird.wings){
-   w.rotation.y=s*(1.19*(1-spread));w.rotation.z=s*(-.57*(1-spread)+Math.sin(t*15)*.66*spread);
+ function animate(dt,spread){
+  if(!bird.mixer)return;
+  const next=spread>.24?'fly':'idle';
+  if(next!==bird.action){
+   const old=bird.clips[bird.action],fresh=bird.clips[next];
+   fresh.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+   old.crossFadeTo(fresh,.20,false);bird.action=next;
   }
-  bird.tail.rotation.x=.18+.08*Math.sin(t*5)*spread;
-  bird.torso.rotation.x=-.025*Math.sin(t*3.6)*(1-spread);
-  bird.neck.rotation.set(.09*Math.sin(t*2.5),.29*Math.sin(t*1.2),.05*Math.cos(t*2.2));
+  bird.mixer.update(Math.max(0,Math.min(.075,dt)));
  }
  function ground(dt){
   if(flight)return;
@@ -96,6 +98,7 @@
    if(state!=='idle')state=summoned?'waiting':'idle';paint();return;
   }
   if(state==='idle'||!summoned&&state!=='depart'){if(bird)bird.root.visible=false;return;}
+  if(frames>=8)requestModel();
   const b=sculpt(),heading=target();age+=Math.min(.07,Math.max(0,dt));let spread=0;
   b.root.quaternion.setFromAxisAngle(up,heading);
   if(state==='waiting'||state==='flight'){state=summoned?'perched':'idle';age=0;}
@@ -108,19 +111,19 @@
    b.root.position.copy(origin).add(offset.set(Math.cos(heading)*s*3.9,s*2.1,-Math.sin(heading)*s*3.9));spread=1;
    if(s>=1){state='idle';age=0;}
   }else b.root.position.copy(at);
-  animate(life,spread);
-  b.root.visible=state!=='idle'&&avatar.r.visible&&thirdPerson;
+  if(thirdPerson&&avatar.r.visible)animate(dt,spread);
+  b.root.visible=modelState==='ready'&&state!=='idle'&&avatar.r.visible&&thirdPerson;
   paint();
  }
- function followEyes(){
-  const b=sculpt();state='flight';b.root.visible=false;
+ function followEyes(dt=0){
+  requestModel();const b=sculpt();state='flight';b.root.visible=false;
   cameraPoint.copy(camera.position);eyeQ.copy(camera.quaternion);
-  animate(life,1);
+  animate(dt,1);
   b.root.quaternion.copy(bodyQ.setFromAxisAngle(up,yaw+Math.PI));
   b.root.position.set(0,0,0);
   // Camera is attached to the bird's physical eye midpoint. Rebase the bird to
   // the controller's bounded eye point, so ascent and steering remain identical.
-  b.neck.getWorldQuaternion(headQ);
+  b.eyes.parent.getWorldQuaternion(headQ);
   b.eyes.quaternion.copy(headQ.invert()).multiply(eyeQ);
   b.eyes.getWorldPosition(eyeWorld);b.root.position.copy(cameraPoint).sub(eyeWorld);
   b.eyes.getWorldPosition(camera.position);b.eyes.getWorldQuaternion(camera.quaternion);
@@ -133,7 +136,7 @@
  fly=function(){
   const before=flight;const result=oldFly.apply(this,arguments);
   if(!before&&flight&&controlled?.update){
-   const step=controlled.update;controlled.update=function(dt){const result=step.call(this,dt);followEyes();return result;};
+   const step=controlled.update;controlled.update=function(dt){const result=step.call(this,dt);followEyes(dt);return result;};
    followEyes();paint();
   }else if(before&&!flight)resetFlight();
   return result;
@@ -144,7 +147,7 @@
  v13Guide.push(['Eagle companion',[['G / Whistle','Call or dismiss the eagle on foot. Turn the companion on or off in World & Weather.'],['Q / Eagle View','Fly from the eagle’s eyes. This also works with the shoulder companion off.']]]);
  v13RenderGuide();paint();
  window.kh54EagleState=()=>({
-  enabled,summoned,state,visible:!!bird?.root.visible,flight,eyeError,
+  enabled,summoned,state,asset:modelState,source:modelState==='ready'?'Harpy eagle by Animundo':null,error:modelError,clip:bird?.action??null,visible:!!bird?.root.visible,flight,eyeError,
   position:bird?.root.position.toArray()??null,
   eye:flight&&bird?bird.eyes.getWorldPosition(eyeWorld).toArray():null,
   camera:camera.position.toArray(),

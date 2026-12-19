@@ -511,6 +511,26 @@ function v15Loop(rect,reverse,radius){
   let count=Math.max(2,Math.ceil(Math.hypot(a.out[0]-b.in[0],a.out[1]-b.in[1])/.72));for(let j=0;j<count;j++)path.push(lerp(a.out,b.in,j/count))
  }path.push(path[0].slice());return path;
 }
+function kh56CityVehicleArt(o,packed){
+ const art=new T.Group(),wheels=[],data=o.data;
+ if(packed){
+  if(packed.id!==data.id||!packed.body||!Array.isArray(packed.wheels)||!Array.isArray(packed.size)||packed.size.length!==3||!packed.size.every((n,i)=>n===data.size[i]))throw Error('Invalid Akola vehicle pack');
+  for(const [k,g] of Object.entries(packed.body))v15Mesh(art,'veh'+data.id+k,g,k==='glass'?v15VehicleGlass:v15VehiclePaint);
+  for(const [i,q] of packed.wheels.entries()){
+   let wheel=v15Mesh(art,'veh'+data.id+'wheel'+i,q.g,v15TrafficWheel),pivot=group(art,...q.p);
+   pivot.add(wheel);wheel.position.set(0,0,0);wheels.push({wheel,pivot,front:q.p[2]>0,rad:q.r});
+  }
+ }else{
+  const [w,h,l]=data.size,paint=[0x718290,0x9e6253,0xc9c4aa,0x4b665d,0x424f55][data.id%5],glass=0x536973;
+  box(art,paint,0,h*.32,0,w*.98,h*.42,l*.97);
+  box(art,glass,0,h*.73,l*.035,w*.83,h*.42,l*(data.large?.35:.52));
+  box(art,paint,0,h*.95,l*.035,w*.85,h*.06,l*(data.large?.35:.52));
+  for(const side of [-1,1])for(const pos of [-.35,.35])cyl(art,0x252b2d,side*w*.46,h*.21,pos*l,h*.21,h*.21,w*.11,8,0,0,Math.PI/2);
+ }
+ // Only authored art changes. Follower, position, seats, lights and registered collision stay live.
+ if(o.kh56Art)o.model.remove(o.kh56Art);
+ o.model.add(art);o.kh56Art=art;o.wheels=wheels;o.kh56Detailed=!!packed;
+}
 function v15NewVehicle(data,index){
  const kind=data.large?'truck':'car',size=data.size,[w,h,l]=size;
  // Keep seated heads inside compact cabins, preserving distinct source proportions.
@@ -522,12 +542,10 @@ function v15NewVehicle(data,index){
  let safe=choices.find(j=>v13City.traffic.every(o=>Math.hypot(path[j][0]-o.f.u,path[j][1]-o.f.v)>(l+o.data.size[2])/2+3.3));
  if(safe===undefined)safe=start;
  let f=routeFollower({path,stops:[]},data.large?5.2+(index%3)*.35:6.5+(index%4)*.45,0,safe),model=group(street),wheels=[];
- for(let [k,g] of Object.entries(data.body))v15Mesh(model,'veh'+data.id+k,g,k==='glass'?v15VehicleGlass:v15VehiclePaint);
- for(let [i,q] of data.wheels.entries()){let wheel=v15Mesh(model,'veh'+data.id+'wheel'+i,q.g,v15TrafficWheel);wheel.position.set(...q.p);let pivot=group(model,...q.p);model.remove(wheel);pivot.add(wheel);wheel.position.set(0,0,0);wheels.push({wheel,pivot,front:q.p[2]>0,rad:q.r})}
  model.userData.v15Vehicle=data.name;f.v15Length=l;f.v15Width=w;
  // Segmented oriented approximation gives long trucks working collision without the old car-sized collider.
  let count=Math.ceil(l/1.7);f.solids=Array.from({length:count},()=>[f.u,f.v,w*.48,l/count*.51]);blocks.push(...f.solids);
- let entry={model,f,kind,data,wheels,rig:null,passenger:null,parked:false,index,initial:[f.u,f.v],distance:0};v13City.traffic.push(entry);v15VehicleSet.push(entry);
+ let entry={model,f,kind,data,wheels,rig:null,passenger:null,parked:false,index,initial:[f.u,f.v],distance:0};kh56CityVehicleArt(entry,null);v13City.traffic.push(entry);v15VehicleSet.push(entry);
  v11Register(f,kind,l/2,w/2,()=>!entry.parked);
  v9VehicleLights(model,[w*.36,h*.33,l*.50-.035,h*.35,-l*.50+.025,Math.min(.17,w*.082),data.large?28:23],()=>model.visible);
  action(()=>f.u,()=>f.v,Math.max(3.5,l/2+1.6),data.name+' · I चलाएँ',()=>v15Drive(entry,false),'KeyI');
@@ -562,6 +580,7 @@ function v15Drive(o,passenger){
 }
 function v15TickVehicle(o,dt,visible){
  let f=o.f,model=o.model;model.visible=visible;let dist=flight?camera.position.distanceTo(model.position):Math.hypot(x-f.u,z-f.v),close=visible&&dist<45;
+ if(visible&&dist<95&&!o.kh56Detailed)window.kh47Stream?.requestCity('city-vehicles',o.index,asset=>kh56CityVehicleArt(o,asset));
  if(visible&&dist<110)for(let q of o.wheels){q.wheel.rotation.x+=(f.v15Reverse?-1:1)*f.speed*dt/q.rad;if(q.front)q.pivot.rotation.y+=( (f.manual?(+!!keys.KeyA-+!!keys.KeyD)*.45:(f.steer||0))-q.pivot.rotation.y)*Math.min(1,dt*8);}
  if(close&&!o.rig&&!f.kh37DriverOut)kh37CityDriver(o);
  if(o.rig&&!f.kh37DriverOut){o.rig.r.visible=close&&!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(o.rig.r.visible)v7Sit(o.rig,model,o.data.seat,dt)}

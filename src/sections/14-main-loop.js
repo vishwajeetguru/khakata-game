@@ -88,6 +88,7 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)k
  if(fast>200&&scale<1){scale=Math.min(1,scale+.07);fast=0;resize()}
  }
  exposure.value+=(goal-exposure.value)*(1-Math.exp(-dt*1.45));time.value=life;atmosphere.t.value=life
+ kh56StageTrees();
  const dew=atmosphere.rainRoad.value;
  if(!kh23Safe&&!kh25LightGraphics&&dew>.01&&!flight&&now>=kh25NextMirror&&(dirty||!mirrorPose.equals(camera.matrixWorld))){
   kh25NextMirror=now+138;
@@ -153,6 +154,14 @@ await kh20Phase(98,'Opening the road','Drawing the first playable frame.');
 if(kh47Mobile&&window.KHMobileLayout?.portrait()){
  while(window.KHMobileLayout.portrait())await new Promise(r=>setTimeout(r,180));
  resize();
+}
+// New-session spawn only. Keep map destinations, reset and saved progress unchanged.
+const kh56Roadside=[[7,120],[-7,120],[7.6,118.4],[-7.6,118.4],[6.7,121.3],[-6.7,121.3]];
+const kh56Start=kh56Roadside.find(([u,v])=>clearAt(u,v,.62,null)&&
+ [.7,1.4,2.1].every(d=>clearAt(u-Math.sign(u)*d,v,.34,null)));
+if(kh56Start){
+ [x,z]=kh56Start;yaw=Math.atan2(x,z-113);pitch=.07;keys={};
+ lastPX=x;lastPZ=z;
 }
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;

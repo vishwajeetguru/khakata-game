@@ -5691,7 +5691,11 @@ if(kh47Mobile){delete window.kh49Player;delete window.KHAssets["player/veer-gltf
 function khPlayerAccessor(i){if(khAccessorCache.has(i))return khAccessorCache.get(i);const a=khPlayerModelData.accessors[i],v=khPlayerModelData.bufferViews[a.bufferView],size={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type],C={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array,5122:Int16Array,5120:Int8Array}[a.componentType];const offset=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||size*C.BYTES_PER_ELEMENT;let arr;
  if(stride===size*C.BYTES_PER_ELEMENT&&offset%C.BYTES_PER_ELEMENT===0)arr=new C(khPlayerModelBin,offset,a.count*size);
  else{arr=new C(a.count*size);for(let k=0;k<a.count;k++)arr.set(new C(khPlayerModelBin,offset+k*stride,size),k*size);}const attr=new T.BufferAttribute(arr,size,!!a.normalized);khAccessorCache.set(i,attr);return attr}
-function makeAvatar(parent,npc=false){const r=group(parent,0,0,0),model=new T.Group();r.add(model);const jointSet=new Set(khPlayerModelData.skins.flatMap(s=>s.joints));const nodes=khPlayerModelData.nodes.map((n,i)=>{let o=jointSet.has(i)?new T.Bone():new T.Group();o.name=n.name||'';if(n.matrix)new T.Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);return o});khPlayerModelData.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>nodes[i].add(nodes[c])));khPlayerModelData.scenes[0].nodes.forEach(i=>model.add(nodes[i]));model.updateMatrixWorld(true);const mats=khMaterials||(khMaterials=khPlayerModelData.materials.map(m=>{const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];let mat=new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),roughness:p.roughnessFactor??1,metalness:p.metallicFactor??0,side:T.DoubleSide,transparent:m.alphaMode==='BLEND',alphaTest:m.alphaMode==='MASK'?.5:0,depthWrite:m.alphaMode!=='BLEND'});if(p.baseColorTexture){let im=khPlayerModelData.images[khPlayerModelData.textures[p.baseColorTexture.index].source],v=khPlayerModelData.bufferViews[im.bufferView];let url=URL.createObjectURL(new Blob([new Uint8Array(khPlayerModelBin,v.byteOffset||0,v.byteLength)],{type:im.mimeType}));mat.map=new T.TextureLoader().load(url,t=>{t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;URL.revokeObjectURL(url)});mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;}return mat}));khPlayerModelData.nodes.forEach((n,i)=>{if(n.mesh===undefined)return;const sk=khPlayerModelData.skins[n.skin];for(const p of khPlayerModelData.meshes[n.mesh].primitives){let g=khGeometryCache.get(p);if(!g){g=new T.BufferGeometry();for(const [k,v] of Object.entries(p.attributes)){const name={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}[k];if(name)g.setAttribute(name,khPlayerAccessor(v))}g.setIndex(khPlayerAccessor(p.indices));khGeometryCache.set(p,g);}const mesh=new T.SkinnedMesh(g,mats[p.material]);nodes[i].add(mesh);mesh.updateMatrixWorld(true);const inv=khPlayerAccessor(sk.inverseBindMatrices).array;mesh.bind(new T.Skeleton(sk.joints.map(k=>nodes[k]),sk.joints.map((k,j)=>new T.Matrix4().fromArray(inv,j*16))),mesh.matrixWorld);mesh.normalizeSkinWeights();mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;}});const mixer=new T.AnimationMixer(model),actions={};for(const clip of khPlayerModelData.animations){if(npc&&! ["Idle","Walk","Run","Talk","Wave","Sit idle (chair)","Fall"].includes(clip.name))continue;let tracks=[];for(const ch of clip.channels){const sp=clip.samplers[ch.sampler],path=ch.target.path;if(!['rotation','translation','scale'].includes(path))continue;let times=khPlayerAccessor(sp.input).array,values=khPlayerAccessor(sp.output).array.slice();if(path==='translation'&&ch.target.node===2){for(let k=0;k<values.length;k+=3){values[k]=0;values[k+2]=0;}}let C=path==='rotation'?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack;tracks.push(new C(nodes[ch.target.node].uuid+'.'+({rotation:'quaternion',translation:'position',scale:'scale'}[path]),times,values));}actions[clip.name]=mixer.clipAction(new T.AnimationClip(clip.name,-1,tracks));}actions.Idle.play();r.visible=false;return {r,model,nodes,mixer,actions,current:'Idle',heading:0};}
+const kh56NpcBound=new T.Vector3(0,.88,0);
+function makeAvatar(parent,npc=false){const r=group(parent,0,0,0),model=new T.Group();r.add(model);const jointSet=new Set(khPlayerModelData.skins.flatMap(s=>s.joints));const nodes=khPlayerModelData.nodes.map((n,i)=>{let o=jointSet.has(i)?new T.Bone():new T.Group();o.name=n.name||'';if(n.matrix)new T.Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);return o});khPlayerModelData.nodes.forEach((n,i)=>(n.children||[]).forEach(c=>nodes[i].add(nodes[c])));khPlayerModelData.scenes[0].nodes.forEach(i=>model.add(nodes[i]));model.updateMatrixWorld(true);const mats=khMaterials||(khMaterials=khPlayerModelData.materials.map(m=>{const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];let mat=new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),roughness:p.roughnessFactor??1,metalness:p.metallicFactor??0,side:T.DoubleSide,transparent:m.alphaMode==='BLEND',alphaTest:m.alphaMode==='MASK'?.5:0,depthWrite:m.alphaMode!=='BLEND'});if(p.baseColorTexture){let im=khPlayerModelData.images[khPlayerModelData.textures[p.baseColorTexture.index].source],v=khPlayerModelData.bufferViews[im.bufferView];let url=URL.createObjectURL(new Blob([new Uint8Array(khPlayerModelBin,v.byteOffset||0,v.byteLength)],{type:im.mimeType}));mat.map=new T.TextureLoader().load(url,t=>{t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;URL.revokeObjectURL(url)});mat.map.flipY=false;mat.map.colorSpace=T.SRGBColorSpace;}return mat}));khPlayerModelData.nodes.forEach((n,i)=>{if(n.mesh===undefined)return;const sk=khPlayerModelData.skins[n.skin];for(const p of khPlayerModelData.meshes[n.mesh].primitives){let g=khGeometryCache.get(p);if(!g){g=new T.BufferGeometry();for(const [k,v] of Object.entries(p.attributes)){const name={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}[k];if(name)g.setAttribute(name,khPlayerAccessor(v))}g.setIndex(khPlayerAccessor(p.indices));khGeometryCache.set(p,g);}const mesh=new T.SkinnedMesh(g,mats[p.material]);nodes[i].add(mesh);mesh.updateMatrixWorld(true);const inv=khPlayerAccessor(sk.inverseBindMatrices).array;mesh.bind(new T.Skeleton(sk.joints.map(k=>nodes[k]),sk.joints.map((k,j)=>new T.Matrix4().fromArray(inv,j*16))),mesh.matrixWorld);mesh.normalizeSkinWeights();// NPC rigs use a loose bound that includes limbs, boarding and fall poses.
+ // It avoids drawing off-screen rigs without culling the local player.
+ if(npc){mesh.boundingSphere=new T.Sphere(kh56NpcBound,2.65);mesh.frustumCulled=true;}else mesh.frustumCulled=false;
+ mesh.castShadow=true;mesh.receiveShadow=true;}});const mixer=new T.AnimationMixer(model),actions={};for(const clip of khPlayerModelData.animations){if(npc&&! ["Idle","Walk","Run","Talk","Wave","Sit idle (chair)","Fall"].includes(clip.name))continue;let tracks=[];for(const ch of clip.channels){const sp=clip.samplers[ch.sampler],path=ch.target.path;if(!['rotation','translation','scale'].includes(path))continue;let times=khPlayerAccessor(sp.input).array,values=khPlayerAccessor(sp.output).array.slice();if(path==='translation'&&ch.target.node===2){for(let k=0;k<values.length;k+=3){values[k]=0;values[k+2]=0;}}let C=path==='rotation'?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack;tracks.push(new C(nodes[ch.target.node].uuid+'.'+({rotation:'quaternion',translation:'position',scale:'scale'}[path]),times,values));}actions[clip.name]=mixer.clipAction(new T.AnimationClip(clip.name,-1,tracks));}actions.Idle.play();r.visible=false;return {r,model,nodes,mixer,actions,current:'Idle',heading:0};}
 function setAvatarAction(a,name,dt,rate=1){if(!a.actions[name])name='Idle';if(name!==a.current){a.mixer.stopAllAction();a.actions[name].reset().setEffectiveWeight(1).setEffectiveTimeScale(rate).play();a.current=name;}a.actions[name].setEffectiveTimeScale(rate);a.mixer.update(dt);}
 function avatarPose(a,u,v,h,dt,moving){
  const lp=a===avatar&&!inside?kh26Locomotion:null,dx=u-a.r.position.x,dz=v-a.r.position.z;
@@ -5772,6 +5776,17 @@ function fullTemplate(id,height){let t=mintTemplates.get(id),root=group(street),
 function updateFullNPCs(dt){
  for(const [p,a] of khNPCs){if(!folk.includes(p)||p.mintReplacement)a.root.visible=false;}
  for(const p of folk){if(p.mintReplacement||p.khRainHidden){let a=khNPCs.get(p);if(a)a.root.visible=false;continue}let v=p.root.position,near=flight?kh21NearAerial(v.x,ridgeHeight(v.x,v.z)+1,v.z,45):Math.hypot(v.x-x,v.z-z)<42;let a=khNPCs.get(p);
+ // The simplified live actor remains visible/interactable until its detail is available.
+ if(p.v14Npc!==undefined&&!a&&!v14Assets?.npcs?.[p.v14Npc]){
+  if(!flight&&Math.hypot(v.x-x,v.z-z)<78){
+   const index=p.v14Npc;
+   window.kh47Stream?.requestCity('city-npcs',index,asset=>{
+    if(!Array.isArray(asset)||asset.length<4||!asset.slice(0,4).every(a=>typeof a==='string'&&a.length))throw Error('Invalid Akola NPC pack');
+    v14Assets.npcs[index]=asset;
+   });
+  }
+  continue;
+ }
  if(!a&&near&&!flight){try{if(p.v14Npc!==undefined){a=v14NPC(p.v14Npc);}else if(p.v11Shop){let rig=makeAvatar(street,true);styleVillager(rig,p.i);a={root:rig.r,rig};}else if(p.v9Woman){a=v9Woman(p.i); }else if(p.female){a=fullTemplate(p!==anjali&&p.i%2===0?'indian-village-woman':'realistic-young-indian-woman',1.55+(p.i%5)*.025);}else if(p.i%5===0){a=fullTemplate('indian-old-man-in-dhoti',1.65);}else if(p.i%5===1){a=fullTemplate('realistic-young-indian-man',1.72);}else{let rig=makeAvatar(street,true);styleVillager(rig,p.i);a={root:rig.r,rig};}khNPCs.set(p,a);p.khFull=true;}catch(e){console.warn('NPC model fallback',p.name,e);continue;}}
  if(!a)continue;a.root.visible=near;if(!near)continue;let moving=a.prev&&Math.hypot(v.x-a.prev[0],v.z-a.prev[1])>.001;a.prev=[v.x,v.z];a.root.position.set(v.x,p===anjali?v.y:ridgeHeight(v.x,v.z)+v.y,v.z);a.root.rotation.y=p.root.rotation.y;
  if(a.v14NPC){v14NPCPose(a,dt,moving,p.v8Fallen,p===talkTarget&&life<chatEnd||p.cartVendor&&Math.sin(life+p.i)>.5,!!p.khShelter||p.v8DodgeUntil>life);}else if(a.v9Woman){v9WomanPose(a,dt,moving,p.v8Fallen,p===talkTarget&&life<chatEnd);}else if(a.rig){setAvatarAction(a.rig,p.v8Fallen?'Fall':(p===talkTarget&&life<chatEnd||p.v11Shop&&!p.v11Customer&&Math.sin(life*.9+p.i)>.76)?'Talk':moving?(p.khShelter||p.v8DodgeUntil>life?'Run':'Walk'):'Idle',dt);}else{a.gait+=dt*(moving?5:0);let step=moving?Math.sin(a.gait)*.23:0;a.bones[3].rotation.x=step;a.bones[4].rotation.x=-step;a.bones[5].rotation.x=Math.max(0,-step);a.bones[6].rotation.x=Math.max(0,step);}
@@ -6265,7 +6280,7 @@ function v8LeafTexture(pine){return v8Texture((c,n)=>{
 const v8Leaves=v8LeafTexture(false),v8Needles=v8LeafTexture(true);
 const v8TreeMats=[new T.MeshLambertMaterial({map:v8BarkMap,color:0xbaa98a,side:T.DoubleSide}),new T.MeshLambertMaterial({map:v8Needles,alphaTest:.32,side:T.DoubleSide,color:0xb3c997}),new T.MeshLambertMaterial({map:v8BarkMap,color:0xd2bd9f,side:T.DoubleSide}),new T.MeshLambertMaterial({map:v8Leaves,alphaTest:.32,side:T.DoubleSide,color:0xf0f2ce})];
 const v8TreeGeometry=v8AssetPack.trees.map(v=>v.parts.map(a=>({g:v8Geometry(a),m:v8TreeMats[a.mat]})));
-const v8TreeLists=new Map();let v8TreesCount=0,v8TreeVariantCount=0;
+const v8TreeLists=new Map(),kh56TreeDetail=[];let v8TreesCount=0,v8TreeVariantCount=0;
 for(let [i,site] of v8TreeSlots.entries()){
  let [u,v,h,kind]=site;if(!inland(u,v))continue;
  // Same known tree footprints; choose broadleaf orchard & village trees and taller mixed woodland at distance.
@@ -6273,10 +6288,31 @@ for(let [i,site] of v8TreeSlots.entries()){
  let id=opts[(i*17+Math.floor(Math.abs(u*3+v)))%opts.length],asset=v8AssetPack.trees[id],sz=h*(kind==='belt'?.96:1);
  let width=kind==='grove'?Math.min(1.75,1.05/asset.width):kind==='gate'?.78:kind==='orchard'?Math.min(1.5,1.02/asset.width):1.0;
  let mat=new T.Matrix4().compose(new T.Vector3(u,ridgeHeight(u,v)+.01,v),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),(i*2.39996)%(Math.PI*2)),new T.Vector3(sz*width,sz,sz*width));
- let key=id+':'+Math.floor(u/95)+':'+Math.floor(v/95);if(!v8TreeLists.has(key))v8TreeLists.set(key,{id,instances:[]});v8TreeLists.get(key).instances.push({mat,i});v8TreesCount++;
+ const tile=kh47Mobile?56:72;let key=id+':'+Math.floor(u/tile)+':'+Math.floor(v/tile);if(!v8TreeLists.has(key))v8TreeLists.set(key,{id,instances:[]});v8TreeLists.get(key).instances.push({mat,i});v8TreesCount++;
 }
 for(let {id,instances} of v8TreeLists.values())for(let {g,m} of v8TreeGeometry[id]){
- let treeMesh=new T.InstancedMesh(g,m,instances.length);treeMesh.name='Supplied tree pack';instances.forEach(({mat,i},n)=>{treeMesh.setMatrixAt(n,mat);let c=new T.Color().setHSL(.21+(i%5)*.009,.09,.81+(i%4)*.045);treeMesh.setColorAt(n,c)});treeMesh.computeBoundingSphere();treeMesh.receiveShadow=true;street.add(treeMesh);
+ let treeMesh=new T.InstancedMesh(g,m,instances.length);treeMesh.name='Supplied tree pack';instances.forEach(({mat,i},n)=>{treeMesh.setMatrixAt(n,mat);let c=new T.Color().setHSL(.21+(i%5)*.009,.09,.81+(i%4)*.045);treeMesh.setColorAt(n,c)});treeMesh.computeBoundingSphere();treeMesh.receiveShadow=true;street.add(treeMesh);kh56TreeDetail.push(treeMesh);
+}
+// Warm only decorative tree batches near the roadside first; collision and land
+// were built independently. Open detail smoothly across the first few seconds.
+let kh56TreeStart=null,kh56TreesReady=false,kh56TreeRadius=63;
+function kh56StageTrees(){
+ if(kh56TreesReady)return;
+ const now=performance.now();
+ if(window.ready&&kh56TreeStart===null)kh56TreeStart=now;
+ const progress=kh56TreeStart===null?0:Math.min(1,(now-kh56TreeStart)/3300);
+ if(flight||kh56TreeRadius>=348||Math.hypot(Math.abs(x)-7,z-120)>32){
+  kh56TreesReady=true;
+  for(const mesh of kh56TreeDetail)mesh.visible=true;
+  kh56TreeDetail.length=0;return;
+ }
+ // Bound each frame's expansion even after browser throttling or a slow upload.
+ if(window.ready)kh56TreeRadius=Math.min(63+285*progress,kh56TreeRadius+10);
+ const radius=kh56TreeRadius;
+ for(const mesh of kh56TreeDetail){
+  const {center,radius:size}=mesh.boundingSphere;
+  mesh.visible=Math.hypot(center.x-x,center.z-z)<=radius+size;
+ }
 }
 v8TreeVariantCount=new Set([...v8TreeLists.values()].map(t=>t.id)).size;
 if(kh52IOS){v8TreeLists.clear();delete window.KHAssets['environment/trees'];delete v8AssetPack.trees;}
@@ -11986,6 +12022,26 @@ function v15Loop(rect,reverse,radius){
   let count=Math.max(2,Math.ceil(Math.hypot(a.out[0]-b.in[0],a.out[1]-b.in[1])/.72));for(let j=0;j<count;j++)path.push(lerp(a.out,b.in,j/count))
  }path.push(path[0].slice());return path;
 }
+function kh56CityVehicleArt(o,packed){
+ const art=new T.Group(),wheels=[],data=o.data;
+ if(packed){
+  if(packed.id!==data.id||!packed.body||!Array.isArray(packed.wheels)||!Array.isArray(packed.size)||packed.size.length!==3||!packed.size.every((n,i)=>n===data.size[i]))throw Error('Invalid Akola vehicle pack');
+  for(const [k,g] of Object.entries(packed.body))v15Mesh(art,'veh'+data.id+k,g,k==='glass'?v15VehicleGlass:v15VehiclePaint);
+  for(const [i,q] of packed.wheels.entries()){
+   let wheel=v15Mesh(art,'veh'+data.id+'wheel'+i,q.g,v15TrafficWheel),pivot=group(art,...q.p);
+   pivot.add(wheel);wheel.position.set(0,0,0);wheels.push({wheel,pivot,front:q.p[2]>0,rad:q.r});
+  }
+ }else{
+  const [w,h,l]=data.size,paint=[0x718290,0x9e6253,0xc9c4aa,0x4b665d,0x424f55][data.id%5],glass=0x536973;
+  box(art,paint,0,h*.32,0,w*.98,h*.42,l*.97);
+  box(art,glass,0,h*.73,l*.035,w*.83,h*.42,l*(data.large?.35:.52));
+  box(art,paint,0,h*.95,l*.035,w*.85,h*.06,l*(data.large?.35:.52));
+  for(const side of [-1,1])for(const pos of [-.35,.35])cyl(art,0x252b2d,side*w*.46,h*.21,pos*l,h*.21,h*.21,w*.11,8,0,0,Math.PI/2);
+ }
+ // Only authored art changes. Follower, position, seats, lights and registered collision stay live.
+ if(o.kh56Art)o.model.remove(o.kh56Art);
+ o.model.add(art);o.kh56Art=art;o.wheels=wheels;o.kh56Detailed=!!packed;
+}
 function v15NewVehicle(data,index){
  const kind=data.large?'truck':'car',size=data.size,[w,h,l]=size;
  // Keep seated heads inside compact cabins, preserving distinct source proportions.
@@ -11997,12 +12053,10 @@ function v15NewVehicle(data,index){
  let safe=choices.find(j=>v13City.traffic.every(o=>Math.hypot(path[j][0]-o.f.u,path[j][1]-o.f.v)>(l+o.data.size[2])/2+3.3));
  if(safe===undefined)safe=start;
  let f=routeFollower({path,stops:[]},data.large?5.2+(index%3)*.35:6.5+(index%4)*.45,0,safe),model=group(street),wheels=[];
- for(let [k,g] of Object.entries(data.body))v15Mesh(model,'veh'+data.id+k,g,k==='glass'?v15VehicleGlass:v15VehiclePaint);
- for(let [i,q] of data.wheels.entries()){let wheel=v15Mesh(model,'veh'+data.id+'wheel'+i,q.g,v15TrafficWheel);wheel.position.set(...q.p);let pivot=group(model,...q.p);model.remove(wheel);pivot.add(wheel);wheel.position.set(0,0,0);wheels.push({wheel,pivot,front:q.p[2]>0,rad:q.r})}
  model.userData.v15Vehicle=data.name;f.v15Length=l;f.v15Width=w;
  // Segmented oriented approximation gives long trucks working collision without the old car-sized collider.
  let count=Math.ceil(l/1.7);f.solids=Array.from({length:count},()=>[f.u,f.v,w*.48,l/count*.51]);blocks.push(...f.solids);
- let entry={model,f,kind,data,wheels,rig:null,passenger:null,parked:false,index,initial:[f.u,f.v],distance:0};v13City.traffic.push(entry);v15VehicleSet.push(entry);
+ let entry={model,f,kind,data,wheels,rig:null,passenger:null,parked:false,index,initial:[f.u,f.v],distance:0};kh56CityVehicleArt(entry,null);v13City.traffic.push(entry);v15VehicleSet.push(entry);
  v11Register(f,kind,l/2,w/2,()=>!entry.parked);
  v9VehicleLights(model,[w*.36,h*.33,l*.50-.035,h*.35,-l*.50+.025,Math.min(.17,w*.082),data.large?28:23],()=>model.visible);
  action(()=>f.u,()=>f.v,Math.max(3.5,l/2+1.6),data.name+' · I चलाएँ',()=>v15Drive(entry,false),'KeyI');
@@ -12037,6 +12091,7 @@ function v15Drive(o,passenger){
 }
 function v15TickVehicle(o,dt,visible){
  let f=o.f,model=o.model;model.visible=visible;let dist=flight?camera.position.distanceTo(model.position):Math.hypot(x-f.u,z-f.v),close=visible&&dist<45;
+ if(visible&&dist<95&&!o.kh56Detailed)window.kh47Stream?.requestCity('city-vehicles',o.index,asset=>kh56CityVehicleArt(o,asset));
  if(visible&&dist<110)for(let q of o.wheels){q.wheel.rotation.x+=(f.v15Reverse?-1:1)*f.speed*dt/q.rad;if(q.front)q.pivot.rotation.y+=( (f.manual?(+!!keys.KeyA-+!!keys.KeyD)*.45:(f.steer||0))-q.pivot.rotation.y)*Math.min(1,dt*8);}
  if(close&&!o.rig&&!f.kh37DriverOut)kh37CityDriver(o);
  if(o.rig&&!f.kh37DriverOut){o.rig.r.visible=close&&!(controlled?.vehicle?.f===f&&!controlled.vehicle.passenger);if(o.rig.r.visible)v7Sit(o.rig,model,o.data.seat,dt)}
@@ -16848,7 +16903,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
   return 'Unknown cheat code';
  }
  function testURL(enabled,code){
-  const u=new URL(location.href);u.searchParams.set('v','V54-Eagle-Companion');
+  const u=new URL(location.href);u.searchParams.set('v','V55-Roadside-Preview');
   u.searchParams.delete('cheat');u.searchParams.delete('test');
   if(enabled){u.searchParams.set('test','1');if(known.has(code))u.searchParams.set('cheat',code);}
   return u.href;
@@ -16919,7 +16974,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  panel.addEventListener('keydown',e=>e.stopPropagation());panel.addEventListener('keyup',e=>e.stopPropagation());
  window.kh44TestStatus=()=>({active:true,save:'temporary'});
 })();
-// V54: one procedural eagle. The shoulder pose follows the original skeleton; the
+// V55 preview: one licensed Animundo eagle. The shoulder pose follows the original skeleton; the
 // bird-eye rig uses the established Eagle View controller and bounds unchanged.
 (()=>{
  const KEY='kh54EagleCompanion',area=settings.querySelector('[data-panel="game"]');
@@ -16930,37 +16985,37 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  const at=new T.Vector3(),aim=new T.Vector3(),offset=new T.Vector3(),origin=new T.Vector3(),eyeWorld=new T.Vector3(),cameraPoint=new T.Vector3();
  const bodyQ=new T.Quaternion(),headQ=new T.Quaternion(),eyeQ=new T.Quaternion(),up=new T.Vector3(0,1,0);
  const shoulder=avatar.nodes.find(n=>n.name==='RightShoulder'),arm=avatar.nodes.find(n=>n.name==='RightArm');
+ const MODEL='assets/models/animals/harpy-eagle-animundo.glb';
+ let modelState='unrequested',modelError=null;
  function sculpt(){
   if(bird)return bird;
-  const root=new T.Group(),torso=new T.Group(),neck=new T.Group(),eyes=new T.Object3D();
-  root.name='kh54-companion-eagle';root.visible=false;root.add(torso);torso.add(neck);neck.position.set(0,.205,.128);neck.add(eyes);eyes.position.set(0,.046,.113);
-  const palette=[0x664734,0x34302a,0xa5845f,0xd9a24c,0xf5c779,0x1e1a16].map(color=>new T.MeshStandardMaterial({color,roughness:.84,flatShading:true}));
-  const glob=new T.IcosahedronGeometry(1,1),small=new T.IcosahedronGeometry(1,0),cone=new T.ConeGeometry(1,1,5);
-  function mesh(parent,geo,m,x,y,z,a,b,c){const o=new T.Mesh(geo,palette[m]);o.position.set(x,y,z);o.scale.set(a,b,c);parent.add(o);return o;}
-  mesh(torso,glob,0,0,.136,-.005,.113,.161,.172);
-  mesh(torso,glob,2,0,.166,.062,.090,.119,.121);
-  mesh(neck,glob,2,0,.027,.013,.076,.075,.093);
-  const beak=mesh(neck,cone,3,0,.005,.105,.039,.115,.043);beak.rotation.x=Math.PI/2.5;
-  mesh(neck,small,1,0,-.021,.150,.019,.018,.025);
-  for(const s of [-1,1]){
-   mesh(neck,small,5,s*.061,.049,.055,.018,.016,.018);
-   mesh(neck,small,4,s*.070,.054,.058,.0095,.009,.009);
-   const foot=mesh(root,glob,3,s*.055,.020,.039,.026,.022,.058);
-   foot.rotation.y=s*.19;
-   for(let j=-1;j<=1;j++)mesh(root,small,5,s*.055+j*.014,.008,.078-Math.abs(j)*.008,.007,.009,.021);
-  }
-  const tail=new T.Group();tail.position.set(0,.074,-.15);torso.add(tail);
-  for(let i=-2;i<=2;i++){const f=mesh(tail,small,Math.abs(i)===2?0:1,i*.024,0,-.064,.029,.023,.145-Math.abs(i)*.012);f.rotation.y=-i*.125;}
-  const wings=[-1,1].map(s=>{
-   const w=new T.Group();w.position.set(s*.070,.168,-.015);torso.add(w);
-   const cover=mesh(w,glob,0,s*.086,-.006,0,.132,.040,.111);cover.rotation.y=s*.07;
-   for(let i=0;i<5;i++){
-    const ob=mesh(w,small,i<2?0:1,s*(.162+i*.038),-.012,-.034-i*.014,.115+i*.012,.023,.043);ob.rotation.y=s*(.37+i*.12);
-   }
-   return {w,s};
-  });
-  street.add(root);
-  return bird={root,torso,neck,eyes,eyesQ:eyeQ,wings,tail};
+  const root=new T.Group(),torso=new T.Group(),eyes=new T.Object3D();
+  root.name='kh54-companion-eagle';root.visible=false;root.add(torso);torso.add(eyes);
+  eyes.position.set(0,.282,.165);street.add(root);
+  return bird={root,torso,eyes,actor:null,mixer:null,clips:null,action:null};
+ }
+ function requestModel(){
+  if(modelState!=='unrequested')return;
+  modelState='loading';
+  const b=sculpt();
+  // Never await this from the launch path. The existing camera remains usable
+  // while the real model downloads, or if the preview asset is unavailable.
+  void v9Loader.loadAsync(MODEL).then(({scene,animations})=>{
+   const head=scene.getObjectByName('head'),idle=animations.find(a=>a.name.toLowerCase()==='idle'),fly=animations.find(a=>a.name.toLowerCase()==='fly');
+   if(!head||!idle||!fly)throw new Error('The eagle is missing head, idle or flight data.');
+   const actor=new T.Group();actor.name='Animundo harpy-eagle';actor.scale.setScalar(.45);actor.add(scene);
+   const mixer=new T.AnimationMixer(scene),a=mixer.clipAction(idle),f=mixer.clipAction(fly);a.play();mixer.update(0);
+   actor.updateMatrixWorld(true);
+   scene.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();o.frustumCulled=false;}});
+   const bounds=new T.Box3().setFromObject(actor);
+   if(Number.isFinite(bounds.min.y))actor.position.y=-bounds.min.y;
+   b.actor=actor;b.mixer=mixer;b.clips={idle:a,fly:f};b.action='idle';b.torso.add(actor);
+   head.add(b.eyes);
+   // Midpoint between the eye meshes in the animated head bone frame.
+   b.eyes.position.set(0,.195,.080);
+   b.eyes.quaternion.identity();
+   modelState='ready';
+  }).catch(error=>{modelState='unavailable';modelError=String(error?.message||error);});
  }
  function isGround(){return !flight&&!inside&&!mounted&&!controlled&&!prayerActive&&!v18PhotoOn;}
  function canCall(){return window.ready&&isGround()&&!mapOpen&&!settings.open&&v12Panel.hidden&&!window.kh29LoadoutOpen?.()&&!window.kh28WheelOpen?.();}
@@ -16983,7 +17038,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  }
  function activate(){if(!enabled||!canCall())return false;
   summoned=!summoned;
-  const b=sculpt(),heading=target();
+  requestModel();const b=sculpt(),heading=target();
   if(summoned){
    b.root.position.copy(at).add(offset.set(Math.cos(heading)*3,2,-3*Math.sin(heading)));
    begin('approach');message('Eagle called');
@@ -17002,13 +17057,15 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  window.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))activate();},true);
  window.kh54EagleTouch=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyG',key:'g',bubbles:true}));
  window.kh54EagleControlState=()=>({enabled,called:summoned,ground:isGround()});
- function animate(t,spread){
-  for(const {w,s} of bird.wings){
-   w.rotation.y=s*(1.19*(1-spread));w.rotation.z=s*(-.57*(1-spread)+Math.sin(t*15)*.66*spread);
+ function animate(dt,spread){
+  if(!bird.mixer)return;
+  const next=spread>.24?'fly':'idle';
+  if(next!==bird.action){
+   const old=bird.clips[bird.action],fresh=bird.clips[next];
+   fresh.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+   old.crossFadeTo(fresh,.20,false);bird.action=next;
   }
-  bird.tail.rotation.x=.18+.08*Math.sin(t*5)*spread;
-  bird.torso.rotation.x=-.025*Math.sin(t*3.6)*(1-spread);
-  bird.neck.rotation.set(.09*Math.sin(t*2.5),.29*Math.sin(t*1.2),.05*Math.cos(t*2.2));
+  bird.mixer.update(Math.max(0,Math.min(.075,dt)));
  }
  function ground(dt){
   if(flight)return;
@@ -17017,6 +17074,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
    if(state!=='idle')state=summoned?'waiting':'idle';paint();return;
   }
   if(state==='idle'||!summoned&&state!=='depart'){if(bird)bird.root.visible=false;return;}
+  if(frames>=8)requestModel();
   const b=sculpt(),heading=target();age+=Math.min(.07,Math.max(0,dt));let spread=0;
   b.root.quaternion.setFromAxisAngle(up,heading);
   if(state==='waiting'||state==='flight'){state=summoned?'perched':'idle';age=0;}
@@ -17029,19 +17087,19 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
    b.root.position.copy(origin).add(offset.set(Math.cos(heading)*s*3.9,s*2.1,-Math.sin(heading)*s*3.9));spread=1;
    if(s>=1){state='idle';age=0;}
   }else b.root.position.copy(at);
-  animate(life,spread);
-  b.root.visible=state!=='idle'&&avatar.r.visible&&thirdPerson;
+  if(thirdPerson&&avatar.r.visible)animate(dt,spread);
+  b.root.visible=modelState==='ready'&&state!=='idle'&&avatar.r.visible&&thirdPerson;
   paint();
  }
- function followEyes(){
-  const b=sculpt();state='flight';b.root.visible=false;
+ function followEyes(dt=0){
+  requestModel();const b=sculpt();state='flight';b.root.visible=false;
   cameraPoint.copy(camera.position);eyeQ.copy(camera.quaternion);
-  animate(life,1);
+  animate(dt,1);
   b.root.quaternion.copy(bodyQ.setFromAxisAngle(up,yaw+Math.PI));
   b.root.position.set(0,0,0);
   // Camera is attached to the bird's physical eye midpoint. Rebase the bird to
   // the controller's bounded eye point, so ascent and steering remain identical.
-  b.neck.getWorldQuaternion(headQ);
+  b.eyes.parent.getWorldQuaternion(headQ);
   b.eyes.quaternion.copy(headQ.invert()).multiply(eyeQ);
   b.eyes.getWorldPosition(eyeWorld);b.root.position.copy(cameraPoint).sub(eyeWorld);
   b.eyes.getWorldPosition(camera.position);b.eyes.getWorldQuaternion(camera.quaternion);
@@ -17054,7 +17112,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  fly=function(){
   const before=flight;const result=oldFly.apply(this,arguments);
   if(!before&&flight&&controlled?.update){
-   const step=controlled.update;controlled.update=function(dt){const result=step.call(this,dt);followEyes();return result;};
+   const step=controlled.update;controlled.update=function(dt){const result=step.call(this,dt);followEyes(dt);return result;};
    followEyes();paint();
   }else if(before&&!flight)resetFlight();
   return result;
@@ -17065,7 +17123,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
  v13Guide.push(['Eagle companion',[['G / Whistle','Call or dismiss the eagle on foot. Turn the companion on or off in World & Weather.'],['Q / Eagle View','Fly from the eagle’s eyes. This also works with the shoulder companion off.']]]);
  v13RenderGuide();paint();
  window.kh54EagleState=()=>({
-  enabled,summoned,state,visible:!!bird?.root.visible,flight,eyeError,
+  enabled,summoned,state,asset:modelState,source:modelState==='ready'?'Harpy eagle by Animundo':null,error:modelError,clip:bird?.action??null,visible:!!bird?.root.visible,flight,eyeError,
   position:bird?.root.position.toArray()??null,
   eye:flight&&bird?bird.eyes.getWorldPosition(eyeWorld).toArray():null,
   camera:camera.position.toArray(),
@@ -17162,6 +17220,7 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)k
  if(fast>200&&scale<1){scale=Math.min(1,scale+.07);fast=0;resize()}
  }
  exposure.value+=(goal-exposure.value)*(1-Math.exp(-dt*1.45));time.value=life;atmosphere.t.value=life
+ kh56StageTrees();
  const dew=atmosphere.rainRoad.value;
  if(!kh23Safe&&!kh25LightGraphics&&dew>.01&&!flight&&now>=kh25NextMirror&&(dirty||!mirrorPose.equals(camera.matrixWorld))){
   kh25NextMirror=now+138;
@@ -17227,6 +17286,14 @@ await kh20Phase(98,'Opening the road','Drawing the first playable frame.');
 if(kh47Mobile&&window.KHMobileLayout?.portrait()){
  while(window.KHMobileLayout.portrait())await new Promise(r=>setTimeout(r,180));
  resize();
+}
+// New-session spawn only. Keep map destinations, reset and saved progress unchanged.
+const kh56Roadside=[[7,120],[-7,120],[7.6,118.4],[-7.6,118.4],[6.7,121.3],[-6.7,121.3]];
+const kh56Start=kh56Roadside.find(([u,v])=>clearAt(u,v,.62,null)&&
+ [.7,1.4,2.1].every(d=>clearAt(u-Math.sign(u)*d,v,.34,null)));
+if(kh56Start){
+ [x,z]=kh56Start;yaw=Math.atan2(x,z-113);pitch=.07;keys={};
+ lastPX=x;lastPZ=z;
 }
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;

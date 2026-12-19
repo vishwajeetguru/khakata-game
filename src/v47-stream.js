@@ -33,5 +33,19 @@
   // The whitelist is bundled, not derived from the URL or user input. Preserve the original parser order.
   for(const name of groups[group])document.write('<script src="assets/models/'+group+'/'+name+'.js"><\/script>');
  }
- window.kh47Stream={mobile,recovery,buildingMeta,load,preloadDesktop};
+ // Keep at most two city visual upgrades queued. The asset pipeline still
+ // fetches and parses in sequence; no city geometry is required to start.
+ let kh56InFlight=0;
+ const kh56Retry=new Map(),kh56Pending=new Set();
+ function requestCity(group,index,apply){
+  if(!/^(city-npcs|city-vehicles)$/.test(group)||!Number.isInteger(index)||index<0||index>=(group==='city-npcs'?50:23))return false;
+  const key=group+'/'+(group==='city-npcs'?'npcs':'vehicles')+'-'+String(index+1).padStart(2,'0');
+  if(!window.ready||document.hidden||kh56InFlight>=2||kh56Pending.has(key)||performance.now()<(kh56Retry.get(key)||0))return false;
+  kh56InFlight++;kh56Pending.add(key);
+  load(key).then(apply).then(()=>{delete window.KHAssets[key];kh56Retry.delete(key);})
+   .catch(()=>{delete window.KHAssets[key];kh56Retry.set(key,performance.now()+60000);})
+   .finally(()=>{kh56InFlight--;kh56Pending.delete(key);});
+  return true;
+ }
+ window.kh47Stream={mobile,recovery,buildingMeta,load,preloadDesktop,requestCity};
 })();

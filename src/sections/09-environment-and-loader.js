@@ -18,7 +18,7 @@ function v8LeafTexture(pine){return v8Texture((c,n)=>{
 const v8Leaves=v8LeafTexture(false),v8Needles=v8LeafTexture(true);
 const v8TreeMats=[new T.MeshLambertMaterial({map:v8BarkMap,color:0xbaa98a,side:T.DoubleSide}),new T.MeshLambertMaterial({map:v8Needles,alphaTest:.32,side:T.DoubleSide,color:0xb3c997}),new T.MeshLambertMaterial({map:v8BarkMap,color:0xd2bd9f,side:T.DoubleSide}),new T.MeshLambertMaterial({map:v8Leaves,alphaTest:.32,side:T.DoubleSide,color:0xf0f2ce})];
 const v8TreeGeometry=v8AssetPack.trees.map(v=>v.parts.map(a=>({g:v8Geometry(a),m:v8TreeMats[a.mat]})));
-const v8TreeLists=new Map();let v8TreesCount=0,v8TreeVariantCount=0;
+const v8TreeLists=new Map(),kh56TreeDetail=[];let v8TreesCount=0,v8TreeVariantCount=0;
 for(let [i,site] of v8TreeSlots.entries()){
  let [u,v,h,kind]=site;if(!inland(u,v))continue;
  // Same known tree footprints; choose broadleaf orchard & village trees and taller mixed woodland at distance.
@@ -26,10 +26,31 @@ for(let [i,site] of v8TreeSlots.entries()){
  let id=opts[(i*17+Math.floor(Math.abs(u*3+v)))%opts.length],asset=v8AssetPack.trees[id],sz=h*(kind==='belt'?.96:1);
  let width=kind==='grove'?Math.min(1.75,1.05/asset.width):kind==='gate'?.78:kind==='orchard'?Math.min(1.5,1.02/asset.width):1.0;
  let mat=new T.Matrix4().compose(new T.Vector3(u,ridgeHeight(u,v)+.01,v),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),(i*2.39996)%(Math.PI*2)),new T.Vector3(sz*width,sz,sz*width));
- let key=id+':'+Math.floor(u/95)+':'+Math.floor(v/95);if(!v8TreeLists.has(key))v8TreeLists.set(key,{id,instances:[]});v8TreeLists.get(key).instances.push({mat,i});v8TreesCount++;
+ const tile=kh47Mobile?56:72;let key=id+':'+Math.floor(u/tile)+':'+Math.floor(v/tile);if(!v8TreeLists.has(key))v8TreeLists.set(key,{id,instances:[]});v8TreeLists.get(key).instances.push({mat,i});v8TreesCount++;
 }
 for(let {id,instances} of v8TreeLists.values())for(let {g,m} of v8TreeGeometry[id]){
- let treeMesh=new T.InstancedMesh(g,m,instances.length);treeMesh.name='Supplied tree pack';instances.forEach(({mat,i},n)=>{treeMesh.setMatrixAt(n,mat);let c=new T.Color().setHSL(.21+(i%5)*.009,.09,.81+(i%4)*.045);treeMesh.setColorAt(n,c)});treeMesh.computeBoundingSphere();treeMesh.receiveShadow=true;street.add(treeMesh);
+ let treeMesh=new T.InstancedMesh(g,m,instances.length);treeMesh.name='Supplied tree pack';instances.forEach(({mat,i},n)=>{treeMesh.setMatrixAt(n,mat);let c=new T.Color().setHSL(.21+(i%5)*.009,.09,.81+(i%4)*.045);treeMesh.setColorAt(n,c)});treeMesh.computeBoundingSphere();treeMesh.receiveShadow=true;street.add(treeMesh);kh56TreeDetail.push(treeMesh);
+}
+// Warm only decorative tree batches near the roadside first; collision and land
+// were built independently. Open detail smoothly across the first few seconds.
+let kh56TreeStart=null,kh56TreesReady=false,kh56TreeRadius=63;
+function kh56StageTrees(){
+ if(kh56TreesReady)return;
+ const now=performance.now();
+ if(window.ready&&kh56TreeStart===null)kh56TreeStart=now;
+ const progress=kh56TreeStart===null?0:Math.min(1,(now-kh56TreeStart)/3300);
+ if(flight||kh56TreeRadius>=348||Math.hypot(Math.abs(x)-7,z-120)>32){
+  kh56TreesReady=true;
+  for(const mesh of kh56TreeDetail)mesh.visible=true;
+  kh56TreeDetail.length=0;return;
+ }
+ // Bound each frame's expansion even after browser throttling or a slow upload.
+ if(window.ready)kh56TreeRadius=Math.min(63+285*progress,kh56TreeRadius+10);
+ const radius=kh56TreeRadius;
+ for(const mesh of kh56TreeDetail){
+  const {center,radius:size}=mesh.boundingSphere;
+  mesh.visible=Math.hypot(center.x-x,center.z-z)<=radius+size;
+ }
 }
 v8TreeVariantCount=new Set([...v8TreeLists.values()].map(t=>t.id)).size;
 if(kh52IOS){v8TreeLists.clear();delete window.KHAssets['environment/trees'];delete v8AssetPack.trees;}

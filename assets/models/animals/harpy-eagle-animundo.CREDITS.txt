@@ -1,0 +1,8 @@
+Harpy eagle (Harpia harpyja) by Animundo (animundo.app).
+Artist page: https://animundo.app/en-us/animals/harpy_eagle/
+Artist-provided GLB: https://animundo.app/animals/harpy_eagle/harpy_eagle.glb
+Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+The original GLB is redistributed unmodified in the Khakata test build.
+Runtime size, pose selection, and camera attachment are adapted to the game.
+This is an Animundo asset, not the Sketchfab animated EAGLE by Asim3d.
