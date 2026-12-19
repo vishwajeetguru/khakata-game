@@ -117,7 +117,21 @@ function kh34FloatTarget(){
  }catch{return false;}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);if(f)gl.deleteFramebuffer(f);if(t)gl.deleteTexture(t);}
 }
 window.kh49Boot?.mark(gl?'webgl2-created':'webgl2-unavailable',kh47Mobile?'mobile SDR':'desktop');
-const kh24HDR=!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget(),kh23Safe=kh23Phone||kh34Forced||!kh24HDR;
+const kh50HDRHoldKey='kh50HDRRetryAfter';
+function kh50RecordHDRHold(){
+ if(kh47Mobile)try{localStorage.setItem(kh50HDRHoldKey,String(Date.now()+12*60*60*1000));}catch{}
+}
+let kh50PreviousHDRFailed=false;
+if(kh47Mobile){
+ const prev=window.kh49Boot?.snapshot().previous;
+ if(prev?.build==='V50-High-Graphics'&&prev.mobile&&!prev.complete&&Date.now()-Date.parse(prev.started)<12*60*60*1000&&prev.events?.some(e=>e.stage==='first-frame-start'&&e.detail?.endsWith(' HDR'))){
+  kh50PreviousHDRFailed=true;kh50RecordHDRHold();
+ }
+ try{kh50PreviousHDRFailed=kh50PreviousHDRFailed||Number(localStorage.getItem(kh50HDRHoldKey))>Date.now();}catch{}
+ if(kh50PreviousHDRFailed)window.kh49Boot?.mark('mobile-hdr-on-hold','Starting High SDR after a previous HDR interruption');
+}
+const kh50HDRCapable=!kh34Forced&&!kh34Caveat&&kh34FloatTarget();
+const kh24HDR=!kh47Mobile&&kh50HDRCapable,kh23Safe=kh47Mobile||kh23Phone||kh34Forced||!kh24HDR;
 let kh34Recovering=false,kh34BootTimer;
 function kh34RetryBoot(reason){
  if(kh47Mobile){window.kh49Boot?.mark('graphics-startup-failed',reason);return false;}
@@ -141,11 +155,11 @@ if(kh23Safe){
   },progress,error);
  };
 }
-window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
+window.kh24Graphics={webgl2:!!gl,hdrCapable:kh50HDRCapable,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR graphics available';
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();window.kh49Boot?.mark('webgl-context-lost',window.ready?'during play':'during startup');
+ e.preventDefault();if(window.kh24Graphics.hdr)kh50RecordHDRHold();window.kh49Boot?.mark('webgl-context-lost',window.ready?'during play':'during startup');
  if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
  else if(!kh34RetryBoot('Graphics connection lost during startup.')){window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and reload.');}
 });
@@ -2555,9 +2569,9 @@ function kh24StartLights(){
  }catch(e){fallback(e);}
 }
 await stage('AFTER RAIN　 /　 Focusing the camera')
-const hdr=kh24HDR
+let hdr=kh24HDR
 function target(w=1,h=1,mips=false){return new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter})}
-let reflection=target(1,1,true),frame=target(1,1,true),wet=[]
+let reflection=target(1,1,true),frame=target(1,1,!kh47Mobile),wet=[]
 const atmosphere={rainRoad:{value:0},period:{value:0},volume:{value:gi},lightsTex:{value:sources},stoneTex:{value:stone},ageTex:{value:weather},mirror:{value:null},screenSize:{value:new T.Vector2()},t:{value:0}}
 const v9LightGrid=new Uint8Array(512*512*4),v9GridX=480/512,v9GridZ=340/512;
 for(const q of villagePower.lamps){const a=q.x+Math.sin(q.a)*1.12,b=q.z+Math.cos(q.a)*1.12;const r=10.8;
@@ -2842,12 +2856,50 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let kh49ResizeTimer=0;
-let mode=kh34Forced||kh23Phone||kh34Caveat?2:0,scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
+let kh49ResizeTimer=0,kh50WarmBudget=false,kh50HDRRejected=kh50PreviousHDRFailed;
+let kh50Saved=null;
+try{const value=localStorage.getItem('kh50Quality');if(['0','1','2'].includes(value))kh50Saved=Number(value);}catch{}
+let mode=kh34Forced||kh34Caveat?2:(kh34Request==='high'?1:kh50Saved??1),scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
+function kh50RefreshGraphics(){
+ const label=['Auto','High','Low'][mode]+(hdr?' (HDR)':' (SDR)');
+ window.kh24Graphics.profile=label;window.kh24Graphics.hdr=hdr;
+ if($('quality'))$('quality').textContent='Quality · '+label;
+ if($('v7Quality')){
+  const opts=$('v7Quality').options;
+  for(const [i,name] of ['Automatic','High','Low'].entries())opts[i].textContent=name+(kh47Mobile&&kh50HDRCapable&&!kh50HDRRejected&&i!==2?' (HDR)':!kh47Mobile&&hdr?' (HDR)':' (SDR)');
+  $('v7Quality').value=String(mode);
+ }
+ if($('kh50GraphicsHint'))$('kh50GraphicsHint').querySelector('.kh50ProfileText').textContent=label+' · Graphics';
+ $('khSettings')?.kh21Sync?.();
+}
+function kh50MobileFormat(enabled){
+ if(!kh47Mobile||hdr===enabled)return;
+ renderer.setRenderTarget(null);frame.dispose();
+ frame.texture.type=enabled?T.HalfFloatType:T.UnsignedByteType;
+ frame.texture.internalFormat=null;hdr=enabled;
+ // Keep mobile sky/shader and the lightweight world lighting; only the colour buffer precision changes.
+ kh50RefreshGraphics();
+}
+function kh50TryMobileHDR(){
+ if(!kh47Mobile||!kh50HDRCapable||kh50HDRRejected||mode===2||gl.isContextLost())return false;
+ if(hdr)return true;
+ try{
+  kh50MobileFormat(true);
+  renderer.setRenderTarget(frame);
+  const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  renderer.setRenderTarget(null);
+  const error=gl.getError();if(!complete||error!==gl.NO_ERROR)throw Error('HDR framebuffer: '+error);
+  window.kh49Boot?.mark('mobile-hdr-ready',frame.width+'×'+frame.height);
+  return true;
+ }catch(error){
+  kh50HDRRejected=true;kh50RecordHDRHold();kh50MobileFormat(false);
+  window.kh49Boot?.mark('mobile-hdr-fallback',error.message);return false;
+ }
+}
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- if(kh23Safe){const [dpr,pixels]=kh47Recovery?[.51,90000]:kh47Mobile?[[.72,180000],[.9,255000],[.61,118000]][mode]:[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
+ if(kh23Safe){const [dpr,pixels]=kh47Recovery?[.51,90000]:kh47Mobile?(kh50WarmBudget?[[.66,145000],[.78,176000],[.61,118000]][mode]:[.61,118000]):[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  const prior=window.kh24Graphics.renderSize;if(prior&&prior[0]===w&&prior[1]===h)return;
  window.kh24Graphics.renderSize=[w,h];window.kh49Boot?.mark('render-size',w+'×'+h);
@@ -2859,8 +2911,9 @@ function resize(){
 window.onresize=()=>{if(!kh47Mobile){resize();if(mapOpen)paintMap();return;}clearTimeout(kh49ResizeTimer);kh49ResizeTimer=setTimeout(()=>{if(window.KHMobileLayout?.portrait())return;resize();if(mapOpen)paintMap();},240);};resize()
 function kh20Quality(selection){
  mode=[0,1,2].includes(selection)?selection:0;
- scale=1;slow=fast=0;const label=['Auto','High','Low'][mode]+(hdr?'':' (SDR)');
- window.kh24Graphics.profile=label;$('quality').textContent='Quality · '+label;resize();
+ scale=1;slow=fast=0;resize();
+ if(kh47Mobile&&window.ready){if(mode===2)kh50MobileFormat(false);else kh50TryMobileHDR();}
+ kh50RefreshGraphics();
 }
 kh20Quality(mode);$('quality').onclick=()=>kh20Quality((mode+1)%3);
 // Dynamic motorcycles are separate from the village's static geometry batches.
@@ -6138,13 +6191,25 @@ for(let shop of marketUpdate.shops.filter(s=>s.label.includes('पान'))){per
 // Full-screen game pause/settings UI, preserving the existing live world.
 settings.innerHTML=`<div class="v7setting"><div class="v7wordmark"><small>खाकटा गाउँ</small><strong>KHAKATA</strong><span>VILLAGE OPEN WORLD</span></div><div class="v7pause">Ⅱ &nbsp; GAME PAUSED</div><button id="khClose" class="v7resume">▶ &nbsp; RESUME GAME <span>ESC</span></button><nav id="v7Tabs"><button data-tab="visual" class="active">Graphics</button><button data-tab="game">Game</button><button data-tab="controls">Controls</button><button data-tab="audio">Audio</button></nav><div class="v7panel" data-panel="visual"><h2>Graphics & camera</h2><label>Quality<select id="v7Quality"><option value="0">Automatic</option><option value="1">High</option><option value="2">Low</option></select></label><button class="kh21Choice" id="kh34GraphicsRetry" type="button" hidden>Retry standard graphics</button><label>Camera<select id="khCamera"><option value="first">First person</option><option value="third">Third person</option></select></label><label>Shoulder view<select id="v7Shoulder"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label><label>Third-person movement camera<select id="kh40WalkCamera"><option value="manual">Manual</option><option value="follow">GTA-style Follow</option></select></label><button id="v7Recenter" type="button">Recenter camera</button><button id="v7Full">Toggle fullscreen</button></div><div class="v7panel" data-panel="game" hidden><h2>Village settings</h2><label>Automatic clock<input type="checkbox" id="v7AutoTime" checked></label><label>Time<button id="v7Time">Morning</button></label><label>Automatic weather<input type="checkbox" id="v7AutoRain" checked></label><label>Rain<button id="v7Rain">Toggle rain</button></label><button id="v7Wet">Wet / dry road</button><div class="v7row"><button id="v7Home">Home</button><button id="v7Map">Village map</button></div></div><div class="v7panel" data-panel="controls" hidden><h2>Controls</h2><label>On-screen controls<input id="v7Pad" type="checkbox"></label><label>Look sensitivity<select id="v7Look"><option value="0.45">Very low</option><option value="0.7">Low</option><option value="1" selected>Normal</option><option value="1.35">High</option><option value="1.7">Very high</option></select></label><div class="v7controls"><span><kbd>W A S D</kbd> Walk / drive</span><span><kbd>SHIFT</kbd> Run</span><span><kbd>E</kbd> Ride / exit</span><span><kbd>I</kbd> Drive bus / auto</span><span><kbd>U</kbd> Passenger</span><span><kbd>C</kbd> Camera</span><span><kbd>Q</kbd> Eagle view</span><span><kbd>M</kbd> Map</span><span><kbd>F</kbd> Interact</span><span><kbd>Y</kbd> Rain</span><span><kbd>B</kbd> Horn</span><span><kbd>N</kbd> Time</span></div><div class="v7row"><button id="v7Ride">Ride / passenger</button><button id="v7Drive">Drive nearby</button></div></div><div class="v7panel" data-panel="audio" hidden><h2>Audio</h2><label>Village sound<button id="v7Sound">Toggle sound</button></label></div><footer>V13 &nbsp; • &nbsp; KHAKATA / NAGAR</footer></div>`;
 const kh34RetryButton=$('kh34GraphicsRetry');
-kh34RetryButton.hidden=!kh34Forced||kh23Phone;
-kh34RetryButton.onclick=()=>{const u=new URL(location.href);u.searchParams.delete('graphics');location.replace(u.href);};
-function v7Open(){if(settings.open)return;window.kh27SeatClose?.();keys={};$('v7Quality').value=mode;$('v7Quality').title=hdr?'Resolution and performance preset':'SDR · resolution and performance preset';for(const [i,name] of ['Automatic','High','Low'].entries())$('v7Quality').options[i].textContent=name+(hdr?'':' (SDR)');$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);$('v7Shoulder').value=window.kh28CameraOptions().shoulder;$('kh40WalkCamera').value=window.kh40FollowMode?.()??'manual';settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
-function v7Close(){settings.close();keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
-$('khGear').onclick=v7Open;$('khClose').onclick=v7Close;settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
+kh34RetryButton.hidden=!kh34Forced;
+if(kh34Forced)kh34RetryButton.textContent='Restart with High graphics';
+kh34RetryButton.onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics','high');location.replace(u.href);};
+function v7Open(){if(settings.open)return;window.kh27SeatClose?.();keys={};kh50RefreshGraphics();$('v7Quality').title='Resolution and performance preset';$('khCamera').value=thirdPerson?'third':'first';$('v7AutoTime').checked=autoClock;$('v7AutoRain').checked=autoWeather;$('v7Rain').textContent=raining?'Rain on':'Rain off';v7TimeLabel();villageSounds.pause(true);$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound';$('v7Pad').checked=window.KHMobile.isMobile()&&!document.body.classList.contains('kh21PadOff');$('v7Look').value=String(v7Sensitivity);$('v7Shoulder').value=window.kh28CameraOptions().shoulder;$('kh40WalkCamera').value=window.kh40FollowMode?.()??'manual';settings.showModal();window.kh20MenuOpen?.(settings,gameMinutes,raining);}
+function v7Close(){settings.close();settings.classList.remove('kh48Editing');keys={};villageSounds.pause(false);last=performance.now();$('khGear').focus({preventScroll:true});}
+$('khGear').onclick=v7Open;$('khClose').onclick=v7Close;
+const kh50Close=document.createElement('button');kh50Close.type='button';kh50Close.id='kh50CloseSettings';kh50Close.setAttribute('aria-label','Close settings');
+kh50Close.innerHTML='<span aria-hidden="true">×</span><span>Close</span>';
+kh50Close.onclick=()=>{if(settings.open)v7Close();};settings.append(kh50Close);
+function kh50GraphicsHint(){
+ const b=document.createElement('button');b.type='button';b.id='kh50GraphicsHint';b.setAttribute('aria-label','Open graphics settings');
+ const dot=document.createElement('span');dot.className='kh50ProfileDot';dot.textContent='◈ ';
+ const label=document.createElement('span');label.className='kh50ProfileText';b.append(dot,label);
+ b.onclick=()=>{b.remove();v7Open();settings.querySelector('[data-tab="visual"]')?.click();};
+ document.body.append(b);kh50RefreshGraphics();setTimeout(()=>b.remove(),8500);
+}
+settings.addEventListener('cancel',e=>{e.preventDefault();v7Close()});
 settings.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{settings.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));settings.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab)});
-$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>{v7Sensitivity=+e.target.value;try{localStorage.setItem('kh28Sensitivity',String(v7Sensitivity));}catch{}};$('v7Shoulder').onchange=e=>window.kh28Shoulder(e.target.value);$('kh40WalkCamera').onchange=e=>window.kh40FollowMode?.(e.target.value);$('v7Recenter').onclick=()=>{v7Close();window.kh28CameraRecenter();};$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>kh20Quality(+e.target.value);$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=kh24ManualRoad;$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
+$('v7Pad').onchange=e=>{document.body.classList.toggle('kh21PadOff',!e.target.checked);$('pad').style.display=e.target.checked?'grid':'none';};$('v7Look').onchange=e=>{v7Sensitivity=+e.target.value;try{localStorage.setItem('kh28Sensitivity',String(v7Sensitivity));}catch{}};$('v7Shoulder').onchange=e=>window.kh28Shoulder(e.target.value);$('kh40WalkCamera').onchange=e=>window.kh40FollowMode?.(e.target.value);$('v7Recenter').onclick=()=>{v7Close();window.kh28CameraRecenter();};$('khCamera').onchange=e=>chooseCamera(e.target.value);$('v7Quality').onchange=e=>{const n=+e.target.value;kh20Quality(n);try{localStorage.setItem('kh50Quality',String(n));}catch{}};$('v7Full').onclick=()=>$('wide').click();$('v7AutoTime').onchange=e=>autoClock=e.target.checked;$('v7Time').onclick=v7NextTime;$('v7AutoRain').onchange=e=>autoWeather=e.target.checked;$('v7Rain').onclick=()=>{toggleRain();weatherLeft=raining?37:100;$('v7Rain').textContent=raining?'Rain on':'Rain off'};$('v7Wet').onclick=kh24ManualRoad;$('v7Home').onclick=()=>{v7Close();$('family').click()};$('v7Map').onclick=()=>{v7Close();toggleMap()};$('v7Ride').onclick=()=>{v7Close();let a=nearestAct('KeyU');a?a.fn():interactBike()};$('v7Drive').onclick=()=>{v7Close();let a=nearestAct('KeyI');a?a.fn():message('Move closer to a vehicle')};$('v7Sound').onclick=()=>{$('khSound').click();$('v7Sound').textContent=villageSounds.muted?'Unmute sound':'Mute sound'};
 document.addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(settings.open)v7Close();else if(mapOpen)toggleMap();else v7Open();}return}if(settings.open){if(settings.kh22Key?.(e)){e.preventDefault();e.stopImmediatePropagation();return;}if(e.target.tagName!=='SELECT'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON')e.preventDefault();e.stopPropagation();return}if(e.target?.closest?.('input,textarea,[contenteditable]'))return;if(e.code==='KeyN'&&!e.repeat){e.stopImmediatePropagation();v7NextTime()}if(e.code==='KeyY'&&!e.repeat){weatherLeft=raining?100:37}},true);
 $('roadBtn').onclick=kh24ManualRoad;
 v7TimeLabel();
@@ -12426,7 +12491,7 @@ street.add(sun19.target);
 const fr19=sun19.shadow.camera;
 Object.assign(fr19,{left:-61,right:61,top:61,bottom:-61,near:1,far:230});
 fr19.updateProjectionMatrix();
-sun19.shadow.mapSize.set(2048,2048);
+sun19.shadow.mapSize.set(kh47Mobile?512:2048,kh47Mobile?512:2048);
 sun19.shadow.bias=-.00022;
 sun19.shadow.normalBias=.052;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -12452,7 +12517,7 @@ const sunPath19=[[-.62,.51,.65],[.32,.95,.42],[.81,.42,-.37],[-.4,.8,.23]];
 const aim19=new T.Vector3();
 function light19(){
  reflect19.value=mode===1&&!flight?wetLevel:0;
- const active=mode===1 && v13CityRoot.visible && hour!==3 && !flight && z>115;
+ const active=mode===1 && v13CityRoot.visible && hour!==3 && !flight && (kh47Mobile?kh50WarmBudget&&z>185:z>115);
  sun19.castShadow=renderer.shadowMap.enabled=active;
  const a=sunPath19[hour];
  aim19.set(Math.round(x/4)*4,0,Math.round(z/4)*4);
@@ -16913,7 +16978,7 @@ window.kh44AutoStaticSweep=(f,u,v,a,span=.72,r=.53)=>kh38StaticRoadProbe(()=>{
   return 'Unknown cheat code';
  }
  function testURL(enabled,code){
-  const u=new URL(location.href);u.searchParams.set('v','V49-Stable-Start');
+  const u=new URL(location.href);u.searchParams.set('v','V50-High-Graphics');
   u.searchParams.delete('cheat');u.searchParams.delete('test');
   if(enabled){u.searchParams.set('test','1');if(known.has(code))u.searchParams.set('cheat',code);}
   return u.href;
@@ -17009,7 +17074,7 @@ function kh25Optional(feature,action){
  }
 }
 function kh25UseLighterGraphics(){
- kh25LightGraphics=true;atmosphere.mirror.value=null;kh20Quality(2);
+ kh25LightGraphics=true;atmosphere.mirror.value=null;if(kh47Mobile){kh50HDRRejected=true;kh50MobileFormat(false);}kh20Quality(2);
 }
 function kh25Schedule(){
  if(!kh25FrameID&&!window.freeze&&!kh25ContextFreeze)kh25FrameID=requestAnimationFrame(kh25Frame);
@@ -17062,7 +17127,11 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)k
  if(kh41FPOn&&window.kh41FP){avatar.r.visible=false;kh28Held.visible=false;kh29BareHand.visible=false;}
  kh25Optional("TPS muzzle flash",()=>window.kh42ShotFrame?.());
 
- if(!mode&&frames>12){
+ if(kh47Mobile&&mode===1&&window.ready&&!kh47Recovery){
+  slow=dt>.048?slow+1:Math.max(0,slow-1);fast=dt<.028?fast+1:0;
+  if(!kh50WarmBudget&&fast>=26){kh50WarmBudget=true;fast=slow=0;resize();}
+  else if(kh50WarmBudget&&slow>=18){kh50WarmBudget=false;fast=slow=0;resize();}
+ }else if(!mode&&frames>12){
  slow=dt>.041?slow+1:Math.max(0,slow-1);fast=dt<.018?fast+1:0
  if(slow>25&&scale>.61){scale=Math.max(.6,scale*.82);slow=0;resize()}
  if(fast>200&&scale<1){scale=Math.min(1,scale+.07);fast=0;resize()}
@@ -17102,7 +17171,7 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)k
  post.uniforms.pix.value=flight?kh21Pixels.set(target.width,target.height):atmosphere.screenSize.value;
  renderer.setRenderTarget(target);renderer.render(street,camera);if(mounted&&!thirdPerson&&!avatar.r.visible)showBars()
  // Avoid synchronizing the GPU while the wet-road pass is active.
- if(hdr&&!kh25LightGraphics&&!flight&&dew<=.01&&frames>=36&&now>=kh25NextMeter){
+ if(hdr&&!kh47Mobile&&!kh25LightGraphics&&!flight&&dew<=.01&&frames>=36&&now>=kh25NextMeter){
   kh25NextMeter=now+1500;
   kh25Optional('exposure readback',()=>{
    measuring.value=true;
@@ -17135,11 +17204,20 @@ if(kh47Mobile&&window.KHMobileLayout?.portrait()){
 }
 radarDraw();
 const requestedFreeze=!!window.freeze;window.freeze=true;
-window.kh49Boot?.mark('first-frame-start',window.kh24Graphics.renderSize?.join('×'));
-draw(performance.now());
-window.kh49Boot?.mark('first-frame-returned','JavaScript draw returned');
+if(kh47Mobile&&mode!==2)kh50TryMobileHDR();
+function kh50FirstFrame(){
+ window.kh49Boot?.mark('first-frame-start',window.kh24Graphics.renderSize?.join('×')+' '+(hdr?'HDR':'SDR'));
+ draw(performance.now());window.kh49Boot?.mark('first-frame-returned','JavaScript draw returned');return gl.getError();
+}
+let kh34FirstError;
+try{kh34FirstError=kh50FirstFrame();}
+catch(error){if(!kh47Mobile||!hdr||gl.isContextLost())throw error;kh34FirstError=gl.INVALID_FRAMEBUFFER_OPERATION;}
 if(kh34Recovering)return;
-const kh34FirstError=gl.getError();
+if(kh47Mobile&&hdr&&!gl.isContextLost()&&(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION)){
+ window.kh49Boot?.mark('mobile-hdr-fallback','First HDR draw failed; retrying in SDR without reloading');
+ kh50HDRRejected=true;kh50RecordHDRHold();kh50MobileFormat(false);renderer.resetState();
+ kh34FirstError=kh50FirstFrame();
+}
 if(kh34FirstError===gl.OUT_OF_MEMORY||kh34FirstError===gl.INVALID_FRAMEBUFFER_OPERATION){
  if(kh34RetryBoot('The first graphics frame could not be allocated.'))return;
  throw Error('The first graphics frame could not be allocated. Close other heavy tabs and reload.');
@@ -17148,7 +17226,7 @@ window.v20FirstFrameMs=Math.round(performance.now());
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
 await new Promise(r=>setTimeout(r,kh47Mobile?0:180));
 if(gl.isContextLost()){if(kh34RetryBoot('Graphics connection lost during startup.'))return;throw Error('Graphics connection lost during startup. Close other tabs and retry.');}
-clearTimeout(kh34BootTimer);window.ready=true;window.kh49Boot?.mark('ready','First frame accepted');v11Loading(100,'Ready to play','Welcome to Khakata.');$('loader').remove();window.freeze=requestedFreeze;window.kh45ApplyInitialCheat?.();
+clearTimeout(kh34BootTimer);window.ready=true;window.kh49Boot?.mark('ready','First frame accepted');v11Loading(100,'Ready to play','Welcome to Khakata.');$('loader').remove();window.freeze=requestedFreeze;if(!requestedFreeze)kh50GraphicsHint();window.kh45ApplyInitialCheat?.();
 if(!requestedFreeze){
  kh25Schedule();
  // Run the original lighting calculation after the player can move.

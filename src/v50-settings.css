@@ -1,0 +1,18 @@
+/* The close action must not scroll with the settings deck or the mobile HUD editor. */
+dialog#khSettings #kh50CloseSettings{
+ position:fixed;z-index:40;inset:auto;top:max(10px,calc(env(safe-area-inset-top) + 6px));right:max(10px,calc(env(safe-area-inset-right) + 6px));margin:0;
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:84px;padding:7px 11px;
+ border:1px solid #e9c790a3;border-radius:9px;background:#223642f4;color:#fff0ce;
+ box-shadow:0 4px 14px #07111bb0;font:750 13px system-ui;touch-action:manipulation;cursor:pointer
+}
+dialog#khSettings #kh50CloseSettings span[aria-hidden]{font:700 20px/1 system-ui}
+dialog#khSettings #kh50CloseSettings:focus-visible,#kh50GraphicsHint:focus-visible{outline:2px solid #f9d692;outline-offset:3px}
+dialog#khSettings.kh48Editing #kh48Layout header{padding-right:96px;min-height:44px}
+dialog#khSettings.kh48Editing #kh48Layout header h2{overflow-wrap:anywhere}
+#kh50GraphicsHint{
+ position:fixed;top:max(9px,calc(env(safe-area-inset-top) + 5px));left:50%;transform:translateX(-50%);z-index:14;
+ min-height:34px;padding:6px 11px;border:1px solid #9cbbbf82;border-radius:8px;
+ color:#e4eee9;background:#182b32eb;font:700 11px/1 system-ui;white-space:nowrap;touch-action:manipulation
+}
+#kh50GraphicsHint[hidden],body.kh48Portrait #kh50GraphicsHint,body.clean #kh50GraphicsHint,body.mapOn #kh50GraphicsHint{display:none}
+#kh50GraphicsHint .kh50ProfileDot{color:#f1c477}

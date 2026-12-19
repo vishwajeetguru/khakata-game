@@ -2,7 +2,7 @@
 (() => {
  const template=document.getElementById('kh49Scripts');
  const query=new URLSearchParams(location.search),mobile=!!window.KHMobileLayout;
- const diagOnly=query.get('debug')==='1',key='kh49StartupTrace-1',build='V49-Stable-Start';
+ const diagOnly=query.get('debug')==='1',key='kh49StartupTrace-1',build='V50-High-Graphics';
  const session={build,mobile,started:new Date().toISOString(),complete:false,events:[]};
  let previous=null,failed=false,started=false,stableTimer,rotationProbe,writing=true;
  try{previous=JSON.parse(localStorage.getItem(key)||'null');}catch{}

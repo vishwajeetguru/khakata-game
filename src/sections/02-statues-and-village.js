@@ -1743,9 +1743,9 @@ function kh24StartLights(){
  }catch(e){fallback(e);}
 }
 await stage('AFTER RAIN　 /　 Focusing the camera')
-const hdr=kh24HDR
+let hdr=kh24HDR
 function target(w=1,h=1,mips=false){return new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter})}
-let reflection=target(1,1,true),frame=target(1,1,true),wet=[]
+let reflection=target(1,1,true),frame=target(1,1,!kh47Mobile),wet=[]
 const atmosphere={rainRoad:{value:0},period:{value:0},volume:{value:gi},lightsTex:{value:sources},stoneTex:{value:stone},ageTex:{value:weather},mirror:{value:null},screenSize:{value:new T.Vector2()},t:{value:0}}
 const v9LightGrid=new Uint8Array(512*512*4),v9GridX=480/512,v9GridZ=340/512;
 for(const q of villagePower.lamps){const a=q.x+Math.sin(q.a)*1.12,b=q.z+Math.cos(q.a)*1.12;const r=10.8;
@@ -2030,12 +2030,50 @@ const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phas
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy+fract(time)*109.,vec2(.06711,.005838))));
  gl_FragColor=vec4(c*.993+.004+(noise-.5)*.008,1.);}`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'))})
 screen.add(new T.Mesh(new T.PlaneGeometry(2,2),post))
-let kh49ResizeTimer=0;
-let mode=kh34Forced||kh23Phone||kh34Caveat?2:0,scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
+let kh49ResizeTimer=0,kh50WarmBudget=false,kh50HDRRejected=kh50PreviousHDRFailed;
+let kh50Saved=null;
+try{const value=localStorage.getItem('kh50Quality');if(['0','1','2'].includes(value))kh50Saved=Number(value);}catch{}
+let mode=kh34Forced||kh34Caveat?2:(kh34Request==='high'?1:kh50Saved??1),scale=1,slow=0,fast=0,dirty=true,mirrorPose=new T.Matrix4()
+function kh50RefreshGraphics(){
+ const label=['Auto','High','Low'][mode]+(hdr?' (HDR)':' (SDR)');
+ window.kh24Graphics.profile=label;window.kh24Graphics.hdr=hdr;
+ if($('quality'))$('quality').textContent='Quality · '+label;
+ if($('v7Quality')){
+  const opts=$('v7Quality').options;
+  for(const [i,name] of ['Automatic','High','Low'].entries())opts[i].textContent=name+(kh47Mobile&&kh50HDRCapable&&!kh50HDRRejected&&i!==2?' (HDR)':!kh47Mobile&&hdr?' (HDR)':' (SDR)');
+  $('v7Quality').value=String(mode);
+ }
+ if($('kh50GraphicsHint'))$('kh50GraphicsHint').querySelector('.kh50ProfileText').textContent=label+' · Graphics';
+ $('khSettings')?.kh21Sync?.();
+}
+function kh50MobileFormat(enabled){
+ if(!kh47Mobile||hdr===enabled)return;
+ renderer.setRenderTarget(null);frame.dispose();
+ frame.texture.type=enabled?T.HalfFloatType:T.UnsignedByteType;
+ frame.texture.internalFormat=null;hdr=enabled;
+ // Keep mobile sky/shader and the lightweight world lighting; only the colour buffer precision changes.
+ kh50RefreshGraphics();
+}
+function kh50TryMobileHDR(){
+ if(!kh47Mobile||!kh50HDRCapable||kh50HDRRejected||mode===2||gl.isContextLost())return false;
+ if(hdr)return true;
+ try{
+  kh50MobileFormat(true);
+  renderer.setRenderTarget(frame);
+  const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  renderer.setRenderTarget(null);
+  const error=gl.getError();if(!complete||error!==gl.NO_ERROR)throw Error('HDR framebuffer: '+error);
+  window.kh49Boot?.mark('mobile-hdr-ready',frame.width+'×'+frame.height);
+  return true;
+ }catch(error){
+  kh50HDRRejected=true;kh50RecordHDRHold();kh50MobileFormat(false);
+  window.kh49Boot?.mark('mobile-hdr-fallback',error.message);return false;
+ }
+}
 function resize(){
  dirty=true;
  let ratio=Math.min(mode===1&&innerWidth>=1000?Math.max(1.16,devicePixelRatio):devicePixelRatio,mode===1?1.8:mode===2?.72:1.3,Math.sqrt((mode===1?4200000:mode===2?670000:2200000)/(innerWidth*innerHeight)))*scale
- if(kh23Safe){const [dpr,pixels]=kh47Recovery?[.51,90000]:kh47Mobile?[[.72,180000],[.9,255000],[.61,118000]][mode]:[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
+ if(kh23Safe){const [dpr,pixels]=kh47Recovery?[.51,90000]:kh47Mobile?(kh50WarmBudget?[[.66,145000],[.78,176000],[.61,118000]][mode]:[.61,118000]):[[.90,420000],[1.18,650000],[.70,240000]][mode];ratio=Math.min(ratio,dpr*scale,Math.sqrt(pixels/(innerWidth*innerHeight))*scale);}
  let w=Math.max(2,Math.floor(innerWidth*ratio)),h=Math.max(2,Math.floor(innerHeight*ratio));
  const prior=window.kh24Graphics.renderSize;if(prior&&prior[0]===w&&prior[1]===h)return;
  window.kh24Graphics.renderSize=[w,h];window.kh49Boot?.mark('render-size',w+'×'+h);
@@ -2047,8 +2085,9 @@ function resize(){
 window.onresize=()=>{if(!kh47Mobile){resize();if(mapOpen)paintMap();return;}clearTimeout(kh49ResizeTimer);kh49ResizeTimer=setTimeout(()=>{if(window.KHMobileLayout?.portrait())return;resize();if(mapOpen)paintMap();},240);};resize()
 function kh20Quality(selection){
  mode=[0,1,2].includes(selection)?selection:0;
- scale=1;slow=fast=0;const label=['Auto','High','Low'][mode]+(hdr?'':' (SDR)');
- window.kh24Graphics.profile=label;$('quality').textContent='Quality · '+label;resize();
+ scale=1;slow=fast=0;resize();
+ if(kh47Mobile&&window.ready){if(mode===2)kh50MobileFormat(false);else kh50TryMobileHDR();}
+ kh50RefreshGraphics();
 }
 kh20Quality(mode);$('quality').onclick=()=>kh20Quality((mode+1)%3);
 // Dynamic motorcycles are separate from the village's static geometry batches.

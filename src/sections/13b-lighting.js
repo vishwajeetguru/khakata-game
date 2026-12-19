@@ -4,7 +4,7 @@ street.add(sun19.target);
 const fr19=sun19.shadow.camera;
 Object.assign(fr19,{left:-61,right:61,top:61,bottom:-61,near:1,far:230});
 fr19.updateProjectionMatrix();
-sun19.shadow.mapSize.set(2048,2048);
+sun19.shadow.mapSize.set(kh47Mobile?512:2048,kh47Mobile?512:2048);
 sun19.shadow.bias=-.00022;
 sun19.shadow.normalBias=.052;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -30,7 +30,7 @@ const sunPath19=[[-.62,.51,.65],[.32,.95,.42],[.81,.42,-.37],[-.4,.8,.23]];
 const aim19=new T.Vector3();
 function light19(){
  reflect19.value=mode===1&&!flight?wetLevel:0;
- const active=mode===1 && v13CityRoot.visible && hour!==3 && !flight && z>115;
+ const active=mode===1 && v13CityRoot.visible && hour!==3 && !flight && (kh47Mobile?kh50WarmBudget&&z>185:z>115);
  sun19.castShadow=renderer.shadowMap.enabled=active;
  const a=sunPath19[hour];
  aim19.set(Math.round(x/4)*4,0,Math.round(z/4)*4);

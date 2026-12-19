@@ -117,7 +117,21 @@ function kh34FloatTarget(){
  }catch{return false;}finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);if(f)gl.deleteFramebuffer(f);if(t)gl.deleteTexture(t);}
 }
 window.kh49Boot?.mark(gl?'webgl2-created':'webgl2-unavailable',kh47Mobile?'mobile SDR':'desktop');
-const kh24HDR=!kh23Phone&&!kh34Forced&&!kh34Caveat&&kh34FloatTarget(),kh23Safe=kh23Phone||kh34Forced||!kh24HDR;
+const kh50HDRHoldKey='kh50HDRRetryAfter';
+function kh50RecordHDRHold(){
+ if(kh47Mobile)try{localStorage.setItem(kh50HDRHoldKey,String(Date.now()+12*60*60*1000));}catch{}
+}
+let kh50PreviousHDRFailed=false;
+if(kh47Mobile){
+ const prev=window.kh49Boot?.snapshot().previous;
+ if(prev?.build==='V50-High-Graphics'&&prev.mobile&&!prev.complete&&Date.now()-Date.parse(prev.started)<12*60*60*1000&&prev.events?.some(e=>e.stage==='first-frame-start'&&e.detail?.endsWith(' HDR'))){
+  kh50PreviousHDRFailed=true;kh50RecordHDRHold();
+ }
+ try{kh50PreviousHDRFailed=kh50PreviousHDRFailed||Number(localStorage.getItem(kh50HDRHoldKey))>Date.now();}catch{}
+ if(kh50PreviousHDRFailed)window.kh49Boot?.mark('mobile-hdr-on-hold','Starting High SDR after a previous HDR interruption');
+}
+const kh50HDRCapable=!kh34Forced&&!kh34Caveat&&kh34FloatTarget();
+const kh24HDR=!kh47Mobile&&kh50HDRCapable,kh23Safe=kh47Mobile||kh23Phone||kh34Forced||!kh24HDR;
 let kh34Recovering=false,kh34BootTimer;
 function kh34RetryBoot(reason){
  if(kh47Mobile){window.kh49Boot?.mark('graphics-startup-failed',reason);return false;}
@@ -141,11 +155,11 @@ if(kh23Safe){
   },progress,error);
  };
 }
-window.kh24Graphics={webgl2:!!gl,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
+window.kh24Graphics={webgl2:!!gl,hdrCapable:kh50HDRCapable,hdr:kh24HDR,safe:kh23Safe,phone:kh23Phone,compatibility:kh34Caveat,request:kh34Request,profile:kh24HDR?'Auto':kh34Forced||kh23Phone||kh34Caveat?'Low (SDR)':'Auto (SDR)'};
 if(!gl){window.kh24BootError='NO_WEBGL2';throw Error('WebGL 2 unavailable. Try an updated system browser with WebGL 2 enabled instead of opening the game inside another app.');}
 if(!kh24HDR)document.querySelector('#kh24Profile').textContent='SDR graphics available';
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();window.kh49Boot?.mark('webgl-context-lost',window.ready?'during play':'during startup');
+ e.preventDefault();if(window.kh24Graphics.hdr)kh50RecordHDRHold();window.kh49Boot?.mark('webgl-context-lost',window.ready?'during play':'during startup');
  if(window.ready&&window.kh25GraphicsLost)window.kh25GraphicsLost();
  else if(!kh34RetryBoot('Graphics connection lost during startup.')){window.freeze=true;window.kh24ShowError?.('Graphics connection lost during startup. Close other tabs and reload.');}
 });

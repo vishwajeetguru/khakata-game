@@ -65,7 +65,7 @@
   const h=el('h2','kh20MenuTitle','KHAKATA');h.id='kh20MenuTitle';
   const sub=el('div','kh20MenuSubtitle','The Road to Akola');
   const hours=el('div','kh20MenuTime','VILLAGE TIME');hours.id='kh20MenuTime';
-  const stamp=el('div','kh20MenuStamp','V49 / STABLE START');
+  const stamp=el('div','kh20MenuStamp','V50 / HIGH GRAPHICS');
   const profile=el('div','kh26PauseProfile');profile.append(el('span','','PLAYER'));
   const pname=el('strong','',window.kh26GetPlayerName?.()||'VISHWAJWET');pname.dataset.kh26PlayerName='';profile.append(pname);
   resume.replaceChildren(el('span','kh20PlayIcon','▶'),el('span','kh20ResumeLabel','Resume game'),el('kbd','kh20Shortcut','ESC'));
@@ -134,6 +134,8 @@
    segments.push(()=>b.setAttribute('aria-pressed',String(!!document.fullscreenElement===want)));
   }
   disp.append(el('span','kh21OptionName','Display mode'),dispOptions);full.before(disp);full.hidden=true;
+  const activeQuality=el('div','kh21OptionRow'),qualityStatus=el('output','kh50ActiveProfile');qualityStatus.id='kh50ActiveProfile';activeQuality.append(el('span','kh21OptionName','Active graphics'),qualityStatus);visual.append(activeQuality);
+  segments.push(()=>{qualityStatus.textContent=window.kh24Graphics?.profile||'Starting…';});
   const size=el('div','kh21OptionRow');const display=el('output','kh21Stats');size.append(el('span','kh21OptionName','Render resolution'),display);visual.append(size);
   segments.push(()=>{const [w,h]=ui.renderSize();display.textContent=w+' × '+h;});
   menu.kh21Sync=()=>{for(const f of segments)f();};window.addEventListener('resize',()=>{if(menu.open)requestAnimationFrame(menu.kh21Sync)});document.addEventListener('fullscreenchange',menu.kh21Sync);
