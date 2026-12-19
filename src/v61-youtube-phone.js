@@ -51,11 +51,11 @@
  const clockIcons=icon('<path d="M1 17v-2m3 2v-4m3 4v-6m3 6v-8m4 2q3-3 6 0m-5 2q2-2 4 0m-3 2q1-1 2 0"/>')+icon('<rect x="3" y="7" width="17" height="10" rx="2"/><rect x="5" y="9" width="12" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M22 10v4"/>');
  const logo='<svg viewBox="0 0 30 22" aria-hidden="true"><rect fill="#ff0033" width="30" height="22" rx="6"/><path fill="white" d="m12 5.5 9 5.5-9 5.5z"/></svg>';
  const timeLabel=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
- window.kh61CreatePhone=({panel,close,muted,toggleMute})=>{
+ window.kh61CreatePhone=({panel,close,expand,stop,muted,toggleMute})=>{
   panel.innerHTML='<div class="kh61-status"><time id="v12PhoneClock">07:00</time><span class="kh61-notch" aria-hidden="true"></span><span class="kh61-indicators">'+clockIcons+'</span></div>'+
-   '<header class="kh61-header"><h2>'+logo+'<span>YouTube</span></h2><button type="button" class="kh61-icon" id="kh61SearchButton" aria-label="Search or load video" aria-controls="kh61Search" aria-expanded="false">'+searchIcon+'</button><button type="button" class="kh61-icon" id="v12Close" aria-label="Close phone">'+closeIcon+'</button></header>'+
+   '<header class="kh61-header"><h2>'+logo+'<span>YouTube</span></h2><button type="button" class="kh61-icon" id="kh61SearchButton" aria-label="Search or load video" aria-controls="kh61Search" aria-expanded="false">'+searchIcon+'</button><button type="button" class="kh61-icon" id="v12Close" aria-label="Minimize phone">'+closeIcon+'</button></header>'+
    '<div class="kh61-scroll"><form id="kh61Search" hidden><label class="kh61-sr" for="kh61Query">YouTube URL, video ID, or song</label><div><input id="kh61Query" type="search" maxlength="500" autocomplete="off" spellcheck="false" placeholder="Song, YouTube link or ID"><button type="submit">Play</button></div><small>Search this playlist by song or artist, or paste a link.</small></form>'+
-   '<div id="kh61Screen"></div><div class="kh61-info"><strong id="kh61Title"></strong><small id="kh61Channel"></small>'+
+   '<div id="kh62DockBar" aria-label="Music controls" hidden><button type="button" id="kh62Play" aria-label="Play">▶</button><button type="button" id="kh62Next" aria-label="Next song">⏭</button><label class="kh61-sr" for="kh62Volume">Volume</label><input id="kh62Volume" type="range" min="0" max="100" value="65"><button type="button" id="kh62Expand" aria-label="Open music phone">↗</button><button type="button" id="kh62Stop" aria-label="Stop music" title="Stop music">■</button></div><div id="kh61Screen"></div><div class="kh61-info"><strong id="kh61Title"></strong><small id="kh61Channel"></small>'+
    '<div class="kh61-tools"><button type="button" id="kh61Mute"></button><label for="kh61Volume">Volume</label><input id="kh61Volume" type="range" min="0" max="100" value="65"><output id="kh61Percent" for="kh61Volume">65%</output></div>'+
    '<div class="kh61-links"><a id="kh61Watch" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a><button type="button" id="kh61Retry" hidden>Retry</button></div>'+
    '<p id="kh61Status" role="status" hidden></p></div>'+
@@ -63,9 +63,14 @@
   const $=id=>panel.querySelector('#'+id);
   const screen=$('kh61Screen'),status=$('kh61Status'),input=$('kh61Query'),volume=$('kh61Volume'),volLabel=$('kh61Percent'),muteButton=$('kh61Mute');
   const durations=new Map(tracks.filter(t=>t.seconds).map(t=>[t.id,timeLabel(t.seconds)]));
-  let active=tracks[0],group='All',query='',open=false,player=null,ready=false,version=0,pendingPlay=false,vol=65,interval=0,watchdog=0,bufferTimer=0,lastMuted;
+  let active=tracks[0],group='All',query='',open=false,player=null,ready=false,version=0,pendingPlay=false,vol=65,interval=0,watchdog=0,bufferTimer=0,lastMuted,keep=false;
   try{const value=localStorage.getItem('kh61YouTubeVolume');if(value!==null&&/^\d+$/.test(value))vol=Math.min(100,Number(value));}catch{}
   function note(msg=''){status.textContent=msg;status.hidden=!msg;}
+  function dockStatus(state=ready?player.getPlayerState?.():-1){
+   const b=$('kh62Play'),playing=state===1||state===3;
+   b.disabled=!ready;b.textContent=playing?'Ⅱ':'▶';b.setAttribute('aria-label',playing?'Pause':'Play');
+   $('kh62Next').disabled=!ready;
+  }
   function audio(force=false){
    const isMuted=muted();
    if(ready&&(force||lastMuted!==isMuted)){
@@ -73,6 +78,7 @@
    }
    lastMuted=isMuted;muteButton.textContent=isMuted?'Unmute game':'Mute game';muteButton.setAttribute('aria-pressed',String(isMuted));
    if(document.activeElement!==volume)volume.value=String(vol);
+   if(document.activeElement!==$('kh62Volume'))$('kh62Volume').value=String(vol);
    volLabel.value=vol+'%';
   }
   function details(meta){
@@ -103,13 +109,13 @@
   }
   function markFilters(){for(const b of $('kh61Filters').children)b.setAttribute('aria-pressed',String(b.textContent===group));}
   function teardown(){
-   ++version;ready=false;pendingPlay=false;clearInterval(interval);clearTimeout(watchdog);clearTimeout(bufferTimer);
+   ++version;ready=false;pendingPlay=false;keep=false;clearInterval(interval);clearTimeout(watchdog);clearTimeout(bufferTimer);
    try{player?.destroy();}catch{}
    player=null;screen.replaceChildren();$('kh61Retry').hidden=true;
   }
   function metadata(){
    if(!ready)return;
-   const meta=player.getVideoData?.(),seconds=player.getDuration?.();
+   const meta=player.getVideoData?.(),seconds=player.getDuration?.();dockStatus();
    if(meta?.video_id===active.id||!meta?.video_id&&seconds>0)details(meta);
    if(seconds>0&&meta?.video_id===active.id){
     const label=timeLabel(seconds);durations.set(active.id,label);
@@ -118,7 +124,8 @@
    }
    const nativeVol=player.getVolume?.();
    if(Number.isFinite(nativeVol)&&!muted()&&Math.abs(nativeVol-vol)>.5){
-    vol=Math.round(nativeVol);if(document.activeElement!==volume)volume.value=String(vol);volLabel.value=vol+'%';
+    vol=Math.round(nativeVol);if(document.activeElement!==volume)volume.value=String(vol);
+   if(document.activeElement!==$('kh62Volume'))$('kh62Volume').value=String(vol);volLabel.value=vol+'%';
     remember();
    }
    if(muted()&&player.isMuted?.()===false)player.mute();
@@ -140,13 +147,13 @@
      events:{
       onReady:({target})=>{
        if(!open||token!==version)return;
-       clearTimeout(watchdog);ready=true;player=target;audio(true);note();$('kh61Retry').hidden=true;
+       clearTimeout(watchdog);ready=true;player=target;audio(true);dockStatus();note();$('kh61Retry').hidden=true;
        if(pendingPlay)target.loadVideoById(active.id);else target.cueVideoById(active.id);
        pendingPlay=false;interval=setInterval(metadata,360);
       },
       onStateChange:({data})=>{
        if(!open||token!==version)return;
-       clearTimeout(bufferTimer);
+       if(data===1||data===2||data===3)keep=true;dockStatus(data);clearTimeout(bufferTimer);
        if(data===1){note();$('kh61Retry').hidden=true;}
        if(data===3)bufferTimer=setTimeout(()=>{if(open&&token===version&&player.getPlayerState()===3)problem('YouTube is still buffering. Retry or watch on YouTube.');},14000);
        metadata();
@@ -165,7 +172,7 @@
   function select(track,play){
    active=track;details();markActive();note();$('kh61Retry').hidden=true;
    if(play)panel.querySelector(".kh61-scroll").scrollTop=0;
-   if(ready){audio();if(play)player.loadVideoById(active.id);else player.cueVideoById(active.id);}
+   if(ready){audio();if(play){keep=true;player.loadVideoById(active.id);}else player.cueVideoById(active.id);}
    else if(open){if(player||!pendingPlay)boot(play);else pendingPlay=play;}
   }
   function remember(){try{localStorage.setItem('kh61YouTubeVolume',String(vol));}catch{}}
@@ -185,11 +192,21 @@
   $('v12Close').onclick=close;
   $('kh61Retry').onclick=()=>boot(true);
   muteButton.onclick=()=>{toggleMute();audio(true);};
-  volume.oninput=()=>{vol=Number(volume.value);volLabel.value=vol+'%';if(ready)player.setVolume(vol);remember();};
+  for(const slider of [volume,$('kh62Volume')])slider.oninput=()=>{
+   vol=Number(slider.value);volume.value=String(vol);$('kh62Volume').value=String(vol);
+   volLabel.value=vol+'%';if(ready)player.setVolume(vol);remember();
+  };
+  $('kh62Play').onclick=()=>{if(!ready)return;const n=player.getPlayerState();if(n===1||n===3)player.pauseVideo();else player.playVideo();};
+  $('kh62Next').onclick=()=>{if(!ready)return;const i=tracks.findIndex(t=>t.id===active.id);select(tracks[(i+1)%tracks.length],true);};
+  $('kh62Expand').onclick=expand;$('kh62Stop').onclick=()=>stop();
+
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&ready)player.pauseVideo();});
   window.addEventListener('pagehide',()=>{if(ready)player.pauseVideo();});
   return {
    open(){open=true;query='';group='All';input.value='';$('kh61Search').hidden=true;$('kh61SearchButton').setAttribute('aria-expanded','false');panel.querySelector('.kh61-scroll').scrollTop=0;markFilters();render();details();audio();boot(false);},
+   dock(on){$('kh62DockBar').hidden=!on;panel.querySelector('.kh61-scroll').scrollTop=0;dockStatus();},
+   hasVideo:()=>keep||ready&&[1,2,3].includes(player.getPlayerState?.()),
+   pause(){if(ready&&[1,3].includes(player.getPlayerState?.()))player.pauseVideo();},
    close(){open=false;teardown();panel.querySelector('#kh61List').replaceChildren();},
    audio,
    clock(minutes){const t=String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(Math.floor(minutes%60)).padStart(2,'0');if($('v12PhoneClock').textContent!==t)$('v12PhoneClock').textContent=t;}

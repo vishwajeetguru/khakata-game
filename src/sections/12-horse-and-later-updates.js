@@ -26,44 +26,56 @@ window.v11Test={
 
 window.v11BlockCheck=v11Blocking;
 await stage("KHAKATA / Finalizing world");
-// V61 uses one visible video player for both the salon shortcut and HUD phone.
+// V62 keeps one visible player when switching between its phone and gameplay dock.
 const v12Hud=document.createElement('div');v12Hud.id='v12MusicHUD';
 v12Hud.innerHTML='<button type="button" id="v12PhoneButton" class="kh21Icon" aria-label="YouTube phone" aria-controls="v12MusicPanel" aria-expanded="false" aria-keyshortcuts="Tab O" title="YouTube phone · Tab">'+window.kh21Icon('phone')+'</button><button type="button" id="v12RadioButton" title="Open YouTube at the salon · K" hidden>♫ Salon · K</button>';
 document.body.append(v12Hud);
+const kh62Music=document.createElement('button');kh62Music.type='button';kh62Music.id='kh62Music';kh62Music.className='kh21Icon';
+kh62Music.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>';
+kh62Music.title='Music · Tab';kh62Music.setAttribute('aria-label','Music');kh62Music.setAttribute('aria-controls','v12MusicPanel');kh62Music.setAttribute('aria-expanded','false');$('khHUD').prepend(kh62Music);
 const v12Panel=document.createElement('section');v12Panel.id='v12MusicPanel';v12Panel.hidden=true;v12Panel.inert=true;v12Panel.tabIndex=-1;v12Panel.setAttribute('aria-label','YouTube phone');
 document.body.append(v12Panel);
-let v12Mode=null,v12CloseDelay=0,v12RestoreFocus=null,v12HadLock=false;
+let v12Mode=null,kh62Mode='closed',v12CloseDelay=0,v12RestoreFocus=null,v12HadLock=false;
 window.kh61PhoneOpen=()=>!!v12Mode;
 const v12NearSalon=()=>!inside&&!flight&&Math.hypot(x-v12Salon.u,z-v12Salon.v)<12;
-const v12Phone=window.kh61CreatePhone({panel:v12Panel,close:()=>v12ClosePanel(true),muted:()=>villageSounds.muted,toggleMute:()=>$('khSound').click()});
+const v12Phone=window.kh61CreatePhone({panel:v12Panel,close:()=>v12ClosePanel(true),expand:()=>v12Open('phone'),stop:kh62Stop,muted:()=>villageSounds.muted,toggleMute:()=>$('khSound').click()});
 function v12ResetInput(){
  keys={};pointer=null;kh26JumpTap=false;window.kh42InputCancel?.();window.KHMobile.releaseControls?.();
 }
 function v12Open(mode){
  if(!window.ready||settings.open||mapOpen||flight||v18PhotoOn||prayerActive||!kh27Picker.hidden||window.kh30PhotoActive?.()||window.kh29LoadoutOpen?.()||window.kh28WheelOpen?.())return false;
  if(mode==='radio'&&!v12NearSalon())return false;
- clearTimeout(v12CloseDelay);v12Mode='phone';v12RestoreFocus=document.activeElement;v12HadLock=document.pointerLockElement===canvas;
+ clearTimeout(v12CloseDelay);const fresh=kh62Mode==='closed';kh62Mode='phone';v12Mode='phone';v12RestoreFocus=document.activeElement;v12HadLock=document.pointerLockElement===canvas;
  if(v12HadLock)document.exitPointerLock?.();
  v12ResetInput();villageSounds.wake();v12Panel.hidden=false;v12Panel.inert=false;document.body.classList.add("kh61-phone-open");
- v12Panel.getBoundingClientRect();v12Panel.classList.add('kh61-open');
- $('v12PhoneButton').setAttribute('aria-expanded','true');
- v12Phone.clock(gameMinutes);v12Phone.open();v12Panel.focus({preventScroll:true});return true;
+ v12Panel.getBoundingClientRect();v12Panel.classList.remove('kh62-dock','kh62-suspended');v12Panel.classList.add('kh61-open');
+ $('v12PhoneButton').setAttribute('aria-expanded','true');kh62Music.setAttribute('aria-expanded','true');kh62Music.dataset.active='true';
+ v12Phone.clock(gameMinutes);if(fresh)v12Phone.open();v12Phone.dock(false);v12Panel.focus({preventScroll:true});return true;
 }
 function v12ClosePanel(gesture=false){
  if(!v12Mode)return;
  const hadLock=v12HadLock;v12HadLock=false;
- v12Mode=null;v12Panel.classList.remove('kh61-open');v12Phone.close();v12ResetInput();document.body.classList.remove("kh61-phone-open");
- $('v12PhoneButton').setAttribute('aria-expanded','false');v12Panel.inert=true;
- v12CloseDelay=setTimeout(()=>{if(!v12Mode)v12Panel.hidden=true;},200);
+ v12Mode=null;v12ResetInput();document.body.classList.remove('kh61-phone-open');
+ $('v12PhoneButton').setAttribute('aria-expanded','false');kh62Music.setAttribute('aria-expanded','false');
+ if(v12Phone.hasVideo()){
+  kh62Mode='dock';v12Panel.classList.add('kh62-dock');v12Phone.dock(true);
+ }else kh62Stop(false);
  if(gesture){
-  // Use the close click/key gesture when permitted. Drag look still works if the browser refuses.
   if(hadLock){try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}}
   if(v12RestoreFocus instanceof HTMLElement&&v12RestoreFocus!==document.body)v12RestoreFocus.focus({preventScroll:true});
- }
+ }else if(v12Panel.contains(document.activeElement))document.activeElement.blur();
  v12RestoreFocus=null;
 }
+function kh62Stop(focus=true){
+ if(kh62Mode==='closed'&&v12Panel.inert)return;
+ kh62Mode='closed';v12Mode=null;v12Panel.classList.remove('kh61-open','kh62-suspended');v12Phone.close();
+ kh62Music.dataset.active='false';kh62Music.setAttribute('aria-expanded','false');$('v12PhoneButton').setAttribute('aria-expanded','false');
+ v12Panel.inert=true;document.body.classList.remove('kh61-phone-open');
+ clearTimeout(v12CloseDelay);v12CloseDelay=setTimeout(()=>{if(kh62Mode==='closed'){v12Panel.hidden=true;v12Panel.classList.remove('kh62-dock');}},200);
+ if(focus)kh62Music.focus({preventScroll:true});
+}
 window.v12OpenSalon=()=>v12Open('radio');
-for(const [id,mode] of [['v12PhoneButton','phone'],['v12RadioButton','radio']])$(id).onclick=()=>v12Mode?v12ClosePanel(true):v12Open(mode);
+for(const [id,mode] of [['v12PhoneButton','phone'],['v12RadioButton','radio'],['kh62Music','phone']])$(id).onclick=()=>v12Mode?v12ClosePanel(true):v12Open(mode);
 window.kh21AudioChanged=muted=>{if($('v7Sound'))$('v7Sound').textContent=muted?'Unmute sound':'Mute sound';v12Phone.audio(true);};
 window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
@@ -75,6 +87,10 @@ window.addEventListener('keydown',e=>{
   else if(!v12Panel.contains(e.target))e.preventDefault();
   return;
  }
+ if(kh62Mode==='dock'&&v12Panel.contains(e.target)&&!toggle){
+  if(e.code!=='Escape'){e.stopImmediatePropagation();return;}
+  document.activeElement?.blur?.();
+ }
  if(editing||!toggle||e.repeat||e.defaultPrevented)return;
  if(v12Open(e.code==='KeyK'?'radio':'phone')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
@@ -82,7 +98,18 @@ for(const event of ['pointerdown','mousedown','wheel','click','contextmenu'])v12
 function v12MusicTick(dt){
  v12Salon.poleCore.rotation.y+=dt*.65;
  const near=!settings.open&&!mapOpen&&v12NearSalon();if($('v12RadioButton').hidden===near)$('v12RadioButton').hidden=!near;
- if(v12Mode){if(settings.open||mapOpen||flight||window.kh29LoadoutOpen?.())v12ClosePanel();else v12Phone.clock(gameMinutes);}
+ const blocked=settings.open||mapOpen||window.kh29LoadoutOpen?.()||window.kh30PhotoActive?.()||document.body.classList.contains('clean');
+ if(v12Mode){
+  if(blocked||flight)v12ClosePanel();
+  else v12Phone.clock(gameMinutes);
+ }
+ const covered=!!blocked||innerHeight<255||!!window.KHMobileLayout?.portrait?.();
+ if(kh62Mode==='dock'&&v12Panel.classList.contains('kh62-suspended')!==covered){
+  // Pause before hiding the visible player behind a modal or below its minimum size.
+  if(covered)v12Phone.pause();
+  v12Panel.classList.toggle('kh62-suspended',covered);
+  v12Panel.inert=covered;
+ }
 }
 
 // Keep the held phone and shared right/left-hand IK for existing gameplay poses.
@@ -924,7 +951,7 @@ const v13Guide=[
  ['नक्शा और यात्रा',[['M','सटीक विश्व नक्शा खोलें। गाँव, शहर, वास्तविक सड़कें, रेलवे, खिलाड़ी, वाहन और प्रमुख जगहें दिखती हैं।'],['नक्शे पर ड्रैग / स्क्रोल','नक्शा खिसकाएँ और ज़ूम करें। Village / City से क्षेत्र चुनें।'],['स्थान चुनें','Set waypoint से लक्ष्य बनता है; Visit place से वहाँ जाएँ। मिनीमैप पर गुलाबी बिंदु लक्ष्य दिखाता है।'],['गाँव का गेट','मुख्य सड़क पर गाँव से बाहर सीधे पुल पार करें। नया अकोला शहर सड़क से जुड़ा है।']]],
  ['वाहन और ट्रैफिक',[['E','पास खड़ी बाइक, स्कूटी या साइकिल पर बैठें / उतरें।'],['I','पास खड़े या रुके ऑटो, कार अथवा बस को चलाएँ।'],['U','ऑटो / बस / शहर के वाहन में यात्री बनकर बैठें।'],['W / S / A / D','गति बढ़ाएँ, ब्रेक / पीछे जाएँ, मोड़ें। Space वाहन रोकता है।'],['B','हॉर्न या साइकिल की घंटी बजाएँ।'],['बस स्टैंड','बस स्टेशन और मार्ग के स्टॉप पर रुकती है; गाँव में यात्री चढ़ते और उतरते हैं।'],['शहर और रेलवे','शहर की कारें, ऑटो और बस सड़क के मार्ग पर चलती हैं। रेलवे स्टेशन पर ट्रेन रुकती है, फ्लाईओवर से रेल के ऊपर जाएँ।'],['ट्रैक्टर, घोड़ा, नाव','इनके पास स्क्रीन पर दिखने वाला interaction key दबाएँ; अलग वाहन/सवारी उपलब्ध होने पर उसका नियंत्रण लें।'],['सड़क पर NPC','लोग रास्ते से हटने की कोशिश करते हैं; वाहन की टक्कर पर गिरने की प्रतिक्रिया होती है।']]],
  ['गाँव के लोग और जगहें',[['T','पास वाले NPC से बात करें; उसकी स्थानीय प्रतिक्रिया सुनें/देखें।'],['F','स्क्रीन पर दिखने वाले काम से संपर्क करें: दुकानदार, पानी, फसल, मंदिर और अन्य स्थान।'],['बाजार','फल, सब्जी, पान, चाय, किराना, दर्जी और रिपेयर दुकान पर जाएँ; संकेत मिलने पर F दबाएँ।'],['घर','घर के पास F से घंटी दबाएँ; J से उपलब्ध होने पर अंदर/बाहर जाएँ।'],['घर का कुत्ता','गेट पर कोई आए तो भौंकता है, बाहर देखकर वापस जाता है।'],['जानवर','गाँव में कुत्ते, बिल्ली, मुर्गी व दूसरे जानवर अपने व्यवहार में घूमते हैं। आप केवल अपने खिलाड़ी को नियंत्रित करते हैं।'],['खेती और पहाड़','Gawarguru Farms, नदी घाट, पहाड़ी मंदिर और झील तक सड़क से जाएँ।']]],
- ['संगीत और मोबाइल',[['Tab / O / फ़ोन आइकन','YouTube फोन खोलें या बंद करें।'],['K','सलून के पास वही फोन खोलें।'],['Search','तैयार लिस्ट में गाना खोजें, या YouTube का लिंक या वीडियो ID डालें।'],['V / Mute game','गेम और फोन की आवाज़ चालू या बंद करें।'],['X / Esc','फोन बंद करें। वीडियो भी बंद होगा।']]],
+ ['संगीत और मोबाइल',[['Tab / O / फ़ोन आइकन','YouTube फोन खोलें या बंद करें।'],['K','सलून के पास वही फोन खोलें।'],['Search','तैयार लिस्ट में गाना खोजें, या YouTube का लिंक या वीडियो ID डालें।'],['V / Mute game','गेम और फोन की आवाज़ चालू या बंद करें।'],['X / Esc','छोटा वीडियो ऊपर चलता रहेगा। ♪ से फोन खोलें; छोटा Stop दबाने पर वीडियो बंद होगा।']]],
  ['मौसम और समय',[['N / घड़ी','सुबह, दोपहर, शाम और रात का समय बदलें।'],['Y','बारिश चालू या बंद करें; बारिश में सड़कें गीली और NPC छाते/आश्रय का उपयोग करते हैं।'],['Settings → Game','Automatic clock, automatic weather, बारिश तथा गीली सड़क के विकल्प बदलें।'],['रात','गली, पहाड़ और शहर में लैंप जलते हैं; वाहनों के head और tail lights दिखाई देते हैं।']]],
  ['वाहन और फोटो',[['E / U','रुके वाहन के पास E से ड्राइवर, U से सवारी बनें। मोबाइल में सीट चुनें।'],['E · Get out','गाड़ी रुकी हो तो उतरें। रास्ता बंद हो तो दूसरी जगह रुकें।'],['Shift','आगे चलाते समय मोटर वाहन की गति बढ़ाएँ।'],['📷 · Photo Mode','फ़ोन के पास कैमरा दबाएँ; फोटो मोड में माउस व्हील से ज़ूम करें।']]],
  ['सेटिंग और अवतार',[['Esc / ⚙','गेम का pause और settings menu खोलें; Esc से खेल में लौटें।'],['Graphics','Quality और first/third-person camera समायोजित करें।'],['Controls','माउस की sensitivity और स्क्रीन पर controls बदलें।'],['Avatar','खिलाड़ी का skin tone, shirt, jeans, shoes, hair color और style चुनें। लाइव preview घुमाएँ और Apply & Save करें।'],['Audio','गेम की आवाज चालू या बंद करें।'],['Features / फीचर्स','इस हिंदी सूची से किसी भी उपलब्ध सुविधा को समझें।']]]
