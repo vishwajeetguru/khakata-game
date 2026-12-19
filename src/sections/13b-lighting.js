@@ -30,7 +30,7 @@ const sunPath19=[[-.62,.51,.65],[.32,.95,.42],[.81,.42,-.37],[-.4,.8,.23]];
 const aim19=new T.Vector3();
 function light19(){
  reflect19.value=mode===1&&!flight?wetLevel:0;
- const active=mode===1 && v13CityRoot.visible && hour!==3 && !flight && (kh47Mobile?kh50WarmBudget&&z>185:z>115);
+ const active=mode===1 && v13CityRoot.visible && hour!==3 && !flight && !kh52IOS && (kh47Mobile?kh50WarmBudget&&z>185:z>115);
  sun19.castShadow=renderer.shadowMap.enabled=active;
  const a=sunPath19[hour];
  aim19.set(Math.round(x/4)*4,0,Math.round(z/4)*4);
@@ -109,12 +109,13 @@ for(const m of [...v15TintMats.values(),v15Solid])surface19(m,'wall');
 
 // The village is merged static geometry. Refresh its sun depth only on time
 // changes or after crossing a 40 m cache boundary, never on every frame.
-const village19=new T.Scene(), eye19=new T.OrthographicCamera(-86,86,86,-86,1,360);
-const depth19=new T.WebGLRenderTarget(2048,2048);
-depth19.depthTexture=new T.DepthTexture(2048,2048,T.UnsignedIntType);
+// The 2048 depth pass is for desktop. High on phones keeps the original contact shadows.
+const village19=kh47Mobile?null:new T.Scene(), eye19=kh47Mobile?null:new T.OrthographicCamera(-86,86,86,-86,1,360);
+const depth19=kh47Mobile?null:new T.WebGLRenderTarget(2048,2048);
+if(depth19)depth19.depthTexture=new T.DepthTexture(2048,2048,T.UnsignedIntType);
 const villageLight19={value:0}, villageMatrix19={value:new T.Matrix4()};
 const casters19=new Map();
-for(const o of street.children){
+if(!kh47Mobile)for(const o of street.children){
  const m=o.material;
  if(!m?.isShaderMaterial || !m.uniforms.volume || !o.geometry.attributes.albedo)continue;
  const leaf=m.uniforms.leaf.value;
@@ -139,6 +140,7 @@ for(const o of street.children){
 }
 let tile19='';
 function villageSun19(){
+ if(kh47Mobile)return;
  villageLight19.value=mode===1 && hour!==3 && z<165 && !flight ? 1.-.63*wetLevel : 0;
  if(!villageLight19.value)return;
  const u=Math.round(x/40)*40,v=Math.round(z/40)*40,key=[u,v,hour].join('/');

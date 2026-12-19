@@ -99,6 +99,12 @@ let seed=6717;const rng=()=> (seed=seed*16807%2147483647)/2147483647
 const kh23Phone=window.KHMobile?.isMobile?.()===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const kh34Request=new URLSearchParams(location.search).get('graphics');
 const kh47Mobile=window.kh47Stream?.mobile===true,kh47Recovery=window.kh47Stream?.recovery===true;
+const kh52IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
+// Decode batches sequentially on iOS to avoid retaining many original-sized images at once.
+async function kh52AssetBatch(items,task){
+ if(!kh52IOS)return Promise.all(items.map(task));
+ const result=[];for(const item of items)result.push(await task(item));return result;
+}
 const kh34Forced=['low','recovery','mobile-safe'].includes(kh34Request),kh34Attrs={antialias:false,alpha:false,preserveDrawingBuffer:false};
 let canvas=document.createElement('canvas'),gl=null,kh34Caveat=false;
 if(!kh23Phone&&!kh34Forced)try{gl=canvas.getContext('webgl2',{...kh34Attrs,powerPreference:'default',failIfMajorPerformanceCaveat:true});}catch{}
@@ -134,8 +140,9 @@ if(kh23Safe){
  T.TextureLoader.prototype.load=function(url,loaded,progress,error){
   return load.call(this,url,texture=>{
    const image=texture.image,w=image?.width||0,h=image?.height||0,largest=Math.max(w,h);
-   if(largest>1024){
-    const scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.round(w*1024/largest));scaled.height=Math.max(1,Math.round(h*1024/largest));
+   const limit=kh52IOS?768:1024;
+   if(largest>limit){
+    const scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.round(w*limit/largest));scaled.height=Math.max(1,Math.round(h*limit/largest));
     const ctx=scaled.getContext('2d');if(ctx){ctx.drawImage(image,0,0,scaled.width,scaled.height);texture.image=scaled;texture.needsUpdate=true;}
    }
    loaded?.(texture);
@@ -223,7 +230,7 @@ const cattleModel=await (async()=>{
  }
  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(norm,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('skinIndex',new T.BufferAttribute(indices,4));g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));g.setIndex(new T.BufferAttribute(ind,1));g.computeBoundingBox();g.computeBoundingSphere();
  const load=async (url,srgb)=>{let tx=await new T.TextureLoader().loadAsync(url);tx.flipY=false;tx.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;tx.anisotropy=4;return tx};
- const [map,orm,normal]=await Promise.all([load(cattleAsset.color,true),load(cattleAsset.orm,false),load(cattleAsset.normal,false)]);
+ const [map,orm,normal]=await kh52AssetBatch([[cattleAsset.color,true],[cattleAsset.orm,false],[cattleAsset.normal,false]],([url,srgb])=>load(url,srgb));
  const white=new T.MeshStandardMaterial({map,roughnessMap:orm,roughness:.94,metalness:0,normalMap:normal,normalScale:new T.Vector2(.66,.66),envMapIntensity:.30,color:0xe9e4dc});
  const brown=white.clone();brown.color.set(0xb49679);
  const grey=white.clone();grey.color.set(0xc6c0b6);

@@ -78,7 +78,7 @@ $('enterHouse').hidden=!atHouse();life+=dt;v7Weather(dt);for(let fn of updates)k
  if(kh41FPOn&&window.kh41FP){avatar.r.visible=false;kh28Held.visible=false;kh29BareHand.visible=false;}
  kh25Optional("TPS muzzle flash",()=>window.kh42ShotFrame?.());
 
- if(kh47Mobile&&mode===1&&window.ready&&!kh47Recovery&&!kh51BudgetRescue){
+ if(kh47Mobile&&!kh52IOS&&mode===1&&window.ready&&!kh47Recovery&&!kh51BudgetRescue){
   slow=dt>.048?slow+1:Math.max(0,slow-1);fast=dt<.028?fast+1:0;
   if(!kh50WarmBudget&&fast>=26){kh50WarmBudget=true;fast=slow=0;resize();}
   else if(kh50WarmBudget&&slow>=18){kh50WarmBudget=false;fast=slow=0;resize();}

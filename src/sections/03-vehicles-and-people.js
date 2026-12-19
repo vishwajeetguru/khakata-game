@@ -2,16 +2,16 @@ const vehiclePack={"auto-rickshaw":window.KHAssets["vehicles/auto-rickshaw"],"re
 const vehicleTemplates=new Map(),autoModels=[];
 const unpackVehicle=(v,Type)=>{let a=atob(v),b=new Uint8Array(a.length);for(let i=0;i<a.length;i++)b[i]=a.charCodeAt(i);return new Type(b.buffer)};
 async function loadVehicleTexture(url,srgb){const t=await new T.TextureLoader().loadAsync(url);t.flipY=false;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=4;return t}
-await Promise.all(Object.entries(vehiclePack).map(async([id,a])=>{
+await kh52AssetBatch(Object.entries(vehiclePack),async([id,a])=>{
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(unpackVehicle(a.p,Float32Array),3));
  g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(unpackVehicle(a.n,Int16Array),v=>v/32767),3));
  g.setAttribute('uv',new T.BufferAttribute(Float32Array.from(unpackVehicle(a.uv,Uint16Array),v=>v/65535),2));
  g.setIndex(new T.BufferAttribute(unpackVehicle(a.i,Uint16Array),1));g.computeBoundingBox();g.computeBoundingSphere();
- const [map,orm,normal]=await Promise.all([loadVehicleTexture(a.color,true),loadVehicleTexture(a.orm,false),loadVehicleTexture(a.normal,false)]);
+ const [map,orm,normal]=await kh52AssetBatch([[a.color,true],[a.orm,false],[a.normal,false]],([url,srgb])=>loadVehicleTexture(url,srgb));
  const material=new T.MeshStandardMaterial({map,roughnessMap:orm,roughness:1,metalnessMap:orm,metalness:.55,normalMap:normal,normalScale:new T.Vector2(.64,.64),envMapIntensity:.5});
- vehicleTemplates.set(id,{g,material,size:a.size});delete vehiclePack[id];
-}));
+ vehicleTemplates.set(id,{g,material,size:a.size});delete vehiclePack[id];if(kh52IOS)delete window.KHAssets['vehicles/'+id];
+});
 let kh37AutoGlass;
 function kh37SplitAuto(g){
  const p=g.getAttribute('position'),ix=g.index.array,parent=Int32Array.from({length:p.count},(_,i)=>i),find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};

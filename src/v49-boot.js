@@ -55,7 +55,7 @@
      resumeLabel();continue;
     }
     const batch=[];
-    while(i<sources.length&&batch.length<4&&sources[i]!==anchor)batch.push(sources[i++]);
+    while(i<sources.length&&batch.length<3&&sources[i]!==anchor)batch.push(sources[i++]);
     await Promise.all(batch.map(src=>addScript(src).then(()=>{count++;})));
     resumeLabel();
    }

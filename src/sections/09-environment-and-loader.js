@@ -18,7 +18,7 @@ function v8LeafTexture(pine){return v8Texture((c,n)=>{
 const v8Leaves=v8LeafTexture(false),v8Needles=v8LeafTexture(true);
 const v8TreeMats=[new T.MeshLambertMaterial({map:v8BarkMap,color:0xbaa98a,side:T.DoubleSide}),new T.MeshLambertMaterial({map:v8Needles,alphaTest:.32,side:T.DoubleSide,color:0xb3c997}),new T.MeshLambertMaterial({map:v8BarkMap,color:0xd2bd9f,side:T.DoubleSide}),new T.MeshLambertMaterial({map:v8Leaves,alphaTest:.32,side:T.DoubleSide,color:0xf0f2ce})];
 const v8TreeGeometry=v8AssetPack.trees.map(v=>v.parts.map(a=>({g:v8Geometry(a),m:v8TreeMats[a.mat]})));
-const v8TreeLists=new Map();let v8TreesCount=0;
+const v8TreeLists=new Map();let v8TreesCount=0,v8TreeVariantCount=0;
 for(let [i,site] of v8TreeSlots.entries()){
  let [u,v,h,kind]=site;if(!inland(u,v))continue;
  // Same known tree footprints; choose broadleaf orchard & village trees and taller mixed woodland at distance.
@@ -31,6 +31,8 @@ for(let [i,site] of v8TreeSlots.entries()){
 for(let {id,instances} of v8TreeLists.values())for(let {g,m} of v8TreeGeometry[id]){
  let treeMesh=new T.InstancedMesh(g,m,instances.length);treeMesh.name='Supplied tree pack';instances.forEach(({mat,i},n)=>{treeMesh.setMatrixAt(n,mat);let c=new T.Color().setHSL(.21+(i%5)*.009,.09,.81+(i%4)*.045);treeMesh.setColorAt(n,c)});treeMesh.computeBoundingSphere();treeMesh.receiveShadow=true;street.add(treeMesh);
 }
+v8TreeVariantCount=new Set([...v8TreeLists.values()].map(t=>t.id)).size;
+if(kh52IOS){v8TreeLists.clear();delete window.KHAssets['environment/trees'];delete v8AssetPack.trees;}
 // Reuse grass patches across the actual terrain, with an adaptive nearby 3D grass layer.
 // The world soil / grass base shader remains visible beyond grass detail range.
 const v8GrassMap=v8Texture((c,n)=>{
@@ -52,7 +54,7 @@ function v8GrassEligible(u,v){let dx=u-v12Salon.u,dz=v-v12Salon.v,c=Math.cos(v12
 function v8GrassRefresh(force=false){
  let u=flight?camera.position.x:x,v=flight?camera.position.z:z;let high=flight&&camera.position.y-ridgeHeight(u,v)>65,key=Math.floor(u/6)+':'+Math.floor(v/6)+':'+high+':'+mode;
  if(key===v8GrassLast&&!force)return;v8GrassLast=key;v8GrassMeshes.forEach(m=>m.count=0);v8GrassCount=0;if(high)return;
- let rad=mode===2?26:mode===0?34:42,step=2.3,o=new T.Object3D();
+ let rad=kh52IOS?(mode===2?21:26):(mode===2?26:mode===0?34:42),step=2.3,o=new T.Object3D();
  for(let a=Math.floor((u-rad)/step);a<=Math.ceil((u+rad)/step);a++)for(let b=Math.floor((v-rad)/step);b<=Math.ceil((v+rad)/step);b++){
   let hash=(Math.imul(a,73856093)^Math.imul(b,19349663))>>>0,r=(hash%1009)/1009,X=a*step+(r-.5)*.9,Z=b*step+(Math.sin(hash)*.49);
   if((X-u)**2+(Z-v)**2>rad*rad)continue;
@@ -76,6 +78,7 @@ const v8TruckMats={glass:v7Material(0x90b4c5,.18,.02,{transparent:true,opacity:.
 for(let a of v8AssetPack.truck){let g=v8Geometry(a),mat=v8TruckMats[v8TruckColor(a)],m=new T.Mesh(g,mat);m.receiveShadow=true;m.castShadow=mat!==v8TruckMats.glass;
  if(a.mat===1||a.mat===2){let c=g.boundingBox.getCenter(new T.Vector3()),key=(c.x<0?'L':'R')+Math.round(c.z*2);let wheel=v8GarbageWheels.get(key);if(!wheel){wheel=group(gar,c.x,c.y,c.z);v8GarbageWheels.set(key,wheel)}g.translate(-wheel.position.x,-wheel.position.y,-wheel.position.z);wheel.add(m)}else gar.add(m);
 }
+if(kh52IOS)for(const key of ['grass','truck']){delete window.KHAssets['environment/'+key];delete v8AssetPack[key];}
 gar.userData.vehicleAsset='HK Garbage Truck 001';vehicleGroundShadow(gar,2.7,6.3);for(let q of [-1,1]){let sign=group(gar,q*1.06,1.73,-.40);sign.rotation.y=q*PI/2;banner(sign,'स्वच्छ खाकटा',0,0,.01,2.1,.37,'#215d35','#fff2c3')}
 const v8GarbageRig=makeAvatar(street,true);styleVillager(v8GarbageRig,3);v8GarbageRig.r.scale.multiplyScalar(.92);
 const v8GarbageBlocks=Array.from({length:3},()=>[garbage.u,garbage.v,.79,.79]);blocks.push(...v8GarbageBlocks);
@@ -126,7 +129,7 @@ function v8FallVisual(dt){
   else if(p.route){p.root.rotation.x=-Math.min(1,s.time/.24,(s.duration-s.time)/.66)*PI/2}
  }
 }
-window.v8Test={state(){return {trees:v8TreesCount,treeVariants:new Set([...v8TreeLists.values()].map(t=>t.id)).size,grass:v8GrassCount,garbageAsset:gar.userData.vehicleAsset,garbage:[garbage.u,garbage.v],wheels:v8GarbageWheels.size,hits:v8Hits,avoids:v8Avoided,fallen:v8Falls.size,people:folk.length,mint:mintPeople.length}},npc(){return [...folk,...mintPeople].map(p=>({name:p.name,line:p.line,pos:[p.root.position.x,p.root.position.z],type:p.id||'villager'}))},grass(){v8GrassRefresh(true);return v8GrassCount},step(n){for(let i=0;i<n*10;i++){life+=.1;garbage.step(.1);gar.position.set(garbage.u,ridgeHeight(garbage.u,garbage.v),garbage.v);gar.rotation.y=garbage.heading;v8GarbageTick(.1);v8FallTick(.1);v8FallVisual(.1)}return this.state()},collision(){let p=v8Victims().find(p=>!p.cartVendor&&Math.hypot(x-p.root.position.x,z-p.root.position.z)<150)||v8Victims()[0];if(!p)return false;let prev=[x,z],u=p.root.position.x,v=p.root.position.z;x=u;z=v-.6;let d={heading:0,speed:6,solids:[],half:.36,front:.77};let dist=v8Segment(u,v,u,v-1.4,u,v+.17);let hit=dist<d.half+.27&&v8Knock(p,d);[x,z]=prev;return hit},driveScenario(){if(controlled)land();if(mounted)interactBike();let b=rides.find(b=>!b.cycle),p=v8Victims().find(p=>!p.cartVendor&&p.i>0&&roadNear(p.root.position.x,p.root.position.z,0)&&clearAt(p.root.position.x,p.root.position.z+1.1,.36,b));if(!b||!p)return {available:false};mounted=b;x=p.root.position.x;z=p.root.position.z+1.1;yaw=0;velocity=6;keys={KeyW:true};let ox=x,oz=z,before=v8Hits;v8Yield(.10);walk(.10);v8Impact(ox,oz,.10);updateFullNPCs(.1);v8FallVisual(.1);keys={};return {available:true,hit:v8Hits>before,delta:Math.hypot(x-ox,z-oz),victim:p.name,fallen:v8Falls.size}},vehicle(){return {pos:gar.position.toArray(),heading:gar.rotation.y}}};
+window.v8Test={state(){return {trees:v8TreesCount,treeVariants:v8TreeVariantCount,grass:v8GrassCount,garbageAsset:gar.userData.vehicleAsset,garbage:[garbage.u,garbage.v],wheels:v8GarbageWheels.size,hits:v8Hits,avoids:v8Avoided,fallen:v8Falls.size,people:folk.length,mint:mintPeople.length}},npc(){return [...folk,...mintPeople].map(p=>({name:p.name,line:p.line,pos:[p.root.position.x,p.root.position.z],type:p.id||'villager'}))},grass(){v8GrassRefresh(true);return v8GrassCount},step(n){for(let i=0;i<n*10;i++){life+=.1;garbage.step(.1);gar.position.set(garbage.u,ridgeHeight(garbage.u,garbage.v),garbage.v);gar.rotation.y=garbage.heading;v8GarbageTick(.1);v8FallTick(.1);v8FallVisual(.1)}return this.state()},collision(){let p=v8Victims().find(p=>!p.cartVendor&&Math.hypot(x-p.root.position.x,z-p.root.position.z)<150)||v8Victims()[0];if(!p)return false;let prev=[x,z],u=p.root.position.x,v=p.root.position.z;x=u;z=v-.6;let d={heading:0,speed:6,solids:[],half:.36,front:.77};let dist=v8Segment(u,v,u,v-1.4,u,v+.17);let hit=dist<d.half+.27&&v8Knock(p,d);[x,z]=prev;return hit},driveScenario(){if(controlled)land();if(mounted)interactBike();let b=rides.find(b=>!b.cycle),p=v8Victims().find(p=>!p.cartVendor&&p.i>0&&roadNear(p.root.position.x,p.root.position.z,0)&&clearAt(p.root.position.x,p.root.position.z+1.1,.36,b));if(!b||!p)return {available:false};mounted=b;x=p.root.position.x;z=p.root.position.z+1.1;yaw=0;velocity=6;keys={KeyW:true};let ox=x,oz=z,before=v8Hits;v8Yield(.10);walk(.10);v8Impact(ox,oz,.10);updateFullNPCs(.1);v8FallVisual(.1);keys={};return {available:true,hit:v8Hits>before,delta:Math.hypot(x-ox,z-oz),victim:p.name,fallen:v8Falls.size}},vehicle(){return {pos:gar.position.toArray(),heading:gar.rotation.y}}};
 
 // V9: supplied animated village models, animal NPC-only controls, home guard, street & vehicle lighting.
 await stage('KHAKATA / Indian villagers, animals and night lighting');

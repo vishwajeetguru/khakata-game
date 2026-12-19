@@ -1981,9 +1981,36 @@ scene.clear();batches.clear();geos.clear();solids.clear()
 frame.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
 const reverse=camera.clone(),screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const exposure={value:1.14},time={value:0},meter=new T.WebGLRenderTarget(1,1),measuring={value:false},out=new Uint8Array(4)
+// Mobile composes the identical color grade and haze without desktop SSAO, mip bloom or metering.
+const kh52MobilePost=`
+ varying vec2 v;uniform sampler2D pic,depthMap;
+ uniform float nearPlane,exposure,phase19,rain19,kh30Gain,kh30Focus,kh30Filter;uniform vec2 pix;
+ #include <tonemapping_pars_fragment>
+ void main(){
+ vec2 a=v-.5;float radius=dot(a,a);vec2 p=.5+a*(.975+.05*radius);
+ vec3 c=texture2D(pic,p).rgb;
+ float depth=nearPlane/(1.-texture2D(depthMap,p).x*(1.-nearPlane/620.));
+ if(kh30Focus>0.){
+  float blur=clamp(abs(1./max(depth,.38)-1./max(kh30Focus,.55))*12.+abs(log(max(depth,.5)/kh30Focus))*.13,0.,3.15);
+  if(blur>.16){
+   vec2 q=(.0022+blur*.0033)*vec2(1.,pix.x/pix.y);
+   vec3 soft=texture2D(pic,p+vec2(q.x,0.)).rgb+texture2D(pic,p-vec2(q.x,0.)).rgb+
+             texture2D(pic,p+vec2(0.,q.y)).rgb+texture2D(pic,p-vec2(0.,q.y)).rgb;
+   c=mix(c,soft*.25,smoothstep(.14,1.2,blur)*.85);
+  }
+ }
+ float haze=(1.-exp(-max(0.,depth-14.)*(.0019+.002*rain19)))*(1.-smoothstep(490.,600.,depth));
+ vec3 air=phase19>2.5?vec3(.021,.035,.071):phase19>1.5?vec3(.54,.29,.21):vec3(.52,.61,.71);
+ c=mix(c,air,haze*.8)*(1.-.85*radius);
+ c*=mix(vec3(.92,.99,1.07),vec3(1.02,1.01,.976),smoothstep(.02,.52,dot(c,vec3(.21,.72,.07))));
+ if(kh30Filter>.5&&kh30Filter<1.5)c*=vec3(1.12,1.01,.87);
+ if(kh30Filter>1.5&&kh30Filter<2.5)c*=vec3(.87,1.01,1.14);
+ if(kh30Filter>2.5)c=vec3(dot(c,vec3(.2126,.7152,.0722)));
+ gl_FragColor=vec4(pow(ACESFilmicToneMapping(c*exposure*kh30Gain),vec3(.454545))*.993+.004,1.);
+ }`.replace('#include <tonemapping_pars_fragment>',T.ShaderChunk.tonemapping_pars_fragment.replace('uniform float toneMappingExposure;','const float toneMappingExposure=1.;'));
 const post=new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{phase19:atmosphere.period,rain19:atmosphere.rainRoad,nearPlane:{value:.045},depthMap:{value:frame.depthTexture},pix:{value:atmosphere.screenSize.value},pic:{value:frame.texture},time,exposure,measuring,kh30Gain:{value:1},kh30Focus:{value:0},kh30Filter:{value:0}},
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`varying vec2 v;
+ fragmentShader:kh47Mobile?kh52MobilePost:`varying vec2 v;
  uniform float phase19,rain19;uniform vec2 pix;uniform sampler2D depthMap;uniform float nearPlane;
  float zAt(vec2 uv){return nearPlane/(1.-texture2D(depthMap,uv).x*(1.-nearPlane/620.));}
  uniform sampler2D pic;uniform float exposure,time,kh30Gain,kh30Focus,kh30Filter;uniform bool measuring;
